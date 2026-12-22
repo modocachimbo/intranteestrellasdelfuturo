@@ -21,7 +21,7 @@ if (existsSync(destino) && readdirSync(destino).length) salir(`La carpeta ${dest
 if (!relative(raiz, destino).startsWith('..')) salir('La carpeta de destino debe estar fuera de este proyecto.');
 
 // 1. Código, sin lo que es solo de la plataforma
-const FUERA = new Set(['node_modules', '.git', 'datos', 'plataforma.html', 'scripts', 'src/ts/plataforma.ts', 'src/scss/plataforma.scss', 'assets/js/plataforma.js', 'assets/css/plataforma.css', 'README.md', 'movil.html']);
+const FUERA = new Set(['node_modules', '.git', 'datos', 'plataforma.html', 'scripts/separar.mjs', 'src/ts/plataforma.ts', 'src/scss/plataforma.scss', 'assets/js/plataforma.js', 'assets/css/plataforma.css', 'README.md', 'movil.html']);
 if (x.id !== 'estrellas') FUERA.add('logo.png');
 mkdirSync(destino, { recursive: true });
 for (const n of readdirSync(raiz)) {

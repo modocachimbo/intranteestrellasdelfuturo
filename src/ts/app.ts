@@ -3,6 +3,7 @@ import { ico, injectSprite } from './core/icons';
 import { INTRANET, VACIA } from './core/intranet';
 import { mountShell } from './core/shell';
 import { wireLogin } from './core/login';
+import { inicioProfesor } from './profesor/inicio';
 
 declare global {
   interface Window { EFicon: typeof ico; }
@@ -17,6 +18,7 @@ function sinClases(): void {
 }
 
 injectSprite();
+if (!VACIA && document.documentElement.dataset.diseno === 'profesor' && document.body.dataset.page === 'inicio') inicioProfesor();
 sinClases();
 mountShell();
 wireLogin();

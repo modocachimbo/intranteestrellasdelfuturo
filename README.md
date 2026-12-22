@@ -175,3 +175,9 @@ npm run watch:js   # recompila al guardar (en otra terminal: npm run watch:css)
 - En celular el menú se abre con ☰.
 
 Los datos son de ejemplo.
+
+## Tema oscuro y diseño del profesor
+
+- Cada intranet elige su fondo (claro u oscuro) y sus dos colores en el panel central.
+- `scripts/tema-oscuro.mjs` corre dentro de `npm run build:css` y genera el tema oscuro a partir del CSS compilado. Los tonos están en `src/scss/_oscuro.scss`. Lo que se imprime sigue en papel blanco.
+- Una intranet de tipo Profesor con fondo oscuro usa además un diseño propio: `src/scss/_profesor.scss` y `src/ts/profesor/inicio.ts`.

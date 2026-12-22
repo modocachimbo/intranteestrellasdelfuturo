@@ -14,6 +14,7 @@ export interface Intranet {
   nombre: string; corto: string; lugar: string;
   logo: string;                  // ruta o data URL; vacío = iniciales
   color: string; acento: string;
+  tema?: 'claro' | 'oscuro';     // sin definir = claro
   dominios: string[];
   modulos: string[] | null;      // null = todos
   estado: 'activa' | 'suspendida';
@@ -30,11 +31,16 @@ const storage = (n: 'localStorage' | 'sessionStorage'): Storage | null => { try 
 const LS = storage('localStorage'), SS = storage('sessionStorage');
 
 // ---------- Lista de intranets ----------
+/** La intranet del profesor nació morada; si nadie cambió sus colores, toma los de Modo Cachimbo. */
+const alDia = (x: Intranet): Intranet => {
+  const b = x.id === 'profesor' && !x.tema && x.color.toUpperCase() === '#6D28D9' ? INTRANETS_BASE.find((y) => y.id === x.id) : undefined;
+  return b ? { ...x, color: b.color, acento: b.acento, tema: b.tema } : x;
+};
 export function getIntranets(): Intranet[] {
   if (FIJA) return [FIJA];
   try {
     const x = JSON.parse((LS && leer(LS, LISTA)) ?? 'null') as Intranet[] | null;
-    if (Array.isArray(x)) return x;
+    if (Array.isArray(x)) return x.map(alDia);
   } catch { /* dato dañado: se usan las de ejemplo */ }
   return JSON.parse(JSON.stringify(INTRANETS_BASE)) as Intranet[];
 }
@@ -148,9 +154,15 @@ export const contraste = (a: string, b: string) => { const x = luz(a), y = luz(b
 export const esColor = (s: string) => /^#[0-9a-f]{6}$/i.test(s);
 /** Color principal que siempre se lee con texto blanco encima. */
 export function legible(c: string): string { let x = c; for (let i = 0; i < 20 && contraste(x, '#ffffff') < 4.5; i++) x = mezclar(x, '#000000', 0.08); return x; }
+/** Lo mismo para el tema oscuro: se aclara hasta leerse sobre el fondo y con texto oscuro encima. */
+export function brillante(c: string): string { let x = c; for (let i = 0; i < 20 && contraste(x, '#19142E') < 5.5; i++) x = mezclar(x, '#ffffff', 0.1); return x; }
 
 /** Variables de color del sistema a partir de los dos colores de la intranet. */
-export function variables(x: Pick<Intranet, 'id' | 'color' | 'acento'>): Record<string, string> {
+export function variables(x: Pick<Intranet, 'id' | 'color' | 'acento' | 'tema'>): Record<string, string> {
+  if (x.tema === 'oscuro') {   // los --azul/--amarillo se conservan para lo que va en hoja blanca
+    const p = brillante(esColor(x.color) ? x.color : '#C6E000');
+    return { ...variables({ ...x, tema: 'claro' }), '--n-principal': p, '--n-principal-2': mezclar(p, '#000000', 0.06), '--n-acento': brillante(esColor(x.acento) ? x.acento : '#FFC800') };
+  }
   if (x.color.toUpperCase() === '#1E4FC4' && x.acento.toUpperCase() === '#FFD43B') return {};   // paleta original
   const c = legible(esColor(x.color) ? x.color : '#1E4FC4'), a = esColor(x.acento) ? x.acento : '#FFD43B';
   return {
@@ -159,13 +171,24 @@ export function variables(x: Pick<Intranet, 'id' | 'color' | 'acento'>): Record<
     '--amarillo-500': mezclar(a, '#000000', 0.1), '--amarillo-400': a, '--amarillo-200': mezclar(a, '#ffffff', 0.45), '--amarillo-100': mezclar(a, '#ffffff', 0.8), '--amarillo-900': mezclar(a, '#000000', 0.66),
   };
 }
+/** Pone en la página el tema y el diseño de la intranet. El profesor con fondo oscuro tiene un diseño propio. */
+export const DISENO_PROFESOR = (x: Pick<Intranet, 'tipo' | 'tema'>) => x.tipo === 'profesor' && x.tema === 'oscuro';
+export function vestir(x: Intranet | undefined): void {
+  const d = document.documentElement.dataset;
+  if (x?.tema === 'oscuro') d.tema = 'oscuro'; else delete d.tema;
+  if (!x || !DISENO_PROFESOR(x)) { delete d.diseno; return; }
+  d.diseno = 'profesor';
+  if (document.getElementById('letras-profesor')) return;
+  document.head.insertAdjacentHTML('beforeend', '<link id="letras-profesor" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Nunito:wght@500;600;700;800;900&display=swap">');
+}
 const xml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Logo de la intranet; si no tiene, un escudo con sus iniciales. */
-export function logoDe(x: Pick<Intranet, 'logo' | 'corto' | 'color' | 'acento'>): string {
+export function logoDe(x: Pick<Intranet, 'logo' | 'corto' | 'color' | 'acento' | 'tema'>): string {
   if (x.logo) return x.logo;
   const ini = x.corto.replace(/^(prof\.?|colegio|instituto|academia|i\.?e\.?p?\.?)\s+/i, '').replace(/\b(de|del|la|las|los|el|y)\b/gi, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase() || 'I';
-  const c = legible(esColor(x.color) ? x.color : '#1E4FC4');
-  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="M100 8l78 26v62c0 46-32 80-78 96-46-16-78-50-78-96V34z" fill="${c}" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M52 138h96" stroke="${esColor(x.acento) ? x.acento : '#FFD43B'}" stroke-width="8" stroke-linecap="round"/><text x="100" y="120" text-anchor="middle" font-family="Outfit,Arial,sans-serif" font-weight="700" font-size="${ini.length > 1 ? 68 : 84}" fill="#fff">${xml(ini)}</text></svg>`)}`;
+  const oscuro = x.tema === 'oscuro', base = esColor(x.color) ? x.color : '#1E4FC4';
+  const c = oscuro ? '#151127' : legible(base), borde = oscuro ? brillante(base) : '#fff', letra = borde;
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="M100 8l78 26v62c0 46-32 80-78 96-46-16-78-50-78-96V34z" fill="${c}" stroke="${borde}" stroke-width="8" stroke-linejoin="round"/><path d="M52 138h96" stroke="${esColor(x.acento) ? x.acento : '#FFD43B'}" stroke-width="8" stroke-linecap="round"/><text x="100" y="120" text-anchor="middle" font-family="Outfit,Arial,sans-serif" font-weight="700" font-size="${ini.length > 1 ? 68 : 84}" fill="${letra}">${xml(ini)}</text></svg>`)}`;
 }
 /** Logo que se muestra: el que subió la institución en su panel o, si no, el de la plataforma. */
 export function logoActual(): string {

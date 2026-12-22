@@ -1,0 +1,57 @@
+/* Tema oscuro: tonos de Modo Cachimbo. El resto de reglas las genera scripts/tema-oscuro.mjs.
+   --n-principal, --n-acento y --n-sobre los pone cada intranet con sus dos colores (core/intranet.ts). */
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --n-fondo: #0B0818; --n-sup: #151127; --n-sup-2: #19142E; --n-alto: #2A2346; --n-borde: #2A2346; --n-borde-2: #443A6B;
+  --n-texto: #EEEAF7; --n-texto-2: #CFC8E3; --n-texto-3: #A99FC8;
+  --n-principal: #C6E000; --n-principal-2: #BED600; --n-sobre: #151A03;
+  --n-acento: #FFC800; --n-acento-suave: #2C2214; --n-acento-borde: #66501A;
+  --n-exito: #4ADE94; --n-exito-suave: #10291F; --n-exito-borde: #1F5A40;
+  --n-peligro: #FF8080; --n-peligro-suave: #331522; --n-peligro-borde: #7A2A3A;
+  --n-morado: #C79BFF; --n-morado-suave: #281A46; --n-morado-borde: #56378C;
+}
+/* Lo que cambia de papel en oscuro: menú, franja del título e ingreso dejan de ser del color principal. */
+html:root[data-tema='oscuro'] {
+  .sidebar { background: var(--n-fondo); border-right: 1px solid var(--n-borde); color: var(--n-texto-3); }
+  .nav a { color: var(--n-texto-3); font-weight: 600; }
+  .nav a:hover { background: var(--n-sup-2); color: var(--n-texto); }
+  .nav a[aria-current='page'] { background: var(--n-principal); color: var(--n-sobre); font-weight: 700; --ico-fill: var(--n-sobre); .ico { --ico-fill: var(--n-sobre); --ico-fill-op: .25; } }
+  .nav-label { color: var(--n-texto-3); }
+  .sidebar-foot { border-color: var(--n-borde); }
+  .page-band { background: linear-gradient(110deg, var(--n-sup) 40%, var(--n-alto)); border-bottom: 1px solid var(--n-borde); }
+  .page-band .stars { color: var(--n-principal); opacity: .12; }
+  .page-band .ico-lg { color: var(--n-principal); }
+  .btn-star { background: var(--n-principal); color: var(--n-sobre); box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+  .btn-star:hover { background: var(--n-principal-2); }
+  .login-page { background: var(--n-fondo); }
+  .login-page .stars { color: var(--n-principal); }
+  .login-card { border: 1px solid var(--n-borde); }
+}
+/* Hojas en papel blanco dentro de una pantalla oscura */
+html:root[data-tema='oscuro'] :is(.ficha-doc, .paper, .carne) { color: #0E1838; color-scheme: light; h1, h2, h3, h4 { color: inherit; } }
+/* Colores escritos dentro del HTML: textos sueltos, muestras y dibujos */
+html:root[data-tema='oscuro'] {
+  [style*='color:var(--tinta-3)'] { color: var(--n-texto-3) !important; }
+  [style*='color:var(--azul-600)'] { color: var(--n-principal) !important; }
+  .ico-tile[style*='azul-100'] { background: var(--n-alto) !important; color: var(--n-principal) !important; }
+  .ico-tile[style*='amarillo-100'] { background: var(--n-acento-suave) !important; color: var(--n-acento) !important; }
+  .grade[style*='azul-600'] { background: var(--n-principal) !important; }
+  .grade[style*='azul-900'] { background: var(--n-borde-2) !important; }
+  .welcome .art {
+    [fill='#1E4FC4' i], [fill='#3B6BE0' i] { fill: var(--n-principal); } [stroke='#1E4FC4' i] { stroke: var(--n-principal); }
+    [fill='#0B2266' i], [fill='#12318C' i], [fill='#071845' i] { fill: #6F8000; } [stroke='#0B2266' i], [stroke='#071845' i] { stroke: var(--n-texto); }
+    [fill='#E7EEFF' i], [fill='#C7D6FF' i], [fill='#F3F6FF' i] { fill: var(--n-alto); } [stroke='#C7D6FF' i], [stroke='#E7EEFF' i] { stroke: var(--n-sup); }
+    [fill='#fff' i] { fill: var(--n-texto); }
+  }
+}
+/* Texto dentro de fondos lima o dorados que está en otra regla */
+html:root[data-tema='oscuro'] {
+  .week a[aria-current='date'], .week a[aria-current='date'] b, .slot div.now small { color: var(--n-sobre); }
+  .week a[aria-current='date']::after { background: var(--n-sobre); }
+  table.schedule th.hora, .class-pill.n { background: var(--n-borde-2); color: var(--n-texto); }
+  .donut circle:first-child { stroke: var(--n-alto); } .donut .seg-ad, .bars .seg-ad { background: var(--n-morado); stroke: var(--n-morado); }
+  // Tipo de actividad del aula: su color, más claro sobre el fondo
+  .ic { background: color-mix(in srgb, var(--cat, var(--n-principal)) 26%, var(--n-sup)) !important; color: color-mix(in srgb, var(--cat, var(--n-principal)) 45%, #fff) !important; }
+  .type { color: color-mix(in srgb, var(--cat, var(--n-principal)) 45%, #fff) !important; }
+  .avatar[style*='background'] { color: var(--n-sobre); }
+}

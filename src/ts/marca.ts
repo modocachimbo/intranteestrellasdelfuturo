@@ -1,6 +1,6 @@
 /* Se carga en el <head> de todas las páginas: aplica la marca de la intranet antes de pintar y cuida que
    cada página tenga una intranet elegida y activa. */
-import { ELEGIDA, INTRANET, logoActual, variables } from './core/intranet';
+import { ELEGIDA, INTRANET, logoActual, variables, vestir } from './core/intranet';
 
 const pagina = location.pathname.split('/').pop() || 'index.html';
 const LIBRES = ['index.html', 'suspendida.html', 'plataforma.html'];
@@ -13,6 +13,7 @@ if (pagina !== 'plataforma.html') {
 
   if (ELEGIDA || ENLACES_ANTIGUOS.includes(pagina)) {
     for (const [k, v] of Object.entries(variables(INTRANET))) document.documentElement.style.setProperty(k, v);
+    vestir(INTRANET);
     const logo = logoActual();
     document.title = document.title.replace(/(Las )?Estrellas del Futuro/, INTRANET.corto);
     const icono = document.querySelector<HTMLLinkElement>('link[rel=icon]');

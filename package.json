@@ -4,7 +4,7 @@
   "private": true,
   "description": "Intranet y aula virtual · IEP Las Estrellas del Futuro",
   "scripts": {
-    "build:css": "sass src/scss:assets/css --no-source-map --style=compressed",
+    "build:css": "sass src/scss:assets/css --no-source-map --style=compressed && node scripts/tema-oscuro.mjs",
     "build:js": "esbuild src/ts/app.ts src/ts/aula.ts src/ts/admin.ts src/ts/estudiante.ts src/ts/postula.ts src/ts/verifica.ts src/ts/marca.ts src/ts/plataforma.ts --bundle --format=iife --target=es2019 --minify --outdir=assets/js --entry-names=[name]",
     "build": "npm run typecheck && npm run build:css && npm run build:js",
     "typecheck": "tsc --noEmit",

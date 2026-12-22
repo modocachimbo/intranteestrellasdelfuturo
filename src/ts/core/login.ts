@@ -1,5 +1,5 @@
 /* Formulario de ingreso: DNI + contraseña (al inicio, la contraseña es el mismo DNI). */
-import { ELEGIDA, FIJA_SIN_DATOS, INTRANET, ORIGEN, activar, elegir, esRespaldo, importar, leerUsuario, logoActual, olvidar, usuarioDe, variables } from './intranet';
+import { ELEGIDA, FIJA_SIN_DATOS, INTRANET, ORIGEN, activar, elegir, esRespaldo, importar, leerUsuario, logoActual, olvidar, usuarioDe, variables, vestir } from './intranet';
 import type { Intranet } from './intranet';
 import { releerUsuarios } from './usuarios';
 import { ROLE_NAME, currentAccount, demoAccounts, homeFor, login, resetDemoPasswords } from './session';
@@ -29,6 +29,7 @@ function marcaSegunUsuario(form: HTMLFormElement, alCambiar: () => void): { dni:
     for (const k of puestas) pagina.style.removeProperty(k);
     const vars = x ? variables(x) : {}; puestas = Object.keys(vars);
     for (const [k, v] of Object.entries(vars)) pagina.style.setProperty(k, v);
+    vestir(x);
     if (x) { activar(x); releerUsuarios(); }
     const vista = document.getElementById('inst-vista');
     if (vista) { vista.hidden = !x; if (x) { vista.querySelector('img')!.src = logoActual(); vista.querySelector('b')!.textContent = x.corto; } }

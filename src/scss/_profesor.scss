@@ -1,0 +1,109 @@
+/* Diseño propio de la intranet de profesor: titulares en cursiva condensada, cortes en diagonal
+   y cursos como elementos de la tabla periódica. Usa los colores de _oscuro.scss. */
+$corte: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+
+html:root[data-diseno='profesor'] {
+  --f-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-texto: 'Nunito', system-ui, sans-serif;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 14px; --menu-w: 256px;
+  --g-lima: var(--n-principal); --g-oro: #FFC800; --g-cielo: #4CC3FF; --g-uva: #B98AFF; --g-rojo: #FF6B6B;
+
+  body { background: var(--n-fondo); }
+  h1, h2 { font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0; line-height: 1.05; }
+  h3 { font-weight: 700; font-size: 20px; letter-spacing: .01em; }
+  .card-head h2 { font-size: 24px; }
+
+  // Menú: la opción actual es una banda en diagonal que sale del borde
+  .sidebar { padding: 22px 0 16px; gap: 16px; }
+  .brand { padding: 2px 22px 8px; b { font-size: 21px; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: 1; } small { color: var(--n-principal); font-weight: 800; margin-top: 3px; } img { width: 50px; height: 50px; } }
+  .nav-group .nav-label { padding: 0 24px; }
+  .nav { gap: 0; }
+  .nav a { min-height: 50px; padding: 0 28px 0 24px; border-radius: 0; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; }
+  .nav a[aria-current='page'] { font-weight: 900; margin-right: 12px; box-shadow: none; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+  .nav a:focus-visible { outline-offset: -3px; }
+  .sidebar-foot { margin-inline: 0; }
+
+  // Barra superior y título
+  .topbar { background: color-mix(in srgb, var(--n-fondo) 92%, transparent); border-bottom-color: transparent; }
+  .search, .icon-btn, .topbar .btn-ghost { border-radius: 6px; background: var(--n-sup); border: 1px solid var(--n-borde); }
+  .user { border: 0; } .user .avatar { border-radius: 6px; }
+  .page-band { background: none; border: 0; .stars, .band-art { display: none; } .inner { padding-top: 18px; padding-bottom: 6px; } h1 { font-size: 40px; font-weight: 900; } }
+  .page-band.band-aula { background: none; }
+  .overlap { margin-top: 0; }
+  .content { padding-top: 20px; }
+  .page-band .course-head .ico-tile { width: 54px; height: 54px; border-radius: 6px; background: var(--n-principal); color: var(--n-sobre); --ico-fill: var(--n-sobre); .ico { color: var(--n-sobre); --ico-fill: var(--n-sobre); --ico-fill-op: .25; } }
+
+  // Botones y tarjetas
+  .btn { border-radius: 8px; font-weight: 800; }
+  .btn-primary, .btn-star { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22); }
+  .btn-ghost { border-color: var(--n-borde-2); }
+  .card { box-shadow: none; }
+  .chip, .count { border-radius: 5px; }
+  .ico-tile { border-radius: 8px; }
+
+  // Mis cursos y aula virtual
+  .aula .badge.curso { width: 66px; height: 74px; border-radius: 6px; background: color-mix(in srgb, var(--n-principal) 14%, var(--n-sup)); border: 2px solid var(--n-principal); color: var(--n-principal); font-size: 30px; font-weight: 800; small { color: var(--n-texto-2); opacity: 1; font-size: 12px; } }
+  .aula h3, .cover h3 { font-size: 23px; }
+  .cover { .top { background-image: linear-gradient(115deg, transparent 55%, rgba(0, 0, 0, .28) 55%); h3 { color: #fff; font-size: 27px; } }
+    .top .sec { top: 16px; right: 16px; bottom: auto; border-radius: 6px; background: var(--n-fondo); color: var(--n-principal); font-size: 25px; border: 2px solid var(--n-principal); } }
+  .to-aula { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+  .course-banner { background-image: linear-gradient(105deg, #2B1560, var(--curso) 60%, #4A1A9E); }
+  .sede-tab { border-radius: 8px; b { font-size: 19px; } } .sede-tab[aria-pressed='true'] { box-shadow: inset 0 -4px 0 var(--n-principal); }
+
+  // Ingreso
+  .login-card { border-radius: 12px; } .login-form h1 { font-size: 42px; font-weight: 900; } .inst-vista b { font-size: 26px; font-weight: 800; font-style: italic; text-transform: uppercase; color: var(--n-principal); }
+  .input, .btn-pill { border-radius: 8px; } .login-page .stars { display: none; }
+}
+
+// ---------- Inicio ----------
+html:root[data-diseno='profesor'] {
+  .pf-hola { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; h1 { display: block; font-size: 50px; em { color: var(--n-principal); } } p { margin: 0; color: var(--n-texto-3); font-weight: 700; } }
+  .pf-arriba { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+  .pf-tit { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; h2 { font-size: 28px; } span { flex: 1; height: 2px; background: var(--n-borde); } a { font-weight: 800; } }
+
+  .pf-ahora { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 24px 30px; padding: 30px; min-height: 312px; border: 1px solid var(--n-borde-2); clip-path: $corte;
+    background: radial-gradient(90% 130% at 100% 0, #3A2A78 0, #1D1640 48%, var(--n-sup) 100%); }
+  .pf-red { position: absolute; inset: 0; width: 100%; height: 100%; color: #8E74E8; opacity: .22; -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000); mask-image: linear-gradient(90deg, transparent 30%, #000); }
+  .pf-ahora-t { position: relative; flex: 1 1 380px; min-width: 0; h2 { font-size: clamp(46px, 5.4vw, 74px); font-weight: 900; line-height: .95; margin: 12px 0 6px; } p { margin: 0 0 22px; font-weight: 700; color: var(--n-texto-2); } }
+  .pf-vivo { display: inline-block; padding: 4px 14px 4px 10px; background: var(--g-rojo); color: #2A0508; font-weight: 900; font-size: 13px; clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+  .pf-botones { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; .btn { min-height: 56px; } }
+  .pf-cta { display: grid; place-items: center; min-height: 56px; padding: 0 26px 0 42px; color: var(--n-sobre); font: italic 900 26px/1 var(--f-titulo); text-transform: uppercase; text-decoration: none; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    background: repeating-linear-gradient(-45deg, var(--n-sobre) 0 7px, var(--n-acento) 7px 14px) 0 0 / 18px 100% no-repeat, var(--n-principal);
+    &:hover { color: var(--n-sobre); text-decoration: none; filter: brightness(1.1); } &:focus-visible { outline: 3px solid var(--n-sobre); outline-offset: -6px; } }
+
+  .g-lima { --g: var(--g-lima); } .g-oro { --g: var(--g-oro); } .g-cielo { --g: var(--g-cielo); } .g-uva { --g: var(--g-uva); }
+  .pf-elem { position: relative; display: grid; grid-template-columns: auto 1fr; padding: 12px 14px 14px; border: 2px solid var(--g); border-radius: 6px; color: var(--n-texto); text-decoration: none; background: color-mix(in srgb, var(--g) 11%, var(--n-sup)); transition: transform .15s, background .15s;
+    &:hover { transform: translateY(-4px); background: color-mix(in srgb, var(--g) 22%, var(--n-sup)); color: var(--n-texto); text-decoration: none; }
+    .n { font-weight: 800; font-size: 15px; } .r { text-align: right; font-size: 12px; font-weight: 800; color: var(--g); padding-top: 2px; &.ok { color: var(--n-texto-3); } }
+    b { grid-column: 1 / -1; font: 800 60px/1 var(--f-titulo); color: var(--g); margin-top: 8px; } .t { grid-column: 1 / -1; font-weight: 800; }
+    .p { grid-column: 1 / -1; height: 6px; margin-top: 12px; background: var(--n-alto); i { display: block; height: 100%; background: var(--g); } } small { grid-column: 1 / -1; margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--n-texto-2); }
+    &.grande { flex: none; width: 168px; height: 204px; align-content: space-between; border-width: 4px; padding: 14px 18px; background: color-mix(in srgb, var(--g) 16%, var(--n-fondo)); .n { font-size: 20px; } b { font-size: 104px; line-height: .8; margin: 0; } .t { font-size: 19px; } } }
+  .pf-tabla { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+
+  .pf-hoy { background: var(--n-sup); border: 1px solid var(--n-borde); padding: 20px; header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; h2 { font-size: 28px; } a { font-weight: 800; } }
+    ol { margin: 0; padding: 0; list-style: none; } li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 9px 12px; border-left: 4px solid var(--n-borde-2); & + li { margin-top: 6px; } }
+    time { font: 700 20px/1.2 var(--f-titulo); color: var(--n-texto-2); } b { display: block; font-weight: 800; line-height: 1.3; } small { color: var(--n-texto-3); font-weight: 600; font-size: 13px; }
+    .ahora { background: var(--n-alto); border-color: var(--n-principal); time { color: var(--n-principal); } } .vence { border-color: var(--n-acento); time { color: var(--n-acento); } } }
+
+  .pf-modos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .pf-modo { position: relative; overflow: hidden; min-height: 132px; padding: 16px 18px; border-radius: 12px; color: #fff; text-decoration: none; background: linear-gradient(140deg, var(--a), var(--b)); border-bottom: 4px solid var(--c); transition: transform .15s;
+    &:hover { color: #fff; text-decoration: none; transform: translateY(-3px); }
+    h3 { font-size: 27px; font-weight: 800; font-style: italic; text-transform: uppercase; color: #fff; line-height: 1; } p { margin: 4px 0 0; font-weight: 700; font-size: 14px; } b { position: absolute; left: 18px; bottom: 10px; font: 800 44px/1 var(--f-titulo); }
+    > .ico { position: absolute; right: 12px; bottom: 12px; width: 58px; height: 58px; opacity: .9; --ico-fill: #fff; --ico-fill-op: .22; }
+    &.rojo { --a: #A3152F; --b: #4A0F33; --c: #FF4B4B; } &.ambar { --a: #8A5A00; --b: #4A3000; --c: #FFC800; } &.azul { --a: #0F6696; --b: #0B3558; --c: #4CC3FF; } &.uva { --a: #6431B5; --b: #33195F; --c: #B98AFF; } }
+
+  .pf-abajo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; ul { margin: 0; padding: 0; list-style: none; } }
+  .c-lima { background: var(--g-lima); } .c-cielo { background: var(--g-cielo); } .c-oro { background: var(--g-oro); } .c-rojo { background: var(--g-rojo); }
+  .pf-cifra { margin: 0 0 12px; font-weight: 800; b { font: 800 46px/1 var(--f-titulo); color: var(--n-principal); margin-right: 4px; } small { display: block; color: var(--n-texto-3); font-size: 13.5px; } }
+  .pf-barra { display: flex; gap: 3px; height: 20px; i { min-width: 6px; } }
+  .pf-logro ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin: 14px 0 16px; li { display: flex; align-items: center; gap: 8px; font-size: 14px; i { width: 12px; height: 12px; flex: none; } small { color: var(--n-texto-3); } span { margin-left: auto; font-weight: 800; } } }
+  .pf-top { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 14px; background: var(--n-acento-suave); border-left: 4px solid var(--n-acento); > .ico { color: var(--n-acento); } small { display: block; color: var(--n-texto-2); } strong { margin-left: auto; font: 800 32px/1 var(--f-titulo); color: var(--n-acento); } }
+  .pf-nov li { display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid var(--n-borde); &:first-child { border: 0; padding-top: 0; } .ico { color: var(--n-principal); margin-top: 2px; } b { display: block; font-weight: 800; } small { color: var(--n-texto-3); font-size: 13px; } }
+
+  @media (max-width: 1240px) { .pf-arriba, .pf-abajo { grid-template-columns: minmax(0, 1fr); } .pf-tabla { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pf-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) {
+    .pf-hola h1 { font-size: 40px; } .pf-ahora { padding: 20px; gap: 18px; } .pf-elem.grande { width: 104px; height: 124px; padding: 8px 12px; .n { font-size: 15px; } b { font-size: 58px; } .t { font-size: 14px; } }
+    .pf-ahora-t { flex-basis: 100%; h2 { margin-top: 10px; } } .pf-cta { flex: 1 1 100%; } .pf-botones .btn { flex: 1; }
+    .pf-tabla { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-modos { gap: 10px; } .pf-modo { padding: 14px; h3 { font-size: 23px; } b { left: 14px; font-size: 36px; } > .ico { width: 42px; height: 42px; } }
+    .pf-logro ul { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .pf-elem, .pf-modo { transition: none; &:hover { transform: none; } } }
+}

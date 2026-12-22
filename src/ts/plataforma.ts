@@ -69,7 +69,7 @@ function formulario(x?: Intranet): void {
       <div class="pl-dos">${campo('corto', 'Nombre que se ve', v.corto, 'maxlength="40" placeholder="Colegio San Martín"')}${campo('codigo', 'Iniciales', v.codigo.toUpperCase(), 'maxlength="6" placeholder="CSM" autocapitalize="characters" spellcheck="false"', x ? 'Si las cambias, cambia el usuario de todos.' : 'Van delante del DNI en cada usuario: CSM12345678.')}</div>
       <div class="pl-dos">${campo('nombre', 'Nombre completo', v.nombre, 'maxlength="120"', 'Sale en documentos. Si lo dejas vacío, se usa el de arriba.')}${campo('lugar', 'Lugar o especialidad', v.lugar, 'maxlength="60" placeholder="Huacho"')}</div>
       <section class="pl-marca"><img id="f-prev" alt="Vista previa del logo"><div>
-        <div class="pl-colores"><label>Color principal<input type="color" name="color" value="${esc(v.color)}"></label><label>Color de acento<input type="color" name="acento" value="${esc(v.acento)}"></label></div>
+        <div class="pl-colores"><label>Color principal<input type="color" name="color" value="${esc(v.color)}"></label><label>Color de acento<input type="color" name="acento" value="${esc(v.acento)}"></label><label>Fondo<select class="select" name="tema"><option value="claro">Claro</option><option value="oscuro"${v.tema === 'oscuro' ? ' selected' : ''}>Oscuro</option></select></label></div>
         <div class="pl-logo"><label class="btn btn-soft sm">Subir logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only"></label><button type="button" class="btn btn-ghost sm" data-sin-logo>Usar iniciales</button></div>
         <p class="hint" id="f-aviso"></p></div></section>
       ${campo('dominios', 'Dominio propio (opcional)', v.dominios.join(', '), 'placeholder="intranet.sanmartin.edu.pe" autocapitalize="none" spellcheck="false"', 'Al entrar por ese dominio sale directo su logo, y basta el DNI.')}
@@ -80,11 +80,12 @@ function formulario(x?: Intranet): void {
     <footer>${x ? '<button type="button" class="btn btn-ghost pl-borrar" data-borrar>Eliminar</button>' : ''}<button type="button" class="btn btn-ghost" data-cerrar>Cancelar</button><button type="submit" class="btn btn-primary">${x ? 'Guardar' : 'Crear intranet'}</button></footer></form>`);
   const f = d.querySelector('form')!;
   const el = <T extends HTMLElement = HTMLInputElement>(n: string) => f.elements.namedItem(n) as unknown as T;
+  const tema = (): 'claro' | 'oscuro' => (el<HTMLSelectElement>('tema').value === 'oscuro' ? 'oscuro' : 'claro');
   const val = (n: string) => el(n).value.trim().replace(/\s+/g, ' ');
   const prev = () => {
     const color = el('color').value;
-    d.querySelector<HTMLImageElement>('#f-prev')!.src = logoDe({ logo, corto: val('corto') || 'Intranet', color, acento: el('acento').value });
-    d.querySelector('#f-aviso')!.textContent = contraste(color, '#ffffff') < 4.5 ? 'Este color es muy claro: se oscurecerá un poco para que los textos se lean.' : '';
+    d.querySelector<HTMLImageElement>('#f-prev')!.src = logoDe({ logo, corto: val('corto') || 'Intranet', color, acento: el('acento').value, tema: tema() });
+    d.querySelector('#f-aviso')!.textContent = tema() === 'claro' && contraste(color, '#ffffff') < 4.5 ? 'Este color es muy claro: se oscurecerá un poco para que los textos se lean.' : '';
   };
   prev();
   let codigoPropio = !!x;
@@ -93,7 +94,7 @@ function formulario(x?: Intranet): void {
     if (t.name === 'codigo') codigoPropio = !!t.value;
     if (t.name === 'corto' && !codigoPropio) el('codigo').value = inicialesDe(t.value).toUpperCase();
     if (t.name === 'tipo') f.querySelectorAll<HTMLInputElement>('[name=mod]').forEach((c) => { c.checked = t.value === 'profesor' ? DE_PROFESOR.includes(c.value) : true; });
-    if (['corto', 'color', 'acento'].includes(t.name)) prev();
+    if (['corto', 'color', 'acento', 'tema'].includes(t.name)) prev();
   });
   el('logo').addEventListener('change', () => {
     const file = el('logo').files?.[0]; if (!file) return;
@@ -123,7 +124,7 @@ function formulario(x?: Intranet): void {
     const mods = [...f.querySelectorAll<HTMLInputElement>('[name=mod]')].filter((c) => c.checked).map((c) => c.value);
     const tipo = x ? x.tipo : (f.querySelector<HTMLInputElement>('[name=tipo]:checked')!.value as TipoIntranet);
     let id = v.id || codigo; for (let i = 2; !x && lista.some((y) => y.id === id); i++) id = `${codigo}-${i}`;
-    const nuevo: Intranet = { ...v, id, codigo, tipo, corto, nombre: val('nombre') || corto, lugar: val('lugar'), logo, color: el('color').value, acento: el('acento').value, dominios, admin, modulos: mods.length === LISTOS.length ? null : mods, creado: v.creado || new Date().toISOString().slice(0, 10) };
+    const nuevo: Intranet = { ...v, id, codigo, tipo, corto, nombre: val('nombre') || corto, lugar: val('lugar'), logo, color: el('color').value, acento: el('acento').value, tema: tema(), dominios, admin, modulos: mods.length === LISTOS.length ? null : mods, creado: v.creado || new Date().toISOString().slice(0, 10) };
     if (guardar(x ? lista.map((y) => (y.id === x.id ? nuevo : y)) : [...lista, nuevo], x ? 'Cambios guardados.' : `${corto} ya está lista. Su administrador entra con el usuario ${codigo.toUpperCase()}${admin.dni}.`)) d.close();
   });
 }
