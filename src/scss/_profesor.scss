@@ -107,7 +107,7 @@ html:root[data-diseno='profesor'] {
   .pf-nada { margin: 0 0 14px; padding: 16px 18px; border: 1px dashed var(--n-borde-2); border-radius: 8px; color: var(--n-texto-2); }
   .pf-volver { align-self: flex-start; .ico { transform: none; } }
   .pf-hoy small { display: block; &.col { color: var(--n-principal); font-weight: 700; } }
-  // Tarjetas de cursos: el profesor elige entre "etiquetas" y "bloque" (profesor/apariencia.ts)
+  // Tarjetas de cursos: el profesor elige entre "etiquetas", "bloque" y "elemento" (profesor/apariencia.ts)
   .pf-aulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
   .pf-aula { position: relative; overflow: hidden; background: var(--n-sup); border: 1px solid var(--n-borde); border-radius: 14px; text-align: left; transition: transform .15s, border-color .15s;
     &:hover { transform: translateY(-3px); border-color: var(--g); } &:focus-within { border-color: var(--g); }
@@ -122,6 +122,8 @@ html:root[data-diseno='profesor'] {
   .pf-aula.bloque { display: grid; grid-template-columns: minmax(0, 1fr) 112px; min-height: 176px; .pf-izq { display: flex; flex-direction: column; padding: 16px 0 16px 18px; > .pf-acc { position: absolute; top: 16px; right: 118px; } }
     .pf-av { margin-top: auto; padding-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--n-texto-2); i { display: block; height: 7px; margin-top: 5px; border-radius: 4px; background: var(--n-alto); overflow: hidden; } u { display: block; height: 100%; background: var(--g); } }
     .pf-blo { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; padding: 12px 14px; background: var(--g); color: var(--n-sobre); clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); b { font: italic 900 54px/1 var(--f-titulo); } small { font-weight: 900; font-size: 12.5px; white-space: nowrap; } } }
+  .pf-aula.elemento { display: flex; align-items: center; gap: 18px; padding: 16px; .pf-elem { width: 92px; flex: none; &:hover { transform: none; } b { font-size: 46px; margin-top: 2px; } } h3 { font-size: 24px; } p { margin: 2px 0 10px; } .rev { color: var(--n-texto); } }
+  .pf-enl { display: flex; flex-wrap: wrap; gap: 4px 16px; a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 800; font-size: 14px; } }
 
   // Elegir la vista
   .pf-der { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

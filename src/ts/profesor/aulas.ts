@@ -64,8 +64,13 @@ const grupos = (pinta: (a: AulaProf) => string, clase: string) => {
 };
 const agregar = `<a class="btn btn-ghost" href="admin.html#institucion-sedes" data-ajustes>${ico('plus', 'ico-sm')}Agregar colegio</a>`;
 
+const elementoConEnlaces = (a: AulaProf) => `<article class="pf-aula elemento g-${a.g}"><a class="pf-elem g-${a.g}" href="${enlaceAula(a)}" aria-label="${a.lista ? 'Entrar al aula virtual' : 'Estudiantes'} de ${esc(`${INTRANET.lugar} ${a.grado}, ${a.sede.name}`)}"><span class="n">${a.n}</span><b>${esc(a.corto)}</b></a>
+  <div><h3>${esc(INTRANET.lugar)} ${esc(a.grado)}</h3><p>${a.revisar ? `<b class="rev">${a.revisar} por revisar</b>` : 'Al día'} · notas ${a.notas} %</p>
+  <div class="pf-enl">${a.lista ? `<a href="curso.html">${ico('aula', 'ico-sm')}Entrar</a>` : ''}<a href="#${a.id}">${ico('users', 'ico-sm')}Estudiantes</a>${a.lista ? `<a href="notas.html">${ico('grade', 'ico-sm')}Notas</a>` : ''}</div></div></article>`;
+
 /** Tarjeta de un curso. Toda la tarjeta abre el curso; los iconos son atajos cuando la sección ya tiene aula virtual. */
 export function tarjeta(a: AulaProf, vista: Vista): string {
+  if (vista === 'elemento') return elementoConEnlaces(a);
   const nombre = `<h3><a href="${enlaceAula(a)}" aria-label="${a.lista ? 'Entrar al aula virtual' : 'Estudiantes'} de ${esc(`${INTRANET.lugar} ${a.grado}, ${a.sede.name}`)}">${esc(INTRANET.lugar)}</a></h3><p>${esc(a.anio)}</p>`;
   const atajo = (href: string, icon: string, t: string) => `<a href="${href}" aria-label="${t} de ${esc(a.grado)}" title="${t}">${ico(icon, 'ico-sm')}</a>`;
   const acc = a.lista ? `<span class="pf-acc">${atajo(`#${a.id}`, 'users', 'Estudiantes')}${atajo('notas.html', 'grade', 'Notas')}</span>` : '';
