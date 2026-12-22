@@ -1,7 +1,7 @@
 /* Acciones de Usuarios y roles: crear, editar, bloquear, restablecer contraseña, eliminar, roles y permisos,
    credenciales, importar y exportar. Reglas: siempre queda un administrador activo; nadie se bloquea o elimina a sí mismo;
    Dirección no puede crear ni tocar cuentas de administrador. */
-import { INTRANET, correoEjemplo, enlace } from '../core/intranet';
+import { INTRANET, correoEjemplo, enlace, usuarioDe } from '../core/intranet';
 import { ico } from '../core/icons';
 import { getInst, hoyISO } from '../core/institucion';
 import type { Institucion } from '../core/institucion';
@@ -143,13 +143,13 @@ export function usrController(ctx: UsrCtx) {
     const url = enlace();
     const one = us.length === 1 ? us[0] : null;
     const d = dialog(`<div class="dlg-body">
-      <header class="dlg-h">${ico('checkc', '', 'color:#1E9E5A')}<div><h2>${one ? 'Cuenta creada' : `${us.length} cuentas creadas`}</h2><p class="muted small">Entra con su DNI y la contraseña inicial es el mismo DNI. Al entrar se le pedirá cambiarla.</p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico('close')}</button></header>
-      ${one ? `<div class="created-box"><span>${esc(fullName(one))}</span><dl><div><dt>Usuario (DNI)</dt><dd>${esc(one.dni)}</dd></div><div><dt>Contraseña inicial</dt><dd>${esc(one.dni)}</dd></div></dl></div>`
+      <header class="dlg-h">${ico('checkc', '', 'color:#1E9E5A')}<div><h2>${one ? 'Cuenta creada' : `${us.length} cuentas creadas`}</h2><p class="muted small">Su usuario son las iniciales de la institución y su DNI. La contraseña inicial es su DNI. Al entrar se le pedirá cambiarla.</p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico('close')}</button></header>
+      ${one ? `<div class="created-box"><span>${esc(fullName(one))}</span><dl><div><dt>Usuario</dt><dd>${esc(usuarioDe(one.dni))}</dd></div><div><dt>Contraseña inicial</dt><dd>${esc(one.dni)}</dd></div></dl></div>`
         : `<ul class="created-list">${us.slice(0, 12).map((u) => `<li><code class="code">${u.code}</code>${esc(fullName(u))}</li>`).join('')}${us.length > 12 ? `<li class="muted">… y ${us.length - 12} más</li>` : ''}</ul>`}
       <footer class="dlg-f">${one ? `<button type="button" class="btn btn-ghost" data-copy-cred>${ico('copy', 'ico-sm')}Copiar datos</button>` : ''}<button type="button" class="btn btn-primary" data-print-created>${ico('print', 'ico-sm', '--ico-fill:#fff')}Imprimir ${one ? 'credencial' : 'credenciales'}</button></footer>
     </div>`);
     d.querySelector('[data-copy-cred]')?.addEventListener('click', async () => {
-      const txt = `Intranet ${INTRANET.corto}\n${fullName(one!)}\nUsuario (DNI): ${one!.dni}\nContraseña inicial: ${one!.dni}\nIngresa en: ${url}`;
+      const txt = `Intranet ${INTRANET.corto}\n${fullName(one!)}\nUsuario: ${usuarioDe(one!.dni)}\nContraseña inicial: ${one!.dni}\nIngresa en: ${url}`;
       try { await navigator.clipboard.writeText(txt); toast('Datos copiados. Pégalos en WhatsApp o en un correo.'); } catch { toast('No se pudo copiar. Selecciona el texto a mano.'); }
     });
     d.querySelector('[data-print-created]')?.addEventListener('click', () => { d.close(); printCards(us, inst, url); });
@@ -188,7 +188,7 @@ export function usrController(ctx: UsrCtx) {
       [conPropia.length === 1 ? `Su contraseña volverá a ser su DNI: ${conPropia[0].dni}.` : 'Cada contraseña volverá a ser el DNI de la persona.', 'Al entrar se le pedirá crear una nueva.'], () => {
         conPropia.forEach((u) => resetPassword(u.code));
         commit(() => { st.sel.clear(); }, conPropia.length === 1 ? `Contraseña restablecida: ${fullName(conPropia[0])} entra con su DNI.` : `${conPropia.length} contraseñas restablecidas.`, true);
-        toast(conPropia.length === 1 ? `Listo: ${fullName(conPropia[0])} entra con su DNI ${conPropia[0].dni} (usuario y contraseña).` : `${conPropia.length} contraseñas restablecidas.`);
+        toast(conPropia.length === 1 ? `Listo: ${fullName(conPropia[0])} entra con el usuario ${usuarioDe(conPropia[0].dni)} y su DNI como contraseña.` : `${conPropia.length} contraseñas restablecidas.`);
       }, 'Restablecer', false);
   }
 

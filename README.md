@@ -22,7 +22,7 @@ En línea: https://modocachimbo.github.io/intranteestrellasdelfuturo/
 
 La misma app sirve a varias instituciones y profesores. Cada intranet tiene su nombre, logo, colores, dominio, módulos y datos separados.
 
-- **Ingreso**: la persona escribe el código de su institución (`estrellas`, `profesor`, `demo`) y al instante aparecen su logo y sus colores. No se muestra ninguna lista de colegios. También se puede entrar directo con `index.html?i=codigo` o por el dominio propio, que nunca muestra otra intranet.
+- **Ingreso**: solo usuario y contraseña. El usuario son las iniciales de la institución y el DNI (`EF-11111111`; también vale `ef11111111` o `11111111EF`). Al escribir las iniciales aparecen su logo y sus colores; nunca se listan las instituciones. Iniciales de prueba: `EF` Estrellas, `JR` profesor, `CP` colegio de prueba. En el dominio propio basta el DNI. También hay enlace directo: `index.html?i=ef`.
 - **Panel central** (`plataforma.html`): crear, configurar, suspender, eliminar y separar intranets. Plantillas: *Institución* y *Profesor*.
 - **Profesor**: con el mismo DNI (`77777777`) da clases o administra su aula, y cambia entre ambas desde el menú.
 - **Intranets nuevas**: empiezan en blanco, solo con su cuenta de administración. No muestran notas, deudas ni clases de ejemplo.
@@ -40,9 +40,9 @@ El código está en `src/ts/core/intranet.ts` (cuál es la intranet, su marca y 
 
 ## Ingreso y roles
 
-Cada persona entra con su **DNI** (o carné de extranjería) y la contraseña inicial es el **mismo DNI**; al entrar se le pide cambiarla. Cuentas de prueba:
+Cada persona entra con las iniciales de su institución y su **DNI** o carné de extranjería (`EF-11111111`) y la contraseña inicial es el **mismo DNI**; al entrar se le pide cambiarla. Cuentas de prueba:
 
-| DNI (usuario y contraseña) | Rol | Entra a |
+| DNI (contraseña inicial) | Rol | Entra a |
 |---|---|---|
 | `11111111` | Administrador del sistema | `admin.html` (todo) |
 | `22222222` | Dirección | `admin.html` (todo menos seguridad) |

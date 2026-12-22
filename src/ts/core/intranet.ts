@@ -9,7 +9,7 @@ import { INTRANETS_BASE } from './intranets-base';
 export type TipoIntranet = 'institucion' | 'profesor';
 export interface Intranet {
   id: string;                    // no cambia nunca: separa los datos
-  codigo: string;                // lo que escribe el usuario para entrar
+  codigo: string;                // iniciales: van delante del DNI en el usuario (EF-12345678)
   tipo: TipoIntranet;
   nombre: string; corto: string; lugar: string;
   logo: string;                  // ruta o data URL; vacío = iniciales
@@ -41,6 +41,19 @@ export function getIntranets(): Intranet[] {
 export function saveIntranets(l: Intranet[]): boolean { try { LS!.setItem(LISTA, JSON.stringify(l)); return true; } catch { return false; } }
 
 export const normCodigo = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+/** Iniciales sugeridas a partir del nombre: "Colegio San Martín" → "csm". */
+export const inicialesDe = (nombre: string) => normCodigo(nombre).split('-').filter((w) => w && !['de', 'del', 'la', 'las', 'los', 'el', 'y'].includes(w)).map((w) => w[0]).join('').replace(/[^a-z]/g, '').slice(0, 6);
+export const INICIALES = /^[a-z]{2,6}$/;
+/** Usuario completo de una persona en esta intranet: iniciales + DNI. */
+export const usuarioDe = (dni: string) => `${INTRANET.codigo.toUpperCase()}-${dni}`;
+/** Separa lo que se escribió como usuario. Acepta EF-12345678, ef12345678 y también 12345678EF. */
+export function leerUsuario(raw: string): { x?: Intranet; iniciales: string; dni: string } {
+  const s = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s._]+/g, '');
+  const m = /^([a-z]+)-?(.*)$/.exec(s), f = m ? null : /^(\d{8,12})-?([a-z]+)$/.exec(s);
+  const iniciales = m?.[1] ?? f?.[2] ?? '';
+  const x = iniciales ? getIntranets().find((y) => y.codigo === iniciales) : undefined;
+  return { x, iniciales, dni: (x ? m?.[2] ?? f![1] : s).replace(/-/g, '').toUpperCase() };
+}
 export const normDominio = (s: string) => s.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:?#].*$/, '').replace(/^www\./, '');
 export const buscarPorCodigo = (codigo: string) => getIntranets().find((x) => x.codigo === normCodigo(codigo));
 
@@ -70,17 +83,19 @@ export function olvidar(): void { for (const s of [SS, LS]) { try { s?.removeIte
 
 const hallada = resolver();
 export const ORIGEN = hallada.origen;
-export const ELEGIDA = !!hallada.x;
+export let ELEGIDA = !!hallada.x;
 /** Intranet actual. Sin elegir (solo en el ingreso y en enlaces antiguos), se usa la primera. */
-export const INTRANET: Intranet = hallada.x ?? getIntranets().find((x) => x.id === 'estrellas') ?? getIntranets()[0] ?? INTRANETS_BASE[0];
-export const ES_PROFESOR = INTRANET.tipo === 'profesor';
-export const VACIA = INTRANET.datos === 'vacio';
+export let INTRANET: Intranet = hallada.x ?? getIntranets().find((x) => x.id === 'estrellas') ?? getIntranets()[0] ?? INTRANETS_BASE[0];
+export let ES_PROFESOR = INTRANET.tipo === 'profesor';
+export let VACIA = INTRANET.datos === 'vacio';
 export const moduloActivo = (id: string) => !INTRANET.modulos || INTRANET.modulos.includes(id);
 
 // ---------- Datos separados por intranet ----------
 /** Las Estrellas conserva sus claves de siempre; las demás llevan su propio prefijo. */
 export const prefijo = (id: string) => (FIJA || id === 'estrellas' ? '' : `intranet/${id}/`);
-const PRE = prefijo(INTRANET.id);
+let PRE = prefijo(INTRANET.id);
+/** Cambia de intranet sin recargar. Solo para el ingreso, mientras se escribe el usuario. */
+export function activar(x: Intranet): void { INTRANET = x; ELEGIDA = true; ES_PROFESOR = x.tipo === 'profesor'; VACIA = x.datos === 'vacio'; PRE = prefijo(x.id); }
 export const claveDb = (k: string) => PRE + k;
 export const db = {
   getItem: (k: string): string | null => localStorage.getItem(PRE + k),

@@ -1,6 +1,6 @@
 /* Admisión (Secretaría): resumen, postulantes por etapa, vacantes y proceso. Incluye la ficha de cada postulante
    y la matrícula, que crea las cuentas del estudiante y del apoderado (entran con su DNI). */
-import { enlace } from '../core/intranet';
+import { enlace, usuarioDe } from '../core/intranet';
 import { BIMESTRES, CANALES, DOCS, ETAPAS, aid, anioDe, cupos, cuposActual, docsDe, docsFaltan, edadAl31Marzo, getAdm, gradoLabel, pNombre, resetAdm, saveAdm, vacKey } from '../core/admision';
 import { fichaHtml as fichaDoc, mostrarFicha, numeroMatricula } from '../core/ficha';
 import { getMat, saveMat } from '../core/matricula';
@@ -347,9 +347,9 @@ export function admisionController(ctx: { me: Account; dialog: DialogFn; render:
       commit((x) => { const y = x.postulantes.find((z) => z.id === p.id)!; y.etapa = 'matriculado'; y.matricula = { at: new Date().toISOString(), seccion: sec.id, estCode, apoCode, anio }; nota(y, `Matriculado para ${anio} en ${seccionLabel(inst, sec)}${durante ? ` desde el ${p.bimestre}` : ''}. Cuentas: ${estCode} y ${apoCode}.`); }, '', true);
       setTimeout(() => {
         const ok = dialog(`<div class="dlg-body">
-        <header class="dlg-h">${ico('checkc', '', 'color:#1E9E5A')}<div><h2>¡Matrícula ${anio} lista!</h2><p class="muted small">${esc(pNombre(p))} · ${esc(seccionLabel(inst, sec))}${durante ? ` · desde el ${esc(p.bimestre ?? '')}` : ''}. Sus cuentas (usuario y contraseña inicial: el DNI):</p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico('close')}</button></header>
-        <div class="created-box"><span>${esc(pNombre(p))} · estudiante</span><dl><div><dt>Usuario (DNI)</dt><dd>${esc(p.dni)}</dd></div><div><dt>Código</dt><dd>${estCode}</dd></div></dl></div>
-        <div class="created-box"><span>${esc(p.apoderado.nombres)} · ${esc(p.apoderado.parentesco.toLowerCase())}${apoExiste ? ' (ya tenía cuenta; se le agregó este hijo)' : ''}</span><dl><div><dt>Usuario (DNI)</dt><dd>${esc(p.apoderado.dni)}</dd></div><div><dt>Código</dt><dd>${apoCode}</dd></div></dl></div>
+        <header class="dlg-h">${ico('checkc', '', 'color:#1E9E5A')}<div><h2>¡Matrícula ${anio} lista!</h2><p class="muted small">${esc(pNombre(p))} · ${esc(seccionLabel(inst, sec))}${durante ? ` · desde el ${esc(p.bimestre ?? '')}` : ''}. Sus cuentas (la contraseña inicial es el DNI):</p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico('close')}</button></header>
+        <div class="created-box"><span>${esc(pNombre(p))} · estudiante</span><dl><div><dt>Usuario</dt><dd>${esc(usuarioDe(p.dni))}</dd></div><div><dt>Código</dt><dd>${estCode}</dd></div></dl></div>
+        <div class="created-box"><span>${esc(p.apoderado.nombres)} · ${esc(p.apoderado.parentesco.toLowerCase())}${apoExiste ? ' (ya tenía cuenta; se le agregó este hijo)' : ''}</span><dl><div><dt>Usuario</dt><dd>${esc(usuarioDe(p.apoderado.dni))}</dd></div><div><dt>Código</dt><dd>${apoCode}</dd></div></dl></div>
         ${durante ? `<p class="sec-alert info">${ico('grade')}<span>Sus notas de los bimestres ya cursados se registran como <b>notas de procedencia</b> en el registro de notas.</span></p>` : ''}
         <footer class="dlg-f"><a class="btn btn-ghost" href="#carnes">${ico('idcard', 'ico-sm')}Hacer su carné</a><a class="btn btn-ghost" href="#usuarios-credenciales">${ico('print', 'ico-sm')}Credenciales</a><button type="button" class="btn btn-primary" data-ver-ficha>${ico('file', 'ico-sm', '--ico-fill:#fff')}Ficha de matrícula</button></footer>
       </div>`);

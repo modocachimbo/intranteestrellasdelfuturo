@@ -2,7 +2,7 @@
    Solo lo usa el dueño de la plataforma. Todavía sin ingreso propio: eso llega con el servidor. */
 import { ALL_MODULES } from './admin/modules';
 import { ico, injectSprite } from './core/icons';
-import { borrarDatos, clavesDe, contraste, elegir, esRespaldo, exportar, getIntranets, importar, legible, logoDe, normCodigo, normDominio, saveIntranets } from './core/intranet';
+import { borrarDatos, clavesDe, contraste, elegir, esRespaldo, exportar, getIntranets, importar, INICIALES, inicialesDe, legible, logoDe, normCodigo, normDominio, saveIntranets } from './core/intranet';
 import type { Intranet, TipoIntranet } from './core/intranet';
 
 injectSprite();
@@ -12,7 +12,6 @@ const LISTOS = ALL_MODULES.filter((m) => m.listo);
 const FIJOS = ['institucion', 'usuarios'];          // sin estos no se puede administrar nada
 const DE_PROFESOR = ['institucion', 'escala', 'usuarios'];
 const TIPO: Record<TipoIntranet, string> = { institucion: 'Institución', profesor: 'Profesor' };
-const RESERVADOS = ['plataforma', 'admin', 'www'];
 
 function toast(m: string): void {
   let el = document.querySelector<HTMLElement>('.toast');
@@ -30,7 +29,7 @@ function tarjeta(x: Intranet): string {
   return `<article class="card pl-card${x.estado === 'suspendida' ? ' off' : ''}" style="--c:${esc(legible(x.color))};--a:${esc(x.acento)}">
     <header><img src="${esc(logoDe(x))}" alt=""><div><h2>${esc(x.corto)}</h2><p>${TIPO[x.tipo]}${x.lugar ? ` · ${esc(x.lugar)}` : ''}</p></div>
       <span class="chip ${x.estado === 'activa' ? 'green' : 'red'}">${x.estado === 'activa' ? 'Activa' : 'Suspendida'}</span></header>
-    <dl><div><dt>Código</dt><dd><code>${esc(x.codigo)}</code></dd></div><div><dt>Dominio</dt><dd>${x.dominios.length ? esc(x.dominios.join(', ')) : 'Sin dominio propio'}</dd></div><div><dt>Módulos</dt><dd>${n} de ${LISTOS.length}</dd></div></dl>
+    <dl><div><dt>Iniciales</dt><dd><code>${esc(x.codigo.toUpperCase())}</code></dd></div><div><dt>Dominio</dt><dd>${x.dominios.length ? esc(x.dominios.join(', ')) : 'Sin dominio propio'}</dd></div><div><dt>Módulos</dt><dd>${n} de ${LISTOS.length}</dd></div></dl>
     <footer><button type="button" class="btn btn-primary sm" data-act="abrir" data-id="${esc(x.id)}"${x.estado === 'suspendida' ? ' disabled' : ''}>Abrir</button>
       <button type="button" class="btn btn-ghost sm" data-act="editar" data-id="${esc(x.id)}">${ico('edit', 'ico-sm')}Configurar</button>
       <button type="button" class="btn btn-ghost sm" data-act="estado" data-id="${esc(x.id)}">${x.estado === 'activa' ? 'Suspender' : 'Activar'}</button>
@@ -67,13 +66,13 @@ function formulario(x?: Intranet): void {
       <fieldset class="pl-tipo"${x ? ' disabled' : ''}><legend>Plantilla</legend>
         <label><input type="radio" name="tipo" value="institucion"${v.tipo === 'institucion' ? ' checked' : ''}><span><b>Institución</b><small>Sedes, matrícula, personal, docentes y familias</small></span></label>
         <label><input type="radio" name="tipo" value="profesor"${v.tipo === 'profesor' ? ' checked' : ''}><span><b>Profesor</b><small>Sus cursos, estudiantes, tareas y notas</small></span></label></fieldset>
-      <div class="pl-dos">${campo('corto', 'Nombre que se ve', v.corto, 'maxlength="40" placeholder="Colegio San Martín"')}${campo('codigo', 'Código para entrar', v.codigo, 'maxlength="30" placeholder="san-martin" autocapitalize="none" spellcheck="false"', 'Lo escriben los estudiantes al ingresar.')}</div>
+      <div class="pl-dos">${campo('corto', 'Nombre que se ve', v.corto, 'maxlength="40" placeholder="Colegio San Martín"')}${campo('codigo', 'Iniciales', v.codigo.toUpperCase(), 'maxlength="6" placeholder="CSM" autocapitalize="characters" spellcheck="false"', x ? 'Si las cambias, cambia el usuario de todos.' : 'Van delante del DNI en cada usuario: CSM-12345678.')}</div>
       <div class="pl-dos">${campo('nombre', 'Nombre completo', v.nombre, 'maxlength="120"', 'Sale en documentos. Si lo dejas vacío, se usa el de arriba.')}${campo('lugar', 'Lugar o especialidad', v.lugar, 'maxlength="60" placeholder="Huacho"')}</div>
       <section class="pl-marca"><img id="f-prev" alt="Vista previa del logo"><div>
         <div class="pl-colores"><label>Color principal<input type="color" name="color" value="${esc(v.color)}"></label><label>Color de acento<input type="color" name="acento" value="${esc(v.acento)}"></label></div>
         <div class="pl-logo"><label class="btn btn-soft sm">Subir logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr-only"></label><button type="button" class="btn btn-ghost sm" data-sin-logo>Usar iniciales</button></div>
         <p class="hint" id="f-aviso"></p></div></section>
-      ${campo('dominios', 'Dominio propio (opcional)', v.dominios.join(', '), 'placeholder="intranet.sanmartin.edu.pe" autocapitalize="none" spellcheck="false"', 'Al entrar por ese dominio sale directo su logo, sin pedir código.')}
+      ${campo('dominios', 'Dominio propio (opcional)', v.dominios.join(', '), 'placeholder="intranet.sanmartin.edu.pe" autocapitalize="none" spellcheck="false"', 'Al entrar por ese dominio sale directo su logo, y basta el DNI.')}
       ${x ? '' : `<fieldset class="pl-admin"><legend>Quién la administra</legend><div class="pl-tres">${campo('dni', 'DNI', '', 'inputmode="numeric" maxlength="12"', 'Será su usuario y su primera contraseña.')}${campo('nombres', 'Nombres', '', 'maxlength="60"')}${campo('apellidos', 'Apellidos', '', 'maxlength="60"')}</div></fieldset>`}
       <fieldset class="pl-mods"><legend>Módulos</legend>${LISTOS.map((m) => `<label><input type="checkbox" name="mod" value="${m.id}"${on(m.id) ? ' checked' : ''}${FIJOS.includes(m.id) ? ' disabled' : ''}><span>${esc(m.name)}</span></label>`).join('')}</fieldset>
       <p class="login-msg error" role="alert" hidden></p>
@@ -92,7 +91,7 @@ function formulario(x?: Intranet): void {
   f.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
     if (t.name === 'codigo') codigoPropio = !!t.value;
-    if (t.name === 'corto' && !codigoPropio) el('codigo').value = normCodigo(t.value).slice(0, 30);
+    if (t.name === 'corto' && !codigoPropio) el('codigo').value = inicialesDe(t.value).toUpperCase();
     if (t.name === 'tipo') f.querySelectorAll<HTMLInputElement>('[name=mod]').forEach((c) => { c.checked = t.value === 'profesor' ? DE_PROFESOR.includes(c.value) : true; });
     if (['corto', 'color', 'acento'].includes(t.name)) prev();
   });
@@ -110,8 +109,8 @@ function formulario(x?: Intranet): void {
     const err = (t: string, campoMal: string) => { msg.textContent = t; msg.hidden = false; el(campoMal).focus(); };
     const lista = getIntranets(); const otras = lista.filter((y) => y.id !== v.id);
     const corto = val('corto'); if (corto.length < 3) return err('Escribe el nombre de la intranet.', 'corto');
-    const codigo = normCodigo(val('codigo')); if (codigo.length < 3) return err('El código necesita al menos 3 letras o números.', 'codigo');
-    if (RESERVADOS.includes(codigo) || otras.some((y) => y.codigo === codigo)) return err(`El código "${codigo}" ya está en uso. Elige otro.`, 'codigo');
+    const codigo = normCodigo(val('codigo')); if (!INICIALES.test(codigo)) return err('Las iniciales deben tener de 2 a 6 letras, sin números ni espacios.', 'codigo');
+    if (otras.some((y) => y.codigo === codigo)) return err(`Las iniciales ${codigo.toUpperCase()} ya están en uso. Prueba con otras.`, 'codigo');
     const dominios = [...new Set(val('dominios').split(/[\s,;]+/).map(normDominio).filter(Boolean))];
     const malo = dominios.find((y) => !/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(y)); if (malo) return err(`"${malo}" no es un dominio válido. Ejemplo: intranet.sanmartin.edu.pe`, 'dominios');
     const usado = dominios.find((y) => otras.some((z) => z.dominios.includes(y))); if (usado) return err(`El dominio ${usado} ya lo usa otra intranet.`, 'dominios');
@@ -125,16 +124,16 @@ function formulario(x?: Intranet): void {
     const tipo = x ? x.tipo : (f.querySelector<HTMLInputElement>('[name=tipo]:checked')!.value as TipoIntranet);
     let id = v.id || codigo; for (let i = 2; !x && lista.some((y) => y.id === id); i++) id = `${codigo}-${i}`;
     const nuevo: Intranet = { ...v, id, codigo, tipo, corto, nombre: val('nombre') || corto, lugar: val('lugar'), logo, color: el('color').value, acento: el('acento').value, dominios, admin, modulos: mods.length === LISTOS.length ? null : mods, creado: v.creado || new Date().toISOString().slice(0, 10) };
-    if (guardar(x ? lista.map((y) => (y.id === x.id ? nuevo : y)) : [...lista, nuevo], x ? 'Cambios guardados.' : `${corto} ya está lista. Entra con el código "${codigo}".`)) d.close();
+    if (guardar(x ? lista.map((y) => (y.id === x.id ? nuevo : y)) : [...lista, nuevo], x ? 'Cambios guardados.' : `${corto} ya está lista. Su administrador entra con el usuario ${codigo.toUpperCase()}-${admin.dni}.`)) d.close();
   });
 }
 
 function eliminar(x: Intranet): void {
   const d = dialogo(`<form><header><h2>¿Eliminar ${esc(x.corto)}?</h2></header><div class="pl-form"><p>Se borran la intranet y todos sus datos (${clavesDe(x.id).length ? 'usuarios, matrículas y documentos guardados' : 'todavía no tiene cambios guardados'}). No se puede deshacer. Si puede que la necesites, usa <b>Separar</b> antes para descargar su respaldo.</p>
-    <div class="field-col"><label for="b-cod">Escribe <b>${esc(x.codigo)}</b> para confirmar</label><input class="input" id="b-cod" autocomplete="off" autocapitalize="none"></div></div>
+    <div class="field-col"><label for="b-cod">Escribe <b>${esc(x.codigo.toUpperCase())}</b> para confirmar</label><input class="input" id="b-cod" autocomplete="off" autocapitalize="none"></div></div>
     <footer><button type="button" class="btn btn-ghost" data-cerrar>Cancelar</button><button type="submit" class="btn pl-peligro" disabled>Eliminar</button></footer></form>`);
   const inp = d.querySelector<HTMLInputElement>('#b-cod')!; const ok = d.querySelector<HTMLButtonElement>('[type=submit]')!;
-  inp.addEventListener('input', () => { ok.disabled = inp.value.trim() !== x.codigo; });
+  inp.addEventListener('input', () => { ok.disabled = inp.value.trim().toLowerCase() !== x.codigo; });
   d.querySelector('form')!.addEventListener('submit', (e) => { e.preventDefault(); if (ok.disabled) return; borrarDatos(x.id); guardar(getIntranets().filter((y) => y.id !== x.id), `${x.corto} fue eliminada.`); d.close(); });
 }
 

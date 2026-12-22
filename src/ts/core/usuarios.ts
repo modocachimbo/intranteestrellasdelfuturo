@@ -129,6 +129,9 @@ const KEY = 'ef-usuarios-v2';   // v2: el usuario para entrar es el DNI
 export const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 let cache: UsuariosStore | null = null;
 
+/** Vuelve a leer las cuentas (al cambiar de intranet en el ingreso). */
+export const releerUsuarios = () => { cache = null; };
+
 export function getUsuarios(): UsuariosStore {
   if (cache) return cache;
   try {

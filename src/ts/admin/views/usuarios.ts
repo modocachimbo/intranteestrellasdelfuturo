@@ -1,5 +1,5 @@
 /* Usuarios y roles: personas, roles y permisos, credenciales para imprimir e importación desde Excel (CSV). */
-import { INTRANET, LOGO, enlace } from '../../core/intranet';
+import { INTRANET, LOGO, enlace, usuarioDe } from '../../core/intranet';
 import { ico } from '../../core/icons';
 import { gradoInfo } from '../../core/institucion';
 import type { Institucion } from '../../core/institucion';
@@ -147,7 +147,7 @@ function credenciales(d: UsuariosStore, st: UsrState, inst: Institucion): string
   const url = enlace();
   return `<section class="card card-pad no-print">
     <div class="card-head"><h2>Credenciales para entregar</h2><button type="button" class="btn btn-primary sm" data-usr="print"${list.length ? '' : ' disabled'}>${ico('print', 'ico-sm', '--ico-fill:#fff')}Imprimir ${list.length}</button></div>
-    <p class="card-sub">Cada tarjeta trae el usuario (DNI) y la contraseña inicial (el mismo DNI). Recórtalas y entrégalas en un sobre o en reunión de padres.</p>
+    <p class="card-sub">Cada tarjeta trae el usuario (iniciales y DNI) y la contraseña inicial (su DNI). Recórtalas y entrégalas en un sobre o en reunión de padres.</p>
     <div class="usr-filters">
       <select class="input" data-cred="tipo" aria-label="Tipo">${TIPOS.map((t) => `<option value="${t.id}"${st.credTipo === t.id ? ' selected' : ''}>${t.plural}</option>`).join('')}</select>
       <select class="input" data-cred="sede" aria-label="Sede"><option value="todas">Todas las sedes</option>${inst.sedes.map((s) => `<option value="${s.id}"${st.credSede === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
@@ -163,7 +163,7 @@ export function credCard(d: UsuariosStore, u: Usuario, inst: Institucion, url: s
   return `<article class="cred">
     <header><img src="${inst.datos.logo || LOGO}" alt=""><div><b>${esc(INTRANET.corto)}</b><small>Intranet ${new Date().getFullYear()}</small></div></header>
     <p class="cred-name">${esc(fullName(u))}</p><p class="cred-extra">${esc(extra)}</p>
-    <dl><div><dt>Usuario (DNI)</dt><dd>${esc(u.dni)}</dd></div><div><dt>Contraseña inicial</dt><dd>${esc(u.dni)}</dd></div></dl>
+    <dl><div><dt>Usuario</dt><dd>${esc(usuarioDe(u.dni))}</dd></div><div><dt>Contraseña inicial</dt><dd>${esc(u.dni)}</dd></div></dl>
     <p class="cred-url">Ingresa en <b>${esc(url.replace(/^https?:\/\//, ''))}</b> · Al entrar podrás cambiar tu contraseña.</p>
   </article>`;
 }
@@ -182,7 +182,7 @@ function importar(st: UsrState, inst: Institucion): string {
         <li><b>Sube el archivo</b> para revisarlo antes de crear las cuentas.
           <label class="btn btn-primary sm file-btn">${ico('upload', 'ico-sm', '--ico-fill:#fff')}Elegir archivo CSV<input type="file" accept=".csv,text/csv" data-imp-file hidden></label></li>
       </ol>
-      <p class="muted small">Cada persona entra con su DNI y la contraseña inicial es el mismo DNI. El código interno se genera solo. ${st.importTipo === 'estudiante' ? `Sede, grado y sección deben escribirse como en Institución (por ejemplo: ${esc(inst.sedes[0]?.name ?? 'Sede Mazo')} · 3.º año · A).` : st.importTipo === 'apoderado' ? 'En "hijos" escribe los códigos de estudiante separados por coma (EST001, EST014).' : ''}</p>
+      <p class="muted small">El usuario de cada persona es ${usuarioDe('su DNI')} y la contraseña inicial es su DNI. El código interno se genera solo. ${st.importTipo === 'estudiante' ? `Sede, grado y sección deben escribirse como en Institución (por ejemplo: ${esc(inst.sedes[0]?.name ?? 'Sede Mazo')} · 3.º año · A).` : st.importTipo === 'apoderado' ? 'En "hijos" escribe los códigos de estudiante separados por coma (EST001, EST014).' : ''}</p>
     </section>
     <section class="card card-pad">
       <div class="card-head"><h2>Exportar</h2></div>
