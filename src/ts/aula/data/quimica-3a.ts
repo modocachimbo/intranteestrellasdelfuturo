@@ -3,6 +3,7 @@
    - ESQUELETO (bimestres, unidades, temas por semana): Coordinación del área.
    - CONTENIDO (actividades y recursos): el docente. */
 import type { Activity, Course, Period, Unit, Week } from '../types';
+import { ES_PROFESOR } from '../../core/intranet';
 import { CALENDARIO_2026, addDays, teachingWeeks } from '../calendar';
 
 const MONDAYS = teachingWeeks(CALENDARIO_2026);
@@ -205,7 +206,7 @@ export const QUIMICA_3A: Course = {
   level: 'Secundaria',
   grade: '3.º',
   section: 'A',
-  campus: 'Sede Mazo',
+  campus: ES_PROFESOR ? 'Las Estrellas del Futuro' : 'Sede Mazo',
   teacher: 'Prof. Javier Rojas',
   students: 31,
   color: '#6D28D9',

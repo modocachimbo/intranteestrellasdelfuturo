@@ -1,5 +1,5 @@
 /* Aulas del profesor: salen de sus colegios y secciones (admin.html#institucion) y de sus estudiantes registrados.
-   Aquí están "Mis cursos", "Aula virtual" y el filtro por colegio que comparten con el inicio. */
+   Aquí están "Aula virtual" y el filtro por colegio que comparten con el inicio. */
 import { logoColegio } from '../core/colegio';
 import { ico } from '../core/icons';
 import { getInst, seccionLabel } from '../core/institucion';
@@ -29,7 +29,7 @@ export function misAulas(): AulaProf[] {
       return { id: s.id, sede, corto: `${num}${s.name}`, grado: `${/^\d/.test(g?.name ?? '') ? `${num}.º` : g?.name ?? ''} ${s.name}`, largo: seccionLabel(inst, s), n: us.filter((u) => u.seccion === s.id).length, revisar, notas, g: GRUPOS[(g?.i ?? 0) % GRUPOS.length], lista: s.id === CON_AULA };
     }));
 }
-export const enlaceAula = (a: AulaProf) => (a.lista ? 'curso.html' : `cursos.html#${a.id}`);
+export const enlaceAula = (a: AulaProf) => (a.lista ? 'curso.html' : `aula-virtual.html#${a.id}`);
 
 // ---------- Filtro por colegio ----------
 const KEY = 'ef-colegio';
@@ -60,40 +60,31 @@ const grupos = (pinta: (a: AulaProf) => string, clase: string) => {
     <header><img src="${logoColegio(s)}" alt=""><div><h2>${esc(s.name)}</h2><p>${xs.length} ${xs.length === 1 ? 'sección' : 'secciones'} · ${xs.reduce((t, a) => t + a.n, 0)} estudiantes</p></div></header>
     ${xs.length ? `<div class="${clase}">${xs.map(pinta).join('')}</div>` : `<p class="pf-nada">Todavía no tiene secciones. <a href="admin.html#institucion-secciones-${s.id}" data-ajustes>Agregar grado y sección</a></p>`}</section>`; }).join('');
 };
-const barra = (acciones = '') => `<div class="pf-barra-col">${filtroColegios()}${acciones}</div>`;
 const agregar = `<a class="btn btn-ghost" href="admin.html#institucion-sedes" data-ajustes>${ico('plus', 'ico-sm')}Agregar colegio</a>`;
 
-const tarjeta = (a: AulaProf) => `<article class="card pf-aula g-${a.g}"><a class="pf-elem g-${a.g}" href="#${a.id}" aria-label="Estudiantes de ${esc(a.grado)}"><span class="n">${a.n}</span><b>${esc(a.corto)}</b></a>
-  <div><h3>${esc(INTRANET.lugar)} ${esc(a.grado)}</h3><p>${a.n} estudiantes · notas ${a.notas} %</p>
-  <div class="pf-acc"><a href="#${a.id}">${ico('users', 'ico-sm')}Estudiantes</a>${a.lista ? `<a href="notas.html">${ico('grade', 'ico-sm')}Notas</a><a href="curso.html">${ico('star', 'ico-sm')}Aula virtual</a>` : ''}</div></div></article>`;
+const tarjeta = (a: AulaProf) => `<article class="card pf-aula g-${a.g}"><a class="pf-elem g-${a.g}" href="${enlaceAula(a)}" aria-label="${a.lista ? 'Entrar al aula virtual' : 'Estudiantes'} de ${esc(a.grado)}"><span class="n">${a.n}</span><b>${esc(a.corto)}</b></a>
+  <div><h3>${esc(INTRANET.lugar)} ${esc(a.grado)}</h3><p>${a.revisar ? `<b class="rev">${a.revisar} por revisar</b>` : 'Al día'} · notas ${a.notas} %</p>
+  <div class="pf-acc">${a.lista ? `<a href="curso.html">${ico('star', 'ico-sm')}Entrar</a>` : ''}<a href="#${a.id}">${ico('users', 'ico-sm')}Estudiantes</a>${a.lista ? `<a href="notas.html">${ico('grade', 'ico-sm')}Notas</a>` : ''}</div></div></article>`;
 
 function detalle(a: AulaProf): string {
   const us = getUsuarios().users.filter((u) => u.tipo === 'estudiante' && u.seccion === a.id && u.estado === 'activo').sort((x, y) => x.apellidos.localeCompare(y.apellidos, 'es'));
-  return `<a class="btn btn-ghost pf-volver" href="#">${ico('arrow', 'ico-sm')}Mis cursos</a>
+  return `<a class="btn btn-ghost pf-volver" href="#">${ico('arrow', 'ico-sm')}Aula virtual</a>
   <section class="pf-col"><header><img src="${logoColegio(a.sede)}" alt=""><div><h2>${esc(INTRANET.lugar)} ${esc(a.grado)}</h2><p>${esc(a.sede.name)} · ${us.length} estudiantes</p></div>
     <a class="btn btn-primary" href="admin.html#usuarios" data-ajustes>${ico('plus', 'ico-sm')}Registrar estudiantes</a></header>
     ${a.lista ? '' : '<p class="pf-nada">El aula virtual de esta sección todavía no está armada. Por ahora solo la tiene Química 3.º A de ejemplo.</p>'}
     ${us.length ? `<div class="card table-wrap"><table class="data"><thead><tr><th>N.º</th><th>Estudiante</th><th>Usuario</th></tr></thead><tbody>${us.map((u, i) => `<tr><td>${i + 1}</td><td><b>${esc(`${u.apellidos}, ${u.nombres}`)}</b></td><td>${INTRANET.codigo.toUpperCase()}${esc(u.dni)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="pf-nada">Todavía no hay estudiantes en esta sección.</p>'}</section>`;
 }
 
-export function cursosProfesor(): void {
+/** Una sola pantalla para las secciones: con #<sección> muestra su lista de estudiantes. */
+export function aulaVirtualProfesor(): void {
   const main = document.querySelector<HTMLElement>('main.content')!, sub = document.querySelector('.page-band p');
   main.classList.remove('overlap');
   const pintar = () => {
     const a = misAulas().find((x) => x.id === decodeURIComponent(location.hash.slice(1)));
     if (sub) sub.textContent = `${getInst().sedes.length} colegios · ${misAulas().length} secciones a tu cargo`;
-    main.innerHTML = a ? detalle(a) : barra(agregar) + grupos(tarjeta, 'pf-aulas');
+    main.innerHTML = a ? detalle(a) : `<div class="pf-barra-col">${filtroColegios()}${agregar}</div>` + grupos(tarjeta, 'pf-aulas');
   };
   escucharColegios(pintar);
   window.addEventListener('hashchange', () => { pintar(); window.scrollTo(0, 0); });
   pintar();
-}
-export function aulaVirtualProfesor(): void {
-  const main = document.querySelector<HTMLElement>('main.content')!, sub = document.querySelector('.page-band p');
-  main.classList.remove('overlap');
-  const pintar = () => {
-    if (sub) sub.textContent = 'Material, tareas, exámenes y foros de cada sección';
-    main.innerHTML = barra() + grupos((a) => elemento(a), 'pf-tabla');
-  };
-  escucharColegios(pintar); pintar();
 }

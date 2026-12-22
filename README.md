@@ -12,7 +12,7 @@ En línea: https://modocachimbo.github.io/intranteestrellasdelfuturo/
 | `estudiante.html` | Portal del estudiante: inicio, mis cursos, tareas, calificaciones (con la escala del colegio), horario y comunicados. |
 | `panel.html` | Inicio del docente: bienvenida, aviso de cierre de notas, indicadores, estadística académica por rangos de nota, estrella del bimestre, mis cursos, semana y horario de hoy, comunicados y cumpleaños. |
 | `horario.html` | Horario semanal con recreos; cada clase abre su aula virtual. |
-| `cursos.html` | Mis cursos (académico): registrar notas, asistencia, estudiantes y sílabo por curso, filtrado por sede. |
+| `cursos.html` | Mis cursos (académico): registrar notas, asistencia, estudiantes y sílabo por curso, filtrado por sede. En la intranet del profesor está unida con `aula-virtual.html`. |
 | `aula-virtual.html` | Aula virtual: una portada por curso y sección (botón destacado en el menú). |
 | `curso.html` | Aula virtual del curso (se dibuja con TypeScript desde los datos): Semana 0, bimestres, unidades y semanas; índice plegable, navegación entre semanas y periodos, modo edición y ventanas para añadir actividades. |
 | `notas.html` | Registro de notas numéricas (0–20) por competencias, con promedios automáticos y conclusión descriptiva. |
@@ -170,7 +170,7 @@ npm run watch:js   # recompila al guardar (en otra terminal: npm run watch:css)
 
 - **Colores** (del logo): azul rey `#1E4FC4`, azul marino `#0B2266` y amarillo estrella `#FFD43B`.
 - **Tipografía**: *Outfit* para títulos y *Plus Jakarta Sans* para textos (Google Fonts); *Caveat* (local, `assets/fonts`) para la letra a mano.
-- **Iconos propios**: duotono (trazo azul + relleno amarillo), definidos en `src/ts/core/icons.ts`.
+- **Iconos propios**: duotono (trazo azul + relleno amarillo), definidos en `src/ts/core/icons.ts`. La intranet del profesor usa otro juego con los mismos nombres, a color y con volumen como en Modo Cachimbo: `src/ts/core/iconos-profesor.ts`.
 - Estilos en `src/scss/styles.scss`; menú lateral, barra superior e iconos en `src/ts/core/`.
 - En celular el menú se abre con ☰.
 

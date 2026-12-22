@@ -48,6 +48,9 @@ export const NAV: NavGroup[] = [
   },
 ];
 
+/** Con el diseño del profesor, "Mis cursos" y "Aula virtual" son una sola pantalla. */
+const navProfesor = (): NavGroup[] => (document.documentElement.dataset.diseno === 'profesor' ? NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'cursos') })) : NAV);
+
 /** El profesor dueño de su intranet pasa de dar clases a administrarla (y al revés) desde el menú. */
 export const NAV_AJUSTES: NavGroup = { title: 'Mi intranet', items: [{ id: 'cuenta-admin', label: 'Estudiantes y ajustes', href: 'admin.html', icon: 'gear' }] };
 export const NAV_CLASES: NavGroup = { title: '', items: [{ id: 'cuenta-docente', label: 'Volver a mis clases', href: 'panel.html', icon: 'arrow' }] };
@@ -186,7 +189,7 @@ export function mountShell(o: ShellOptions = {}): void {
   const acc = currentAccount();
   const student = acc?.role === 'estudiante' || acc?.role === 'apoderado';
   const user = o.user ?? (acc && (acc.role === 'docente' || student) ? { initials: acc.initials, name: acc.name, role: acc.title } : USER);
-  if (sb) renderSidebar(sb, page, o.nav ?? (student ? NAV_ESTUDIANTE : ES_PROFESOR ? [...NAV, NAV_AJUSTES] : NAV), o.home ?? (student ? 'estudiante.html' : 'panel.html'), marcaDe(acc));
+  if (sb) renderSidebar(sb, page, o.nav ?? (student ? NAV_ESTUDIANTE : ES_PROFESOR ? [...navProfesor(), NAV_AJUSTES] : NAV), o.home ?? (student ? 'estudiante.html' : 'panel.html'), marcaDe(acc));
   if (tb) renderTopbar(tb, user, o.search ?? 'Buscar estudiante, curso o tarea…', o.topActions);
   wireMobileMenu();
   wireSmallBits();

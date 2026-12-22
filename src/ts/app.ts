@@ -4,7 +4,7 @@ import { INTRANET, VACIA } from './core/intranet';
 import { mountShell } from './core/shell';
 import { currentAccount } from './core/session';
 import { wireLogin } from './core/login';
-import { aulaVirtualProfesor, cursosProfesor } from './profesor/aulas';
+import { aulaVirtualProfesor } from './profesor/aulas';
 import { inicioProfesor } from './profesor/inicio';
 
 declare global {
@@ -24,11 +24,12 @@ const cuenta = currentAccount();
 const conMenu = !!document.querySelector('.app');
 if (conMenu && !cuenta) location.replace('index.html');
 else if (conMenu && (cuenta!.role === 'estudiante' || cuenta!.role === 'apoderado')) location.replace('estudiante.html');
+else if (document.documentElement.dataset.diseno === 'profesor' && /\/cursos(\.html)?$/.test(location.pathname)) location.replace(`aula-virtual.html${location.hash}`);   // "Mis cursos" se unió con el aula virtual
 else arrancar();
 
 function arrancar(): void {
   injectSprite();
-  const PROFESOR: Record<string, () => void> = { inicio: inicioProfesor, cursos: cursosProfesor, 'aula-virtual': aulaVirtualProfesor };
+  const PROFESOR: Record<string, () => void> = { inicio: inicioProfesor, 'aula-virtual': aulaVirtualProfesor };
   if (!VACIA && document.documentElement.dataset.diseno === 'profesor') PROFESOR[location.pathname.split('/').pop()!.replace('.html', '').replace('panel', 'inicio')]?.();
   sinClases();
   mountShell();

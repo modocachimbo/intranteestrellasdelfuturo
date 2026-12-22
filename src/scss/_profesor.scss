@@ -110,8 +110,17 @@ html:root[data-diseno='profesor'] {
   .pf-volver { align-self: flex-start; .ico { transform: none; } }
   .pf-hoy small { display: block; &.col { color: var(--n-principal); font-weight: 700; } }
   .pf-aulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-  .pf-aula { display: flex; align-items: center; gap: 18px; padding: 16px; .pf-elem { width: 92px; flex: none; b { font-size: 46px; margin-top: 2px; } } h3 { font-size: 24px; } p { margin: 2px 0 10px; color: var(--n-texto-3); font-weight: 600; font-size: 14px; } }
+  .pf-aula { display: flex; align-items: center; gap: 18px; padding: 16px; .pf-elem { width: 92px; flex: none; b { font-size: 46px; margin-top: 2px; } } h3 { font-size: 24px; } p { margin: 2px 0 10px; color: var(--n-texto-3); font-weight: 600; font-size: 14px; } .rev { color: var(--n-texto); } }
   .pf-acc { display: flex; flex-wrap: wrap; gap: 4px 16px; a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 800; font-size: 14px; } }
+
+  // Iconos propios (core/iconos-profesor.ts): a color, y de un solo tono sobre el botón rojo
+  .ico { width: 24px; height: 24px; overflow: visible; } .ico-sm { width: 20px; height: 20px; } .ico-lg { width: 34px; height: 34px; }
+  .sidebar .nav a .ico { width: 28px; height: 28px; }
+  .icon-btn .ico { width: 26px; height: 26px; }
+  .btn-danger .ico { --ic-c: currentColor; --ic-b: transparent; --ic-d: #D92D20; --ic-g: 0; }
+  .page-band .course-head .ico-tile, .ico-tile { background: var(--n-alto); color: var(--n-texto); }
+  .page-band .course-head .ico-tile { background: none; .ico { width: 54px; height: 54px; color: var(--n-principal); } }
+  .pf-modo > .ico { opacity: 1; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .35)); }
 
   @media (max-width: 1240px) { .pf-arriba, .pf-abajo { grid-template-columns: minmax(0, 1fr); } .pf-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 720px) {

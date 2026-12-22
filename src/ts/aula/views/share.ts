@@ -1,6 +1,7 @@
 /* Usar el aula en otras secciones: copiar (independiente) o vincular (los cambios se sincronizan).
    Lo que NUNCA se comparte: entregas, notas, mensajes de foro ni asistencia (son de cada sección). */
-import { db } from '../../core/intranet';
+import { ES_PROFESOR, db } from '../../core/intranet';
+import { misAulas } from '../../profesor/aulas';
 import { ico } from '../../core/icons';
 import { esc } from '../render';
 import type { Course } from '../types';
@@ -17,8 +18,11 @@ export interface SectionRef {
   schedule: string;
 }
 
-/** Otras secciones del mismo docente (vendrá de la base de datos). */
-export const MIS_SECCIONES: SectionRef[] = [
+/** Otras secciones del mismo docente (vendrá de la base de datos). El profesor usa las que registró en sus colegios. */
+export const MIS_SECCIONES: SectionRef[] = ES_PROFESOR ? misAulas().filter((a) => !a.lista).map((a) => {
+  const i = a.grado.lastIndexOf(' ');
+  return { id: a.id, course: 'Química', grade: a.grado.slice(0, i), section: a.grado.slice(i + 1), level: 'Secundaria', campus: a.sede.name, students: a.n, schedule: '' };
+}) : [
   { id: 'quimica-3b-huacho', course: 'Química', grade: '3.º', section: 'B', level: 'Secundaria', campus: 'Sede Huacho', students: 24, schedule: 'Jue 7:50 a. m.' },
   { id: 'quimica-3c-mazo', course: 'Química', grade: '3.º', section: 'C', level: 'Secundaria', campus: 'Sede Mazo', students: 29, schedule: 'Mar 11:20 a. m.' },
   { id: 'quimica-2a-mazo', course: 'Química', grade: '2.º', section: 'A', level: 'Secundaria', campus: 'Sede Mazo', students: 28, schedule: 'Mar 9:35 a. m.' },
@@ -54,7 +58,7 @@ export function shareDialog(c: Course): string {
   const row = (s: SectionRef, warn: boolean) => `<label class="sec-opt${warn ? ' warn' : ''}">
       <input type="checkbox" name="to" value="${s.id}"${!warn && s === same[0] ? ' checked' : ''}>
       <span class="badge">${s.grade[0]}${s.section}</span>
-      <span class="grow"><b>${esc(s.course)} ${s.grade} ${s.section}</b><small>${esc(s.campus)} · ${s.students} estudiantes · clase ${esc(s.schedule)}</small></span>
+      <span class="grow"><b>${esc(s.course)} ${s.grade} ${s.section}</b><small>${esc(s.campus)} · ${s.students} estudiantes${s.schedule ? ` · clase ${esc(s.schedule)}` : ''}</small></span>
       ${warn ? '<span class="chip yellow">Otro grado</span>' : '<span class="chip green">Mismo grado</span>'}
       <span class="state" data-state-for="${s.id}"></span>
     </label>`;
@@ -66,7 +70,7 @@ export function shareDialog(c: Course): string {
     <div class="win-body share-body">
       <section class="step"><h3><span class="n">1</span>¿A qué secciones?</h3>
         <div class="sec-list">${same.map((s) => row(s, false)).join('')}${other.map((s) => row(s, true)).join('')}</div>
-        <p class="hint-line">${ico('lock', 'ico-sm')}Solo aparecen las secciones que Administración te asignó.</p>
+        <p class="hint-line">${ico('lock', 'ico-sm')}${ES_PROFESOR ? 'Aparecen las secciones de tus colegios.' : 'Solo aparecen las secciones que Administración te asignó.'}</p>
       </section>
 
       <section class="step"><h3><span class="n">2</span>¿Qué contenido?</h3>

@@ -1,5 +1,7 @@
 /* Iconos propios de la intranet: duotono (relleno amarillo estrella + trazo azul). */
 
+import { DEGRADADOS, ICONOS_PROFESOR } from './iconos-profesor';
+
 /** Trazado de una estrella de 5 puntas (forma base de la marca). */
 export function star(cx: number, cy: number, R: number, r: number): string {
   const p: string[] = [];
@@ -152,8 +154,11 @@ export function ico(name: string, cls = '', style = ''): string {
 /** Inserta el sprite SVG con todos los iconos al inicio del <body>. */
 export function injectSprite(): void {
   if (document.getElementById('ef-sprite')) return;
-  let s = '<svg id="ef-sprite" xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">';
+  const propios = document.documentElement.dataset.diseno === 'profesor';
+  // Sin display:none: los degradados de un SVG oculto así no se pintan en algunos navegadores
+  let s = `<svg id="ef-sprite" xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">${propios ? `<defs>${DEGRADADOS}</defs>` : ''}`;
   for (const [k, [fill, stroke]] of Object.entries(ICONS)) {
+    if (propios && ICONOS_PROFESOR[k]) { s += `<symbol id="i-${k}" viewBox="0 0 48 48">${ICONOS_PROFESOR[k]}</symbol>`; continue; }
     s += `<symbol id="i-${k}" viewBox="0 0 24 24">` +
       `<g style="fill:var(--ico-fill);opacity:var(--ico-fill-op)">${fill}</g>` +
       `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${stroke}</g></symbol>`;

@@ -61,7 +61,7 @@ function contenido(): string {
     ${ya ? `<section class="pf-ahora" aria-label="Clase de ahora">${red()}
       <a class="pf-elem g-${ya.g} grande" href="${enlaceAula(ya)}" aria-label="Aula ${ya.grado}"><span class="n">${ya.n}</span><b>${ya.corto}</b><span class="t">Química</span></a>
       <div class="pf-ahora-t"><span class="pf-vivo">${foco.sello}</span><h2>${foco.tema}</h2><p>Química ${ya.grado} · ${esc(ya.sede.name)} · ${foco.aula}</p>
-        <div class="pf-botones"><a class="pf-cta" href="${enlaceAula(ya)}">Entrar a clase</a><a class="btn btn-ghost" href="cursos.html">${ico('check')}Tomar asistencia</a></div></div>
+        <div class="pf-botones"><a class="pf-cta" href="${enlaceAula(ya)}">Entrar a clase</a><a class="btn btn-ghost" href="aula-virtual.html#${ya.id}">${ico('check')}Tomar asistencia</a></div></div>
     </section>` : `<section class="pf-ahora" aria-label="Clase de ahora">${red()}<div class="pf-ahora-t"><h2>Sin clases hoy</h2><p>Elige otro colegio o revisa tu horario.</p></div></section>`}
     <section class="pf-hoy" aria-label="Clases de hoy"><header><h2>Hoy</h2><a href="horario.html">Ver horario</a></header>
       <ol>${hoy.map((x) => `<li class="${x.e}"><time>${x.h}</time><div><b>${x.t}</b><small>${x.s}</small>${col ? '' : `<small class="col">${esc(nombreDe(x.c))}</small>`}</div></li>`).join('')}</ol>${hoy.length ? '' : '<p class="pf-nada">Hoy no tienes clases aquí.</p>'}</section>
@@ -69,10 +69,10 @@ function contenido(): string {
   <section class="pf-modos" aria-label="Pendientes">
     <a class="pf-modo rojo" href="aula-virtual.html"><h3>Revisar</h3><p>${conRevisar.length ? `tareas de ${conRevisar.length} ${conRevisar.length === 1 ? 'aula' : 'aulas'}` : 'estás al día'}</p><b>${conRevisar.reduce((t, a) => t + a.revisar, 0)}</b>${ico('tasks')}</a>
     <a class="pf-modo ambar" href="notas.html"><h3>Notas</h3><p>cierran el domingo 15</p><b>${notas} %</b>${ico('grade')}</a>
-    <a class="pf-modo azul" href="cursos.html"><h3>Asistencia</h3><p>${falta ? 'falta 3.º A, hoy' : 'estás al día'}</p><b>${falta}</b>${ico('check')}</a>
+    <a class="pf-modo azul" href="aula-virtual.html"><h3>Asistencia</h3><p>${falta ? 'falta 3.º A, hoy' : 'estás al día'}</p><b>${falta}</b>${ico('check')}</a>
     <a class="pf-modo uva" href="#"><h3>Mensajes</h3><p>2 de familias</p><b>3</b>${ico('chat')}</a>
   </section>
-  <section aria-label="Mis cursos"><header class="pf-tit"><h2>Mis cursos</h2><span></span><a href="cursos.html">Ver todos</a></header>
+  <section aria-label="Mis aulas"><header class="pf-tit"><h2>Mis aulas</h2><span></span><a href="aula-virtual.html">Ver todos</a></header>
     <div class="pf-tabla">${aulas.map((a) => elemento(a, !col && colegios.length > 1)).join('')}</div></section>
   <div class="pf-abajo">
     <section class="card card-pad pf-logro"><header class="pf-tit"><h2>Cómo van tus aulas</h2><span></span></header>
