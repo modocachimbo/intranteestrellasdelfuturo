@@ -1,4 +1,5 @@
 /* Página de cada actividad o recurso (tarea, examen, foro, clase en vivo, archivo…). */
+import { nombreDe } from '../estructura';
 import { ico } from '../../core/icons';
 import { TYPES } from '../catalog';
 import { fechaHora, fechaLarga, hora, relativo } from '../calendar';
@@ -27,7 +28,7 @@ export interface ActivityCtx {
   yo?: Student;
 }
 
-const weekLabel = (w: Week) => (w.number === 0 ? 'Semana 0' : `Semana ${w.number}`);
+const weekLabel = nombreDe;
 
 const STATUS: Record<Submission['status'], [string, string]> = {
   ontime: ['A tiempo', 'green'],

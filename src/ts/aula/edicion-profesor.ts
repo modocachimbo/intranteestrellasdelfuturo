@@ -1,4 +1,4 @@
-/* Herramientas de edición del aula en la intranet del profesor: formulario corto, tema de la semana, cómo son las clases,
+/* Herramientas de edición del aula en la intranet del profesor: formulario corto, cómo se divide el curso, cómo son las clases,
    orden de las actividades y copia a otras secciones. En los colegios se usan las ventanas de render.ts y views/share.ts. */
 import { ico } from '../core/icons';
 import { misAulas } from '../profesor/aulas';
@@ -6,6 +6,7 @@ import type { AulaProf } from '../profesor/aulas';
 import { COMPETENCIAS, TYPES } from './catalog';
 import { MEET } from './data/quimica-3a';
 import { escucharPartes, leerPartes, prepararPartes } from './partes';
+import { corte, forma, nombreDe, parte, tramosDe, unidades } from './estructura';
 import { esc } from './render';
 import { Store, allWeeks } from './store';
 import type { Modo } from './store';
@@ -123,27 +124,51 @@ export function escucharFormulario(): void {
   });
 }
 
-// ---------- Tema de la semana y cómo son las clases ----------
+// ---------- Nombres, división del curso y cómo son las clases ----------
 const MODOS: [Modo, string, string][] = [['presencial', 'Presencial', 'En el colegio. Sin clases en vivo.'], ['mixta', 'Mixta', 'En el colegio, y agregas una clase en vivo cuando la necesites.'], ['virtual', 'Virtual', 'Cada semana tiene su clase en vivo.']];
 export const nombreModo = (m: Modo) => MODOS.find((x) => x[0] === m)![1];
-export const ventanas = (c: Course): string => `<dialog class="win chica" id="win-tema" aria-labelledby="win-tema-t"><form id="tema-form" class="win-form">
-    ${cabeza('win-tema', 'edit', 'Cambiar tema', '')}
-    <div class="win-body"><div class="form-grid" style="padding:0"><label class="fld full">Tema de la semana<input type="text" id="t-semana" maxlength="80" required></label>
-      <label class="fld full" id="t-unidad-f">Unidad<input type="text" id="t-unidad" maxlength="80"><span class="hint">Cambia en todas las semanas de la unidad.</span></label></div></div>
-    <div class="win-foot"><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Guardar</button></div></form></dialog>
-  <dialog class="win chica" id="win-clases" aria-labelledby="win-clases-t"><form id="clases-form" class="win-form">
+const opciones = (nombre: string, xs: [string, string, string][]) => xs.map(([id, t, d]) => `<label><input type="radio" name="${nombre}" value="${id}"><span><b>${t}</b><small>${d}</small></span></label>`).join('');
+/** Ventana corta con un nombre y a dónde pertenece: sirve para un tema y para un módulo. */
+const nombrar = (id: string) => `<dialog class="win chica" id="win-${id}" aria-labelledby="win-${id}-t"><form id="${id}-form" class="win-form">
+    ${cabeza(`win-${id}`, 'edit', '', '')}
+    <div class="win-body"><div class="form-grid" style="padding:0"><label class="fld full">Nombre<input type="text" id="${id}-nombre" maxlength="80" required></label>
+      <label class="fld full" id="${id}-en-f"><span id="${id}-en-t"></span><select id="${id}-en"></select></label><p class="pa-nota full" id="${id}-nota" hidden></p></div></div>
+    <div class="win-foot"><button class="btn btn-ghost left" type="button" id="${id}-borrar">${ico('trash', 'ico-sm')}Eliminar</button><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Guardar</button></div></form></dialog>`;
+export const ventanas = (c: Course): string => `${nombrar('tema')}${nombrar('corte')}
+  <dialog class="win corta" id="win-clases" aria-labelledby="win-clases-t"><form id="clases-form" class="win-form">
     ${cabeza('win-clases', 'gear', 'Ajustes del aula', `${esc(c.name)} ${c.grade} ${c.section} · ${esc(c.campus)}`)}
-    <div class="win-body"><fieldset class="pa-modos"><legend>¿Cómo son las clases?</legend>${MODOS.map(([id, t, d]) => `<label><input type="radio" name="modo" value="${id}"><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</fieldset>
+    <div class="win-body"><fieldset class="pa-modos tres"><legend>¿Cómo divides el curso?</legend>${opciones('corte', [['bimestre', 'Bimestres', 'Como el colegio'], ['modulo', 'Módulos', 'Los que tú armes'], ['unidad', 'Unidades', 'Las que tú armes']])}</fieldset>
+      <fieldset class="pa-modos tres"><legend>¿Y dentro de cada parte?</legend>${opciones('parte', [['semana', 'Semanas', 'Con sus fechas'], ['tema', 'Temas', 'Sin fechas'], ['clase', 'Clases', 'Sin fechas']])}</fieldset>
+      <p class="pa-nota">${ico('checkc', 'ico-sm')}Lo que ya subiste no se pierde. Las notas siguen yendo a su bimestre.</p>
+      <fieldset class="pa-modos tres"><legend>¿Cómo son las clases?</legend>${opciones('modo', MODOS)}</fieldset>
       <label class="fld" id="c-enlace-f">Sala de Meet o Zoom<input type="url" id="c-enlace" placeholder="https://meet.google.com/…"></label><p class="pa-error" id="c-error" role="alert" hidden></p></div>
     <div class="win-foot"><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Guardar</button></div></form></dialog>`;
 
-export function abrirTema(w: Week, u: Unit | undefined): void {
-  $('#win-tema-sub')!.textContent = w.number ? `Semana ${w.number}` : 'Semana 0';
-  campo('t-semana').value = w.title; campo('t-unidad').value = u?.name ?? ''; $('#t-unidad-f')!.hidden = !u;
-  $('#tema-form')!.dataset.semana = w.id; $<HTMLDialogElement>('#win-tema')!.showModal();
+function preparar(id: 'tema' | 'corte', titulo: string, sub: string, nombre: string, en: { t: string; xs: [string, string][]; sel: string } | null, borrar: 'si' | 'no' | string): void {
+  $(`#win-${id}-t`)!.textContent = titulo; $(`#win-${id}-sub`)!.textContent = sub; campo(`${id}-nombre`).value = nombre;
+  $(`#${id}-en-f`)!.hidden = !en; $(`#${id}-en-t`)!.textContent = en?.t ?? '';
+  $(`#${id}-en`)!.innerHTML = (en?.xs ?? []).map(([v, t]) => `<option value="${v}"${v === en!.sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  $(`#${id}-borrar`)!.hidden = borrar !== 'si';
+  const n = $(`#${id}-nota`)!; n.hidden = borrar === 'si' || borrar === 'no'; n.textContent = n.hidden ? '' : borrar;
+  $<HTMLDialogElement>(`#win-${id}`)!.showModal(); campo(`${id}-nombre`).select();
+}
+/** Cambia un tema (nombre y módulo donde va) o crea uno en la unidad `u`. */
+export function abrirTema(c: Course, w: Week | null, u: Unit | undefined): void {
+  const us = unidades(c), solo = !w?.number && !!w;
+  $('#tema-form')!.dataset.id = w?.id ?? '';
+  preparar('tema', w ? `Cambiar ${nombreDe(w)}` : parte().nuevo, w ? '' : `En: ${u!.name}`, w?.title ?? '',
+    solo ? null : { t: corte().uno, sel: u!.id, xs: us.map((x, i) => [x.id, `${i + 1}. ${x.name}`]) },
+    !w || solo || forma.parte === 'semana' ? 'no' : w.activities.length ? 'Para eliminarlo, primero quita o mueve lo que tiene dentro.' : 'si');
+}
+/** Cambia un bimestre (solo el nombre) o un módulo (y a qué bimestre van sus notas), o crea un módulo en `per`. */
+export function abrirCorte(c: Course, id: string, per: string): void {
+  const p = c.periods.find((x) => x.id === id), u = unidades(c).find((x) => x.id === id), dueno = c.periods.find((x) => x.units.includes(u!))?.id ?? per;
+  $('#corte-form')!.dataset.id = id;
+  preparar('corte', p ? 'Cambiar nombre' : u ? `Cambiar ${corte().uno.toLowerCase()}` : corte().nuevo, '', p?.name ?? u?.name ?? '',
+    p ? null : { t: 'Sus notas van al', sel: dueno, xs: c.periods.map((x) => [x.id, x.name]) }, p || !u ? 'no' : u.weeks.length ? 'Para eliminarlo, primero mueve sus temas a otro lado.' : 'si');
 }
 export function abrirClases(s: Store): void {
-  const r = $<HTMLInputElement>(`#clases-form [value="${s.modo}"]`)!; r.checked = true;
+  for (const [n, v] of [['modo', s.modo], ['corte', forma.corte], ['parte', forma.parte]]) $<HTMLInputElement>(`#clases-form [name=${n}][value="${v}"]`)!.checked = true;
   campo('c-enlace').value = s.enlace; $('#c-error')!.hidden = true; $('#c-enlace-f')!.hidden = s.modo === 'presencial';
   $<HTMLDialogElement>('#win-clases')!.showModal();
 }
@@ -192,7 +217,7 @@ export function ventanaCopiar(c: Course): string {
   const op = (id: string, t: string, d: string, extra = '') => `<label${extra}><input type="radio" name="que" value="${id}"><span><b>${t}</b><small>${d}</small></span></label>`;
   return `<dialog class="win corta" id="win-share" aria-labelledby="win-share-t"><form id="copiar-form" class="win-form">
     ${cabeza('win-share', 'copy', 'Usar en otras secciones', `Copia lo de ${esc(c.name)} ${c.grade} ${c.section}. Tu aula no cambia.`)}
-    <div class="win-body"><fieldset class="pa-modos dos"><legend>¿Qué quieres copiar?</legend>${op('una', 'Esta actividad', '<i id="que-una"></i>', ' id="que-una-f"')}${op('semana', 'Esta semana', '<i id="que-semana"></i>')}${op('bimestre', 'Este bimestre', '<i id="que-bimestre"></i>')}${op('todo', 'Todo el curso', 'Semana 0 y los 4 bimestres')}</fieldset>
+    <div class="win-body"><fieldset class="pa-modos dos"><legend>¿Qué quieres copiar?</legend>${op('una', 'Esta actividad', '<i id="que-una"></i>', ' id="que-una-f"')}${op('semana', parte().este, '<i id="que-semana"></i>')}${op('bimestre', 'Este bimestre', '<i id="que-bimestre"></i>')}${op('todo', 'Todo el curso', 'La presentación y todo el año')}</fieldset>
       <fieldset class="pa-destinos"><legend>¿A qué secciones?</legend>${colegios.map(([id, n]) => `<div><h3>${esc(n)}</h3>${xs.filter((a) => a.sede.id === id).map((a) => `<label class="g-${a.g}"><input type="checkbox" name="a" value="${a.id}"><span class="pa-sec">${esc(a.corto)}</span><span class="t">${parseInt(a.corto, 10) === num ? '<b>Mismo grado</b>' : 'Otro grado'}<small data-tiene="${a.id}"></small></span></label>`).join('')}</div>`).join('')}</fieldset>
       <label class="check"><input type="checkbox" id="copiar-ocultas">Que lleguen ocultas, para revisarlas antes</label>
       <p class="pa-nota">${ico('lock', 'ico-sm')}No se copian entregas, notas ni mensajes.</p></div>
@@ -215,7 +240,7 @@ export function resumenCopia(): void {
 export function abrirCopiar(q: Que): void {
   que = q;
   $('#que-una-f')!.hidden = !q.una; $('#que-una')!.textContent = q.una?.name ?? '';
-  $('#que-semana')!.textContent = `${q.w.number ? `Semana ${q.w.number}: ` : ''}${q.w.title}`;
+  $('#que-semana')!.textContent = `${nombreDe(q.w)}: ${q.w.title}`;
   $('#que-bimestre')!.textContent = q.p?.name ?? ''; $('#que-bimestre')!.closest('label')!.hidden = !q.p;
   $<HTMLFormElement>('#copiar-form')!.reset();
   $<HTMLInputElement>(`#copiar-form [name=que][value=${q.una ? 'una' : 'semana'}]`)!.checked = true;
@@ -229,6 +254,7 @@ export function copiar(): string {
   let n = 0;
   for (const id of ids) {
     const s = almacen(id);
+    if (forma.tramos) s.heredarForma(forma, tramosDe(que.c));   // para que los temas nuevos también existan allá
     for (const w of semanas) {
       const ya = s.agregadas(w.id);
       if (temas && w.number) s.setTitle(w.id, w.title);

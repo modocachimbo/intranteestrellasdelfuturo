@@ -1,5 +1,7 @@
 /* Cambios del docente guardados en este navegador (hasta conectar la base de datos). */
 import { db } from '../core/intranet';
+import { aplicarForma, forma } from './estructura';
+import type { Forma, Tramo } from './estructura';
 import type { Activity, BankQuestion, Course, Week } from './types';
 
 /** Cómo se dictan las clases de una sección. */
@@ -13,10 +15,11 @@ interface Changes {
   // Solo en la intranet del profesor, que arma su aula por completo:
   edited: Record<string, Partial<Activity>>;
   order: Record<string, string[]>;      // por semana: ids en el orden elegido
-  titles: Record<string, string>;       // tema de una semana (s12) o nombre de una unidad (u3)
+  titles: Record<string, string>;       // tema de una semana (s12), nombre de una unidad (u3) o de un bimestre (b1)
   modo?: Modo;
   enlace?: string;                      // sala de Meet o Zoom de la sección
   bank?: BankQuestion[];                // banco completo, desde el primer cambio
+  forma?: Forma;                        // bimestres o módulos, semanas o temas, y su orden
   avisoNotas?: boolean;                 // ocultó "Notas listas"
 }
 
@@ -45,6 +48,7 @@ export class Store {
 
   /** Aplica los cambios guardados sobre los datos del curso. */
   apply(c: Course): void {
+    if (this.ch.forma) { Object.assign(forma, this.ch.forma); if (this.ch.forma.tramos) aplicarForma(c, this.ch.forma.tramos); }
     for (const w of allWeeks(c)) {
       w.activities = w.activities.filter((a) => !this.ch.removed.includes(a.id));
       w.activities.push(...(this.ch.added[w.id] ?? []).filter((a) => !this.ch.removed.includes(a.id)));
@@ -61,6 +65,13 @@ export class Store {
       }
       w.title = this.ch.titles[w.id] ?? w.title;
     }
+    for (const p of c.periods) { p.name = this.ch.titles[p.id] ?? p.name; for (const u of p.units) u.name = this.ch.titles[u.id] ?? u.name; }
+  }
+
+  /** Vuelve a armar el curso ya cargado con los tramos guardados. */
+  reordenar(c: Course): void {
+    aplicarForma(c, this.ch.forma!.tramos!);
+    for (const x of [...allWeeks(c)]) x.title = this.ch.titles[x.id] ?? x.title;
     for (const u of c.periods.flatMap((p) => p.units)) u.name = this.ch.titles[u.id] ?? u.name;
   }
 
@@ -76,6 +87,10 @@ export class Store {
   edit(id: string, cambios: Partial<Activity>): boolean { this.ch.edited[id] = { ...this.ch.edited[id], ...cambios }; return this.save(); }
   setOrder(w: Week): void { this.ch.order[w.id] = w.activities.map((a) => a.id); this.save(); }
   setTitle(id: string, t: string): void { this.ch.titles[id] = t; this.save(); }
+  get forma(): Forma | undefined { return this.ch.forma; }
+  setForma(cambios: Partial<Forma>): void { this.ch.forma = { ...forma, ...this.ch.forma, ...cambios }; Object.assign(forma, this.ch.forma); this.save(); }
+  /** La misma forma para otra sección que todavía no tiene la suya. */
+  heredarForma(f: Forma, tramos: Tramo[]): void { if (!this.ch.forma) { this.ch.forma = { ...f, tramos }; this.save(); } }
   get modo(): Modo { return this.ch.modo ?? 'presencial'; }
   get enlace(): string { return this.ch.enlace ?? ''; }
   setClases(modo: Modo, enlace: string): void { this.ch.modo = modo; this.ch.enlace = enlace; this.save(); }

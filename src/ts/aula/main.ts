@@ -10,8 +10,9 @@ import {
   banner, bridgeStrip, chooserDialog, esc, formDialog, indexPanel, introHeader, periodFooter,
   periodHeader, toolbar, unitHeader, week, weekState,
 } from './render';
-import { cabecera, cuerpo, dentro, lista } from './vista-profesor';
-import type { Orden } from './vista-profesor';
+import { cabecera, curso, dentro } from './vista-profesor';
+import { corte, forma, nombreDe, parte, tramosDe, unidades } from './estructura';
+import type { Corte, Parte, Tramo } from './estructura';
 import { abrirPizarra } from './pizarra/abrir';
 import { hojasDe, imprimir } from './pizarra/hoja';
 import { pieDe } from './pizarra/vista';
@@ -20,7 +21,7 @@ import type { MiEstado, Yo } from './vista-estudiante';
 import { conectarEntrega } from './entregar';
 import { marcarVisto } from './entregas';
 import { clase, urlDe } from './archivos';
-import { abrirClases, abrirCopiar, abrirTema, ajustarClases, arrastrar, copiar, elegirTipo, escucharFormulario, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
+import { abrirClases, abrirCopiar, abrirCorte, abrirTema, ajustarClases, arrastrar, copiar, elegirTipo, escucharFormulario, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
 import type { Pendiente } from './vista-profesor';
 import { clicContenido, envioContenido, hidratar, plataforma, preguntasDe, resumen, soltarVisor } from './views/contenido';
 import type { Mano } from './views/contenido';
@@ -61,6 +62,8 @@ const currentWeek: Week = teaching.find((w) => weekState(w, TODAY, teaching) ===
 const periodOf = (w: Week): string => w.number === 0 ? 's0'
   : (course.periods.find((p) => p.units.some((u) => u.weeks.includes(w)))?.id ?? 's0');
 const CURRENT_PERIOD = periodOf(currentWeek);
+/** Pestaña del curso donde está una semana: su bimestre o, si el profesor divide por módulos, su módulo. */
+const vistaDe = (w: Week): string => (forma.corte === 'bimestre' || !w.number ? periodOf(w) : unidadDe(w)!.id);
 const currentPeriodObj = () => course.periods.find((p) => p.id === (CURRENT_PERIOD === 's0' ? 'b1' : CURRENT_PERIOD))!;
 
 /** Entregas con las revisiones guardadas por el docente aplicadas. */
@@ -97,7 +100,7 @@ WEEKS.forEach((w) => w.activities.forEach(derive));
 
 // ---------- Estado ----------
 const state = {
-  view: CURRENT_PERIOD,
+  view: vistaDe(currentWeek),
   open: new Set<string>([currentWeek.id]),
   editing: ls.get('ef-modo-edicion') === '1',
   indexOpen: ls.get('ef-indice') ? ls.get('ef-indice') === '1' : window.innerWidth >= 1500,
@@ -105,10 +108,9 @@ const state = {
   route: 'curso' as string,
   ojo: false,   // vista del estudiante: la usa el estudiante con su cuenta o el profesor con el ojito
   libro: '',    // bimestre elegido en Calificaciones e Informes
-  orden: (ls.get('ef-aula-orden') === 'lista' ? 'lista' : 'semanas') as Orden,
-  abiertas: new Set<string>([CURRENT_PERIOD, currentWeek.id]),   // vista de lista
+  abiertas: new Set<string>([currentWeek.id]),   // semanas desplegadas en la intranet del profesor
   hoja: 0,      // hoja de la pizarra que se mira
-  semana: currentWeek,   // la única a la vista en la intranet del profesor
+  semana: currentWeek,   // la última que se abrió
 };
 const nextOfCurrent = WEEKS[WEEKS.indexOf(currentWeek) + 1];
 if (nextOfCurrent) state.open.add(nextOfCurrent.id);
@@ -159,14 +161,13 @@ function pendientes(): Pendiente[] {
 
 const estadoDe = (w: Week) => (w.number === 0 ? 'future' as const : weekState(w, TODAY, teaching));
 /** Una actividad abierta, con lo demás de su semana al lado. */
-const conIndice = (w: Week, a: Activity, html: string) => dentro({ course, estado: estadoDe, actual: currentWeek }, w, state.ojo ? w.activities.filter((x) => !x.hidden) : w.activities, a, html);
+const conIndice = (w: Week, a: Activity, html: string) => dentro(w, state.ojo ? w.activities.filter((x) => !x.hidden) : w.activities, a, html);
 const PIE = pieDe(course);
 
 function courseShell(): string {
   if (ES_PROFESOR) {
-    const i = WEEKS.indexOf(state.semana);
-    return (state.orden === 'lista' ? lista : cuerpo)({ abiertas: state.abiertas, acts: (w) => (state.ojo ? visibles(w, NOW, yo && miEstado) : w.activities), est: state.ojo ? visibles(state.semana, NOW, yo && miEstado) : undefined, course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: estadoDe,
-      prev: WEEKS[i - 1] ?? null, next: WEEKS[i + 1] ?? null, pendientes: pendientes() });
+    return curso({ course, actual: currentWeek, view: state.view, vistaActual: vistaDe(currentWeek), estado: estadoDe, pendientes: pendientes(), abiertas: state.abiertas, est: state.ojo,
+      acts: (w) => (state.ojo ? visibles(w, NOW, yo && miEstado) : w.activities) });
   }
   return `${toolbar(course, state.view, CURRENT_PERIOD, state.indexOpen)}
     ${state.bridge ? bridgeStrip() : ''}
@@ -223,9 +224,11 @@ function render(): void {
   else if (r === 'banco') { tab = r; body = `<div class="page-pad">${bankView()}</div>`; }
   else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, ES_PROFESOR ? libro() : currentPeriodObj(), NOW)}</div>`; }
   else body = courseShell();
-  root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo), r === 'curso' ? state.orden : undefined) : banner(course, progressYear(), tab)) + body;
+  root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo)) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
   if (ES_PROFESOR && r.startsWith('a-')) hidratar(root, findActivity(r.slice(2))!.a);
+  const tira = $('.pa-cortes'), elegida = $('.pa-cortes [aria-pressed=true]');
+  if (tira && elegida) tira.scrollLeft = elegida.offsetLeft - tira.offsetLeft - (tira.clientWidth - elegida.offsetWidth) / 2;
   setEditing(state.editing, false);
   updateExpandButton();
 }
@@ -241,8 +244,7 @@ function rerenderView(): void {
 }
 
 // ---------- Rutas ----------
-const scrollTo = (id: string, smooth = true) => requestAnimationFrame(() => ES_PROFESOR && state.orden !== 'lista' ? window.scrollTo({ top: 0 }) :
-  document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
+const scrollTo = (id: string, smooth = true) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
 
 const IS_STUDENT = ['estudiante', 'apoderado'].includes(currentAccount()?.role ?? '');
 const OWN_RE = ME_INDEX < 0 ? /^(?!)/ : new RegExp(`^#?e-.+-${ME_INDEX}$`);   // sin aula virtual en su sección: nada que abrir
@@ -259,23 +261,29 @@ function route(smooth: boolean): void {
   }
   const wasCourse = state.route === 'curso';
   state.route = 'curso';
-  if (/^[sb]\d+$/.test(h)) { state.abiertas.add(h); const w = WEEKS.find((x) => x.id === h); if (w) state.abiertas.add(periodOf(w)); }
   if (/^s\d+$/.test(h)) {
     const w = WEEKS.find((x) => x.id === h);
     if (!w) return;
-    state.open.add(h); state.view = periodOf(w); state.semana = w;
+    state.open.add(h); state.abiertas.add(h); state.view = ES_PROFESOR ? vistaDe(w) : periodOf(w); state.semana = w;
     if (wasCourse) rerenderView(); else render();
     scrollTo(h, smooth);
   } else if (/^b\d$/.test(h) || h === 'semana0') {
     state.view = h === 'semana0' ? 's0' : h;
     state.semana = state.view === CURRENT_PERIOD ? currentWeek : WEEKS.find((w) => periodOf(w) === state.view) ?? course.intro;
+    if (ES_PROFESOR) { state.view = vistaDe(state.semana); abrirUna(); }
     if (wasCourse) rerenderView(); else render();
     if (smooth) $('.aula-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (/^u\d+$/.test(h)) {
     const p = course.periods.find((x) => x.units.some((u) => u.id === h));
-    if (p) { state.view = p.id; state.semana = p.units.find((u) => u.id === h)!.weeks[0]; if (wasCourse) rerenderView(); else render(); scrollTo(h, smooth); }
+    if (p) { const w = p.units.find((u) => u.id === h)!.weeks[0], propia = forma.corte !== 'bimestre'; state.view = propia ? h : p.id; if (w) state.semana = w; if (ES_PROFESOR) abrirUna(); if (wasCourse) rerenderView(); else render(); if (!propia) scrollTo(h, smooth); }
   } else if (!wasCourse || !root.innerHTML) render();
 }
+/** Al cambiar de bimestre o módulo, siempre hay algo abierto. */
+function abrirUna(): void {
+  const ws = enVista();
+  if (!ws.some((w) => state.abiertas.has(w.id))) { const w = ws.includes(currentWeek) ? currentWeek : ws.find((x) => x.activities.length) ?? ws[0]; if (w) state.abiertas.add(w.id); }
+}
+const enVista = (): Week[] => teaching.filter((w) => vistaDe(w) === state.view);
 const go = (hash: string) => { if (location.hash === '#' + hash) route(true); else location.hash = hash; };
 
 function toggleWeek(sec: HTMLElement, force?: boolean): void {
@@ -334,7 +342,7 @@ let currentType: ActivityType = 'assign';
 function openChooser(weekId: string): void {
   const w = WEEKS.find((x) => x.id === weekId)!;
   target = { weekId };
-  $('#win-chooser-sub')!.textContent = `En: ${w.number === 0 ? 'Semana 0' : 'Semana ' + w.number} · ${w.title}`;
+  $('#win-chooser-sub')!.textContent = `En: ${nombreDe(w)} · ${w.title}`;
   if (!ES_PROFESOR) { filterChooser('all'); ($('#chooser-q') as HTMLInputElement).value = ''; }
   chooser.showModal();
 }
@@ -359,7 +367,7 @@ function openForm(type: ActivityType, weekId: string, edit?: Activity): void {
   target = { weekId, editId: edit?.id };
   form.className = `win cat-${t.cat}${t.graded ? '' : ' is-resource'}`;
   $('#win-form-t')!.textContent = `${edit ? 'Editar' : 'Agregar'}: ${t.name.toLowerCase()}`;
-  $('#win-form-sub')!.textContent = `En: ${w.number === 0 ? 'Semana 0' : 'Semana ' + w.number} · ${w.title}`;
+  $('#win-form-sub')!.textContent = `En: ${nombreDe(w)} · ${w.title}`;
   $('#win-form-ic')!.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${t.icon}"></use></svg>`;
   if (ES_PROFESOR) {
     llenar(type, w, edit && { ...edit, preguntas: ['quiz', 'survey'].includes(type) ? preguntasDe(edit) : undefined }, store.enlace, course.periods.flatMap((p) => p.units), unidadDe(w), guardarPregunta);
@@ -468,7 +476,27 @@ $('#confirm-send')?.addEventListener('click', () => {
 
 
 // ---------- Edición del profesor ----------
-const unidadDe = (w: Week) => course.periods.flatMap((p) => p.units).find((u) => u.weeks.includes(w));
+function unidadDe(w: Week) { return unidades(course).find((u) => u.weeks.includes(w)); }
+/** Guarda cómo quedó armado el curso y vuelve a numerarlo. */
+function rearmar(cambia: (ts: Tramo[]) => void, aviso: string): void {
+  const ts = tramosDe(course); cambia(ts);
+  store.setForma({ tramos: ts }); store.reordenar(course);
+  WEEKS.splice(0, WEEKS.length, ...allWeeks(course)); teaching.splice(0, teaching.length, ...WEEKS.slice(1));
+  if (state.view !== 's0' && !course.periods.some((p) => p.id === state.view) && !unidades(course).some((u) => u.id === state.view)) state.view = WEEKS.includes(state.semana) ? vistaDe(state.semana) : vistaDe(currentWeek);
+  render(); toast(aviso);
+}
+const tramoCon = (ts: Tramo[], w: string) => ts.findIndex((t) => t.weeks.includes(w));
+/** Sube o baja un tema; al llegar al borde pasa al módulo vecino. */
+function mover(id: string, dir: -1 | 1): void {
+  rearmar((ts) => {
+    const k = tramoCon(ts, id), xs = ts[k].weeks, i = xs.indexOf(id), otro = ts[k + dir];
+    if (xs[i + dir]) { xs.splice(i, 1); xs.splice(i + dir, 0, id); }
+    else if (otro) { xs.splice(i, 1); if (dir < 0) otro.weeks.push(id); else otro.weeks.unshift(id); }
+  }, 'Orden guardado');
+  const w = WEEKS.find((x) => x.id === id)!; state.semana = w;
+  if (vistaDe(w) !== state.view) { state.view = vistaDe(w); render(); }
+  document.getElementById(id)?.scrollIntoView({ block: 'nearest' }); $(`[data-${dir < 0 ? 'sube' : 'baja'}="${id}"]`)?.focus();
+}
 function guardarOrden(w: Week, ids: string[], foco: string): void {
   ordenar(w, ids); store.setOrder(w); rerenderView();
   $(`.act[data-id="${foco}"] .act-menu > button`)?.focus(); toast('Orden guardado');
@@ -484,25 +512,40 @@ function mano(): Mano | null {
 }
 if (ES_PROFESOR) {
   escucharFormulario();
-  root.addEventListener('toggle', (e) => { const x = e.target as HTMLDetailsElement, id = x.dataset?.abre; if (id && x.isConnected) { if (x.open) state.abiertas.add(id); else state.abiertas.delete(id); } }, true);
+  root.addEventListener('toggle', (e) => { const x = e.target as HTMLDetailsElement, id = x.dataset?.abre; if (id && x.isConnected) { if (x.open) { state.abiertas.add(id); state.semana = WEEKS.find((w) => w.id === id) ?? state.semana; } else state.abiertas.delete(id); } }, true);
   root.addEventListener('submit', (e) => { const m = mano(); if (m && envioContenido(e.target as HTMLFormElement, m)) e.preventDefault(); });
   arrastrar(root, (ids, id) => guardarOrden(findActivity(id)!.w, ids, id));
+  const valor = (id: string) => ($(`#${id}`) as HTMLInputElement).value.trim(), cerrar = (id: string) => ($(`#win-${id}`) as HTMLDialogElement).close();
   $('#tema-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    const w = WEEKS.find((x) => x.id === $('#tema-form')!.dataset.semana)!, u = unidadDe(w);
-    const t = ($('#t-semana') as HTMLInputElement).value.trim(), n = ($('#t-unidad') as HTMLInputElement).value.trim();
+    const t = valor('tema-nombre'), en = valor('tema-en'), viejo = $('#tema-form')!.dataset.id!, id = viejo || `s${Date.now()}`, w = WEEKS.find((x) => x.id === id);
     if (!t) return;
-    w.title = t; store.setTitle(w.id, t);
-    if (u && n) { u.name = n; store.setTitle(u.id, n); }
-    ($('#win-tema') as HTMLDialogElement).close(); rerenderView(); toast('Tema guardado');
+    store.setTitle(id, t); if (w) w.title = t; cerrar('tema');
+    if (w && (!en || unidadDe(w)?.id === en)) { rerenderView(); toast('Nombre guardado'); return; }
+    state.abiertas.add(id);
+    rearmar((ts) => { const k = tramoCon(ts, id); if (k >= 0) ts[k].weeks = ts[k].weeks.filter((x) => x !== id); ts.find((x) => x.id === en)!.weeks.push(id); }, viejo ? `Movido a ${unidades(course).find((u) => u.id === en)!.name}` : `Creado: ${t}`);
+    go(id);
   });
+  $('#tema-borrar')!.addEventListener('click', () => { const id = $('#tema-form')!.dataset.id!; cerrar('tema'); rearmar((ts) => { const x = ts[tramoCon(ts, id)]; x.weeks = x.weeks.filter((y) => y !== id); }, `${parte().uno} fuera del curso`); });
+  $('#corte-form')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = valor('corte-nombre'), per = valor('corte-en'), viejo = $('#corte-form')!.dataset.id!, id = viejo || `u${Date.now()}`, x = course.periods.find((p) => p.id === id) ?? unidades(course).find((u) => u.id === id);
+    if (!t) return;
+    store.setTitle(id, t); if (x) x.name = t; cerrar('corte');
+    if (x && (!per || course.periods.find((p) => p.id === per)!.units.some((u) => u.id === id))) { rerenderView(); toast('Nombre guardado'); return; }
+    rearmar((ts) => { const k = ts.findIndex((y) => y.id === id), [y] = k >= 0 ? ts.splice(k, 1) : [{ id, per, weeks: [] }]; ts.push({ ...y, per }); }, viejo ? 'Cambios guardados' : `Creado: ${t}`);
+    go(id);
+  });
+  $('#corte-borrar')!.addEventListener('click', () => { const id = $('#corte-form')!.dataset.id!; cerrar('corte'); rearmar((ts) => { ts.splice(ts.findIndex((x) => x.id === id), 1); }, `${corte().uno}: eliminado del curso`); });
   $('#clases-form')!.addEventListener('change', () => { $('#c-enlace-f')!.hidden = ($('#clases-form [name=modo]:checked') as HTMLInputElement).value === 'presencial'; });
   $('#clases-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
     const enlace = ($('#c-enlace') as HTMLInputElement).value.trim(), err = $('#c-error')!;
     err.hidden = !enlace || /^https?:\/\/\S+$/i.test(enlace);
     if (!err.hidden) { err.textContent = 'El enlace debe empezar con https://'; return; }
+    store.setForma({ corte: ($('#clases-form [name=corte]:checked') as HTMLInputElement).value as Corte, parte: ($('#clases-form [name=parte]:checked') as HTMLInputElement).value as Parte });
     store.setClases(($('#clases-form [name=modo]:checked') as HTMLInputElement).value as Modo, enlace);
+    if (/^#(b|u|semana0)/.test(location.hash)) history.replaceState(null, '', location.pathname);
     location.reload();
   });
   $('#copiar-form')!.addEventListener('change', resumenCopia);
@@ -867,10 +910,14 @@ document.addEventListener('click', (e) => {
     if (ph) { state.hoja = Number(ph.dataset.pzHoja); const y = scrollY; render(); window.scrollTo(0, y); $(`[data-pz-hoja="${state.hoja}"]`)?.focus(); return; }
     if (el.closest('[data-pz-imprimir]')) { void imprimir(hojasDe(mn.a), PIE, mn.a.adjuntos); return; }
   }
-  const od = el.closest<HTMLElement>('[data-orden]');
-  if (od) { state.orden = od.dataset.orden as Orden; ls.set('ef-aula-orden', state.orden); state.abiertas.add(state.semana.id).add(periodOf(state.semana)); render(); $(`[data-orden="${state.orden}"]`)?.focus(); return; }
   const lt = el.closest<HTMLElement>('[data-lista-todo]');
-  if (lt) { if (lt.dataset.listaTodo === 'abrir') course.periods.forEach((p) => state.abiertas.add(p.id)); else state.abiertas.clear(); render(); $('[data-lista-todo]')?.focus(); return; }
+  if (lt) { for (const w of enVista()) if (lt.dataset.listaTodo === 'abrir') state.abiertas.add(w.id); else state.abiertas.delete(w.id); render(); $('[data-lista-todo]')?.focus(); return; }
+  const mv = el.closest<HTMLElement>('[data-sube], [data-baja]');
+  if (mv) { e.preventDefault(); mover((mv.dataset.sube ?? mv.dataset.baja)!, mv.dataset.sube ? -1 : 1); return; }
+  const cc = el.closest<HTMLElement>('[data-cambia-corte], [data-nuevo-corte]');
+  if (cc) { const per = periodOf(enVista()[0] ?? state.semana); abrirCorte(course, cc.dataset.cambiaCorte ?? '', course.periods.some((p) => p.id === state.view) ? state.view : per === 's0' ? 'b1' : per); return; }
+  const nt = el.closest<HTMLElement>('[data-nuevo-tema]');
+  if (nt) { abrirTema(course, null, unidades(course).find((u) => u.id === nt.dataset.nuevoTema)); return; }
 
   // Acciones genéricas
   const tst = el.closest<HTMLElement>('[data-toast]');
@@ -908,9 +955,9 @@ document.addEventListener('click', (e) => {
   if (el.closest('#share-open')) { openShare(); return; }
   if (el.closest('#ver-estudiante')) { mirar(true); return; }
   if (el.closest('#ojo-salir')) { mirar(false); return; }
-  if (el.closest('#clases-abrir')) { abrirClases(store); return; }
+  if (el.closest('#clases-abrir, #organizar')) { abrirClases(store); return; }
   const tm = el.closest<HTMLElement>('[data-cambia-tema]');
-  if (tm) { const w = WEEKS.find((x) => x.id === tm.dataset.cambiaTema)!; abrirTema(w, unidadDe(w)); return; }
+  if (tm) { e.preventDefault(); const w = WEEKS.find((x) => x.id === tm.dataset.cambiaTema)!; abrirTema(course, w, unidadDe(w)); return; }
   const ul = el.closest<HTMLElement>('[data-unlink]');
   if (ul) {
     const s = MIS_SECCIONES.find((x) => x.id === ul.dataset.unlink)!;
@@ -1048,4 +1095,7 @@ window.addEventListener('hashchange', () => route(true));
 // ---------- Inicio ----------
 if (!currentAccount()) location.replace('index.html');
 else if (IS_STUDENT && !yo && !OWN_RE.test(location.hash)) location.replace('estudiante.html#tareas');
-else { render(); if (location.hash) route(false); }
+else {
+  render();
+  if (location.hash) route(false);
+}

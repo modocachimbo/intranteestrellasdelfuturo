@@ -1,5 +1,6 @@
 /* Vista del estudiante de una tarea: estado de la entrega, "Calificado", nota, retroalimentación,
    rúbrica y su PDF con las marcas del docente (solo lectura). El docente la abre con "Ver como estudiante". */
+import { nombreDe } from '../estructura';
 import { ico } from '../../core/icons';
 import { fechaHora } from '../calendar';
 import { shortName } from '../data/students';
@@ -74,7 +75,7 @@ export function studentView(c: StudentCtx): string {
 
     <header class="st-head card">
       <span class="tile" style="--c:${c.course.color}">${ico('tasks')}</span>
-      <div><small>${esc(c.course.name)} · ${esc(c.course.grade)} ${esc(c.course.section)} · Semana ${c.week.number}</small><h1>${esc(a.name)}</h1></div>
+      <div><small>${esc(c.course.name)} · ${esc(c.course.grade)} ${esc(c.course.section)} · ${nombreDe(c.week)}</small><h1>${esc(a.name)}</h1></div>
       <div class="chips">${gradeState}</div>
     </header>
 

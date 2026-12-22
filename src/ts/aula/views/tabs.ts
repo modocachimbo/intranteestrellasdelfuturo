@@ -1,4 +1,5 @@
 /* Pestañas del aula: Participantes, Calificaciones, Banco de preguntas e Informes. */
+import { forma, nombreDe, parte } from '../estructura';
 import { ico } from '../../core/icons';
 import { TYPES } from '../catalog';
 import { BANK } from '../data/extras';
@@ -155,11 +156,11 @@ export function reportsView(c: Course, p: Period, now: Date): string {
     const xPos = x0 + i * (bw + gap);
     const h = (v: number) => (v / maxBar) * H;
     const y1 = 30 + H - h(x.on), y2 = y1 - h(x.late), y3 = y2 - h(x.miss);
-    return `<g><title>Semana ${x.w.number}: ${x.on} a tiempo, ${x.late} tarde, ${x.miss} sin entregar</title>
+    return `<g><title>${nombreDe(x.w)}: ${x.on} a tiempo, ${x.late} tarde, ${x.miss} sin entregar</title>
       <rect x="${xPos}" y="${y1}" width="${bw}" height="${h(x.on)}" rx="4" class="b-on"/>
       <rect x="${xPos}" y="${y2}" width="${bw}" height="${h(x.late)}" class="b-late"/>
       <rect x="${xPos}" y="${y3}" width="${bw}" height="${h(x.miss)}" rx="4" class="b-miss"/>
-      <text x="${xPos + bw / 2}" y="${H + 50}" text-anchor="middle" class="ax">Sem. ${x.w.number}</text>
+      <text x="${xPos + bw / 2}" y="${H + 50}" text-anchor="middle" class="ax">${forma.parte === 'semana' ? 'Sem.' : parte().uno} ${x.w.number}</text>
       <text x="${xPos + bw / 2}" y="${y3 - 6}" text-anchor="middle" class="val">${Math.round((x.on / Math.max(1, x.tot)) * 100)}%</text></g>`;
   }).join('');
   const kpi = (icon: string, label: string, value: string, sub: string, tone = '') => `<div class="card kpi"><span class="ico-tile ${tone}">${ico(icon)}</span><span><span class="lbl">${label}</span><br><span class="num">${value}</span><br><span class="sub">${sub}</span></span></div>`;
