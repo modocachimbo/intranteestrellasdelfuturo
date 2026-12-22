@@ -4,6 +4,7 @@
    - CONTENIDO (actividades y recursos): el docente. */
 import type { Activity, Course, Period, Unit, Week } from '../types';
 import { ES_PROFESOR } from '../../core/intranet';
+import { STUDENTS } from './students';
 import { CALENDARIO_2026, addDays, teachingWeeks } from '../calendar';
 
 const MONDAYS = teachingWeeks(CALENDARIO_2026);
@@ -13,7 +14,7 @@ const at = (week: number, day: number, h: number, m = 0): Date => {
   d.setHours(h, m, 0, 0);
   return d;
 };
-const MEET = 'https://meet.google.com/efq-3asm-qmc';
+export const MEET = 'https://meet.google.com/efq-3asm-qmc';
 
 // ---------- Esqueleto definido por Coordinación ----------
 interface UnitPlan { name: string; competencies: string[]; weeks: string[] }
@@ -208,7 +209,7 @@ export const QUIMICA_3A: Course = {
   section: 'A',
   campus: ES_PROFESOR ? 'Las Estrellas del Futuro' : 'Sede Mazo',
   teacher: 'Prof. Javier Rojas',
-  students: 31,
+  students: STUDENTS.length,
   color: '#6D28D9',
   icon: 'flask',
   year: 2026,

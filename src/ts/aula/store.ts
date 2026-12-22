@@ -1,18 +1,29 @@
 /* Cambios del docente guardados en este navegador (hasta conectar la base de datos). */
 import { db } from '../core/intranet';
-import type { Activity, Course, Week } from './types';
+import type { Activity, BankQuestion, Course, Week } from './types';
+
+/** Cómo se dictan las clases de una sección. */
+export type Modo = 'presencial' | 'virtual' | 'mixta';
 
 interface Changes {
   added: Record<string, Activity[]>;   // por semana
   removed: string[];
   hidden: Record<string, boolean>;
   renamed: Record<string, string>;
+  // Solo en la intranet del profesor, que arma su aula por completo:
+  edited: Record<string, Partial<Activity>>;
+  order: Record<string, string[]>;      // por semana: ids en el orden elegido
+  titles: Record<string, string>;       // tema de una semana (s12) o nombre de una unidad (u3)
+  modo?: Modo;
+  enlace?: string;                      // sala de Meet o Zoom de la sección
+  bank?: BankQuestion[];                // banco completo, desde el primer cambio
+  avisoNotas?: boolean;                 // ocultó "Notas listas"
 }
 
 /** Las fechas se guardan como texto: al leerlas vuelven a ser fechas. */
 const conFechas = (k: string, v: unknown) => (['open', 'due', 'close', 'start'].includes(k) && typeof v === 'string' ? new Date(v) : v);
 
-const empty = (): Changes => ({ added: {}, removed: [], hidden: {}, renamed: {} });
+const empty = (): Changes => ({ added: {}, removed: [], hidden: {}, renamed: {}, edited: {}, order: {}, titles: {} });
 
 export class Store {
   private key: string;
@@ -39,20 +50,40 @@ export class Store {
       for (const a of w.activities) {
         if (a.id in this.ch.hidden) a.hidden = this.ch.hidden[a.id];
         if (a.id in this.ch.renamed) a.name = this.ch.renamed[a.id];
+        Object.assign(a, this.ch.edited[a.id]);
       }
+      const orden = this.ch.order[w.id];
+      if (orden) {
+        // Lo que no está en la lista: la clase en vivo de ejemplo va primero (estaba oculta) y lo nuevo, al final
+        const pos = (a: Activity) => { const i = orden.indexOf(a.id); return i >= 0 ? i : a.type === 'live' && !a.id.startsWith('n') ? -1 : orden.length; };
+        w.activities.sort((a, b) => pos(a) - pos(b));
+      }
+      w.title = this.ch.titles[w.id] ?? w.title;
     }
+    for (const u of c.periods.flatMap((p) => p.units)) u.name = this.ch.titles[u.id] ?? u.name;
   }
 
   add(weekId: string, a: Activity): void { (this.ch.added[weekId] ??= []).push(a); this.save(); }
   remove(id: string): void { this.ch.removed.push(id); this.save(); }
+  agregadas(weekId: string): Activity[] { return (this.ch.added[weekId] ?? []).filter((a) => !this.ch.removed.includes(a.id)); }
   setHidden(id: string, v: boolean): void { this.ch.hidden[id] = v; this.save(); }
   rename(id: string, name: string): void {
     this.ch.renamed[id] = name;
     for (const list of Object.values(this.ch.added)) for (const a of list) if (a.id === id) a.name = name;
     this.save();
   }
+  edit(id: string, cambios: Partial<Activity>): void { this.ch.edited[id] = { ...this.ch.edited[id], ...cambios }; this.save(); }
+  setOrder(w: Week): void { this.ch.order[w.id] = w.activities.map((a) => a.id); this.save(); }
+  setTitle(id: string, t: string): void { this.ch.titles[id] = t; this.save(); }
+  get modo(): Modo { return this.ch.modo ?? 'presencial'; }
+  get enlace(): string { return this.ch.enlace ?? ''; }
+  setClases(modo: Modo, enlace: string): void { this.ch.modo = modo; this.ch.enlace = enlace; this.save(); }
+  get bank(): BankQuestion[] | undefined { return this.ch.bank; }
+  setBank(b: BankQuestion[]): void { this.ch.bank = b; this.save(); }
+  get avisoNotas(): boolean { return !!this.ch.avisoNotas; }
+  ocultarAvisoNotas(): void { this.ch.avisoNotas = true; this.save(); }
   reset(): void { this.ch = empty(); this.save(); }
-  get count(): number { return Object.values(this.ch.added).reduce((n, l) => n + l.length, 0); }
+  get count(): number { return Object.values(this.ch.added).reduce((n, l) => n + l.filter((a) => !this.ch.removed.includes(a.id)).length, 0); }
 }
 
 export function allWeeks(c: Course): Week[] {

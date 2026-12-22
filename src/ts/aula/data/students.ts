@@ -1,6 +1,11 @@
 /* Estudiantes de ejemplo (inventados) y generador estable de entregas y notas.
    "Estable" = siempre da el mismo resultado para la misma actividad, así la demo no cambia al recargar. */
+import { ES_PROFESOR } from '../../core/intranet';
+import { getReview } from '../reviews';
 import type { Activity, Student, Submission } from '../types';
+
+/** Lo que agrega el profesor no lleva entregas inventadas. */
+export const esPropia = (a: Activity) => ES_PROFESOR && a.id.startsWith('n');
 
 /** Número pseudoaleatorio reproducible a partir de un texto. */
 export function rng(seed: string): () => number {
@@ -49,6 +54,8 @@ const FEEDBACK_BAJO = ['Revisa la separata y vuelve a intentarlo.', 'Faltan ejer
 
 /** Entregas de una tarea, examen o actividad interactiva para todo el aula. */
 export function submissionsFor(a: Activity, now: Date): Submission[] {
+  // Lo propio: hasta que haya servidor, cuenta como entregado cuando el profesor le pone nota (por ejemplo, un trabajo en papel)
+  if (esPropia(a)) return STUDENTS.map((student) => { const r = getReview(a.id, student.id); return { student, status: r ? 'ontime' : 'open', grade: r?.grade ?? undefined, feedback: r?.feedback || undefined }; });
   const due = a.due ?? a.close;
   const isOpen = !due || now <= due;
   const gradedCount = a.graded === 'all' ? Infinity : (a.graded ?? 0);

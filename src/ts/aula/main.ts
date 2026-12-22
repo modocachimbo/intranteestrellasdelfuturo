@@ -10,6 +10,8 @@ import {
   periodHeader, toolbar, unitHeader, week, weekState,
 } from './render';
 import { cabecera, cuerpo } from './vista-profesor';
+import { cabeceraEstudiante, examen, misNotas, porEntregar, visibles } from './vista-estudiante';
+import { abrirClases, abrirCopiar, abrirTema, ajustarClases, arrastrar, copiar, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
 import type { Pendiente } from './vista-profesor';
 import { activityView } from './views/activity';
 import { effectiveReview, reviewView } from './views/review';
@@ -21,6 +23,7 @@ import { studentView } from './views/student';
 import type { Review } from './reviews';
 import { bankRow, bankView, csv, gradebookView, gradedColumns, participantsView, questionDialog, reportsView } from './views/tabs';
 import { Store, allWeeks } from './store';
+import type { Modo } from './store';
 import { MIS_SECCIONES, label, linksRow, loadShares, saveShares, shareDialog } from './views/share';
 import type { ShareMode } from './views/share';
 import type { Activity, ActivityType, BankQuestion, Course, Week } from './types';
@@ -37,6 +40,7 @@ if (VACIA) location.replace('panel.html');   // el aula todavía es de ejemplo
 const course: Course = QUIMICA_3A;      // ← para otro curso, cambiar este import
 const store = new Store(course.id);
 store.apply(course);
+if (ES_PROFESOR) { ajustarClases(course, store); if (store.bank) BANK.splice(0, BANK.length, ...store.bank); }
 const NOW = nowFn();
 const TODAY = today();
 const WEEKS = allWeeks(course);
@@ -86,6 +90,7 @@ const state = {
   indexOpen: ls.get('ef-indice') ? ls.get('ef-indice') === '1' : window.innerWidth >= 1500,
   bridge: ls.get('ef-bridge-off') !== '1',
   route: 'curso' as string,
+  ojo: null as number | null,   // posición del estudiante cuyos ojos usa el profesor; null = su propia vista
   semana: currentWeek,   // la única a la vista en la intranet del profesor
 };
 const nextOfCurrent = WEEKS[WEEKS.indexOf(currentWeek) + 1];
@@ -131,8 +136,9 @@ function pendientes(): Pendiente[] {
 
 function courseShell(): string {
   if (ES_PROFESOR) {
-    const i = WEEKS.indexOf(state.semana);
-    return cuerpo({ course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: (w) => (w.number === 0 ? 'future' : weekState(w, TODAY, teaching)),
+    const i = WEEKS.indexOf(state.semana), ojo = state.ojo;
+    const est = ojo === null ? undefined : { acts: visibles(state.semana, ojo, NOW), faltan: porEntregar(WEEKS, ojo, NOW) };
+    return cuerpo({ est, course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: (w) => (w.number === 0 ? 'future' : weekState(w, TODAY, teaching)),
       prev: WEEKS[i - 1] ?? null, next: WEEKS[i + 1] ?? null, pendientes: pendientes(), registro: state.bridge });
   }
   return `${toolbar(course, state.view, CURRENT_PERIOD, state.indexOpen)}
@@ -148,7 +154,40 @@ function flatActivities(): { a: Activity; week: Week }[] {
   return WEEKS.flatMap((w) => w.activities.map((a) => ({ a, week: w })));
 }
 
+/** La misma aula con los ojos de un estudiante. */
+function renderOjo(i: number): void {
+  dropViewer();
+  const r = state.route, visto = flatActivities().filter((x) => !x.a.hidden), k = r.startsWith('a-') ? visto.findIndex((x) => x.a.id === r.slice(2)) : -1;
+  let body = '', tab = 'curso';
+  if (k >= 0) {
+    const { a, week: w } = visto[k];
+    let est = '';
+    if (a.type === 'quiz' || a.type === 'h5p') est = examen(a, i, NOW);
+    else if (a.type === 'assign') {
+      const sub = submissionsFor(a, NOW)[i], saved = getReview(a.id, sub.student.id);
+      rvState.aid = a.id; rvState.index = i; rvState.dirty = false;
+      rvState.work = structuredCloneSafe(effectiveReview(sub, saved));
+      if (saved?.state === 'draft') rvState.work.ink = [];   // las marcas de un borrador todavía no se ven
+      est = studentView({ a, week: w, course, sub, index: i, review: rvState.work, published: saved ? saved.state === 'graded' : sub.grade != null, now: NOW, sinBarra: true });
+    }
+    body = `<div class="page-pad">${activityView({ a, week: w, prev: visto[k - 1] ?? null, next: visto[k + 1] ?? null, now: NOW, est })}</div>`;
+  } else if (r === 'mis-notas') { tab = r; body = `<div class="page-pad">${misNotas(currentPeriodObj(), i, NOW)}</div>`; }
+  else { state.route = 'curso'; body = courseShell(); }
+  root.innerHTML = cabeceraEstudiante(course, tab, i) + body;
+  document.body.classList.remove('editing');
+  if (k >= 0) mountViewer();
+}
+function mirar(i: number | null): void {
+  if (rvState.dirty) saveWork('keep', true);
+  const entra = state.ojo === null;
+  state.ojo = i; rvState.work = null;
+  if (i === null && state.route === 'mis-notas') state.route = 'curso';
+  render(); if (entra || i === null) window.scrollTo(0, 0);
+  $(i === null ? '#ver-estudiante' : '#ojo-quien')?.focus();
+}
+
 function render(): void {
+  if (state.ojo !== null) { renderOjo(state.ojo); return; }
   const r = state.route;
   let body = '';
   let tab = 'curso';
@@ -168,7 +207,7 @@ function render(): void {
   else if (r === 'banco') { tab = r; body = `<div class="page-pad">${bankView()}</div>`; }
   else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, currentPeriodObj(), NOW)}</div>`; }
   else body = courseShell();
-  root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length) : banner(course, progressYear(), tab)) + body;
+  root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo)) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
   setEditing(state.editing, false);
   updateExpandButton();
@@ -195,7 +234,7 @@ function route(smooth: boolean): void {
   // El estudiante solo ve sus propias entregas (por ahora, desde su portal)
   if (IS_STUDENT && !OWN_RE.test(h)) { location.replace('estudiante.html#tareas'); return; }
   if (h.startsWith('r-') || h.startsWith('e-')) { openReviewRoute(h); return; }
-  if (h.startsWith('a-') || ['participantes', 'calificaciones', 'banco', 'informes'].includes(h)) {
+  if (h.startsWith('a-') || ['participantes', 'calificaciones', 'banco', 'informes'].includes(h) || (h === 'mis-notas' && state.ojo !== null)) {
     state.route = h; render();
     window.scrollTo({ top: 0, behavior: 'auto' });
     return;
@@ -263,7 +302,7 @@ function download(name: string, content: string, type = 'text/csv;charset=utf-8'
 }
 
 // ---------- Ventanas ----------
-document.body.insertAdjacentHTML('beforeend', chooserDialog() + formDialog() + questionDialog() + shareDialog(course) +
+document.body.insertAdjacentHTML('beforeend', chooserDialog() + (ES_PROFESOR ? formulario() + ventanas(course) + ventanaCopiar(course) : formDialog() + shareDialog(course)) + questionDialog() +
   `<dialog class="win small" id="win-confirm" aria-labelledby="win-confirm-t"><div class="win-head"><span class="ico-tile" style="background:var(--amarillo-100);color:#6B4A00"><svg class="ico" aria-hidden="true"><use href="#i-grade"></use></svg></span><div class="grow"><h2 id="win-confirm-t">Enviar al Registro de notas</h2><p id="win-confirm-sub"></p></div><button class="win-close" type="button" data-close aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
    <div class="win-body" id="win-confirm-body"></div>
    <div class="win-foot"><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-star" type="button" id="confirm-send">Sí, enviar al registro</button></div></dialog>` +
@@ -304,6 +343,12 @@ function openForm(type: ActivityType, weekId: string, edit?: Activity): void {
   $('#win-form-t')!.textContent = `${edit ? 'Editar' : 'Agregar'}: ${t.name.toLowerCase()}`;
   $('#win-form-sub')!.textContent = `En: ${w.number === 0 ? 'Semana 0' : 'Semana ' + w.number} · ${w.title}`;
   $('#win-form-ic')!.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${t.icon}"></use></svg>`;
+  if (ES_PROFESOR) {
+    llenar(type, w, edit, store.enlace);
+    if (chooser.open) chooser.close();
+    form.showModal(); setTimeout(() => $('#f-name')?.focus(), 50);
+    return;
+  }
   $('#win-form-note')!.textContent = 'Se guarda en este navegador hasta conectar la base de datos.';
   ($('#f-name') as HTMLInputElement).value = edit?.name ?? '';
   ($('#f-desc') as HTMLTextAreaElement).value = edit?.description ?? '';
@@ -326,6 +371,19 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
   if (!name || !target) { ($('#f-name') as HTMLInputElement).focus(); return; }
   const draft = (e as SubmitEvent).submitter?.getAttribute('value') === 'draft';
   const w = WEEKS.find((x) => x.id === target!.weekId)!;
+  if (ES_PROFESOR) {
+    const f = target.editId ? findActivity(target.editId) : null, x = leer(currentType, f?.a);
+    if (!x) return;
+    if (f) { Object.assign(f.a, x, { hidden: draft }); store.edit(f.a.id, x); store.setHidden(f.a.id, draft); derive(f.a); }
+    else {
+      const a = { id: `n${Date.now()}`, type: currentType, graded: currentType === 'assign' ? 0 : undefined, hidden: draft, ...x } as Activity;
+      store.add(w.id, { ...a }); derive(a); w.activities.push(a);
+    }
+    toast(`${draft ? 'Guardada oculta' : f ? 'Cambios publicados' : 'Publicada'}: ${name}`);
+    form.close();
+    if (f && state.route !== 'curso') render(); else if (state.route !== 'curso') go(w.id); else rerenderView();
+    return;
+  }
   if (target.editId) {
     const f = findActivity(target.editId);
     if (f) { f.a.name = name; store.rename(f.a.id, name); }
@@ -371,6 +429,7 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
   };
   if (!q.options?.length) delete q.options;
   BANK.unshift(q);
+  if (ES_PROFESOR) store.setBank(BANK);
   $('#q-grid')?.insertAdjacentHTML('afterbegin', bankRow(q));
   ($('#win-question') as HTMLDialogElement).close();
   ($('#q-form') as HTMLFormElement).reset();
@@ -384,11 +443,45 @@ $('#confirm-send')?.addEventListener('click', () => {
 });
 
 
+// ---------- Edición del profesor ----------
+const unidadDe = (w: Week) => course.periods.flatMap((p) => p.units).find((u) => u.weeks.includes(w));
+function guardarOrden(w: Week, ids: string[], foco: string): void {
+  ordenar(w, ids); store.setOrder(w); rerenderView();
+  $(`.act[data-id="${foco}"] .act-menu > button`)?.focus(); toast('Orden guardado');
+}
+if (ES_PROFESOR) {
+  arrastrar(root, (ids, id) => guardarOrden(state.semana, ids, id));
+  $('#tema-form')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const w = WEEKS.find((x) => x.id === $('#tema-form')!.dataset.semana)!, u = unidadDe(w);
+    const t = ($('#t-semana') as HTMLInputElement).value.trim(), n = ($('#t-unidad') as HTMLInputElement).value.trim();
+    if (!t) return;
+    w.title = t; store.setTitle(w.id, t);
+    if (u && n) { u.name = n; store.setTitle(u.id, n); }
+    ($('#win-tema') as HTMLDialogElement).close(); rerenderView(); toast('Tema guardado');
+  });
+  $('#clases-form')!.addEventListener('change', () => { $('#c-enlace-f')!.hidden = ($('#clases-form [name=modo]:checked') as HTMLInputElement).value === 'presencial'; });
+  $('#clases-form')!.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const enlace = ($('#c-enlace') as HTMLInputElement).value.trim(), err = $('#c-error')!;
+    err.hidden = !enlace || /^https?:\/\/\S+$/i.test(enlace);
+    if (!err.hidden) { err.textContent = 'El enlace debe empezar con https://'; return; }
+    store.setClases(($('#clases-form [name=modo]:checked') as HTMLInputElement).value as Modo, enlace);
+    location.reload();
+  });
+  $('#copiar-form')!.addEventListener('change', resumenCopia);
+  $('#copiar-form')!.addEventListener('submit', (e) => { e.preventDefault(); const t = copiar(); ($('#win-share') as HTMLDialogElement).close(); toast(t); });
+}
+
 // ---------- Usar en otras secciones ----------
 const shareWin = $('#win-share') as HTMLDialogElement;
 let shareOne: Activity | null = null;
 
 function openShare(one?: Activity): void {
+  if (ES_PROFESOR) {
+    const w = one ? findActivity(one.id)!.w : state.semana;
+    abrirCopiar({ c: course, w, p: course.periods.find((p) => p.id === periodOf(w)), una: one }); return;
+  }
   shareOne = one ?? null;
   const wrap = $('#scope-one-wrap') as HTMLElement;
   wrap.hidden = !one;
@@ -433,11 +526,11 @@ function updateShareSummary(): void {
   $$('.mode-card').forEach((l) => l.classList.toggle('on', (l.querySelector('input') as HTMLInputElement).checked));
 }
 
-($('#share-form') as HTMLFormElement).addEventListener('change', (e) => {
+if (!ES_PROFESOR) ($('#share-form') as HTMLFormElement).addEventListener('change', (e) => {
   if ((e.target as HTMLElement).id === 'share-period') ($('input[name=scope][value=period]') as HTMLInputElement).checked = true;
   updateShareSummary();
 });
-($('#share-form') as HTMLFormElement).addEventListener('submit', (e) => {
+if (!ES_PROFESOR) ($('#share-form') as HTMLFormElement).addEventListener('submit', (e) => {
   e.preventDefault();
   const to = $$<HTMLInputElement>('#share-form input[name=to]:checked').map((x) => x.value);
   if (!to.length) return;
@@ -482,7 +575,7 @@ function mountViewer(): void {
   const ctx = rvContext();
   if (!host || !ctx || !rvState.work) { dropViewer(); return; }
   const sub = ctx.subs[rvState.index];
-  const ro = state.route.startsWith('e-');
+  const ro = state.route.startsWith('e-') || state.ojo !== null;
   const key = `${state.route.slice(0, 1)}:${ctx.f.a.id}:${sub.student.id}`;
   if (viewer && viewerKey === key) { host.appendChild(viewer.el); return; }
   dropViewer();
@@ -632,6 +725,7 @@ function handleReviewClick(el: HTMLElement, e: MouseEvent): boolean {
 
 document.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id === 'ojo-quien') { mirar(Number(el.value)); return; }
   if (el.id === 'rv-select') { location.hash = `r-${rvState.aid}-${el.value}`; }
   if (el.id === 'rv-pending') { rvState.onlyPending = el.checked; ls.set('ef-rv-pending', el.checked ? '1' : '0'); }
 });
@@ -744,6 +838,11 @@ document.addEventListener('click', (e) => {
   if (el.closest('#bridge-close')) { state.bridge = false; ls.set('ef-bridge-off', '1'); $('#bridge-strip')?.remove(); return; }
   if (el.closest('#edit-switch')) { setEditing(!state.editing); return; }
   if (el.closest('#share-open')) { openShare(); return; }
+  if (el.closest('#ver-estudiante')) { mirar(0); return; }
+  if (el.closest('#ojo-salir')) { mirar(null); return; }
+  if (el.closest('#clases-abrir')) { abrirClases(store); return; }
+  const tm = el.closest<HTMLElement>('[data-cambia-tema]');
+  if (tm) { const w = WEEKS.find((x) => x.id === tm.dataset.cambiaTema)!; abrirTema(w, unidadDe(w)); return; }
   const ul = el.closest<HTMLElement>('[data-unlink]');
   if (ul) {
     const s = MIS_SECCIONES.find((x) => x.id === ul.dataset.unlink)!;
@@ -764,6 +863,19 @@ document.addEventListener('click', (e) => {
   if (editA) { const f = findActivity(editA.dataset.editActivity!); if (f) openForm(f.a.type, f.w.id, f.a); return; }
   const sf = el.closest<HTMLElement>('[data-sub-filter]');
   if (sf) { $$('[data-sub-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === sf))); filterSubs(sf.dataset.subFilter!); return; }
+  if (el.closest('[data-save-grades]') && ES_PROFESOR) {
+    const f = findActivity(state.route.slice(2));
+    if (!f) return;
+    const subs = submissionsFor(f.a, NOW); let n = 0;
+    $$<HTMLInputElement>('table.subs input.nota').forEach((inp, i) => {
+      const v = inp.value === '' ? null : Math.round(Number(inp.value)), r = effectiveReview(subs[i], getReview(f.a.id, subs[i].student.id));
+      if (v === r.grade) return;
+      const ya = new Date().toISOString();
+      saveReview(f.a.id, subs[i].student.id, { ...r, grade: v, manual: true, rubric: [null, null, null, null], state: v === null ? 'draft' : 'graded', published: v === null ? undefined : ya, updated: ya }); n++;
+    });
+    derive(f.a); render(); toast(n ? `${n} ${n === 1 ? 'nota guardada' : 'notas guardadas'}` : 'No hay notas nuevas por guardar');
+    return;
+  }
   if (el.closest('[data-save-grades]')) {
     const n = $$<HTMLInputElement>('table.subs input.nota').filter((i) => !i.disabled && i.value !== '').length;
     const counter = $('[data-graded-count]'); if (counter) counter.textContent = String(n);
@@ -831,8 +943,14 @@ document.addEventListener('click', (e) => {
     if (!found) return;
     const { w, a } = found;
     const act = mi.dataset.act;
+    if (act === 'up' || act === 'down') {
+      const otro = act === 'up' ? li.previousElementSibling : li.nextElementSibling;
+      if (!otro) { toast(`Ya está ${act === 'up' ? 'al inicio' : 'al final'} de su grupo`); return; }
+      if (act === 'up') otro.before(li); else otro.after(li);
+      guardarOrden(w, idsEnPantalla(), a.id); return;
+    }
     if (act === 'toggle') { a.hidden = !a.hidden; store.setHidden(a.id, !!a.hidden); toast(`${a.hidden ? 'Oculto' : 'Visible'} para estudiantes: ${a.name}`); }
-    else if (act === 'dup') { const c: Activity = { ...a, id: `n${Date.now()}`, name: `${a.name} (copia)`, stat: undefined }; w.activities.splice(w.activities.indexOf(a) + 1, 0, c); store.add(w.id, c); toast(`Duplicado: ${a.name}`); }
+    else if (act === 'dup') { const c: Activity = { ...a, id: `n${Date.now()}`, name: `${a.name} (copia)`, stat: undefined }; w.activities.splice(w.activities.indexOf(a) + 1, 0, c); store.add(w.id, c); if (ES_PROFESOR) { derive(c); store.setOrder(w); } toast(`Duplicado: ${a.name}`); }
     else if (act === 'del') { w.activities.splice(w.activities.indexOf(a), 1); store.remove(a.id); toast(`Eliminado: ${a.name}`); }
     else if (act === 'edit') { openForm(a.type, w.id, a); return; }
     else if (act === 'share') { openShare(a); return; }

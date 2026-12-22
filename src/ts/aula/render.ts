@@ -1,5 +1,6 @@
 /* Plantillas HTML del aula virtual (funciones puras: datos → HTML). */
 import { ico } from '../core/icons';
+import { ES_PROFESOR } from '../core/intranet';
 import { CATEGORIES, COMPETENCIAS, TYPES } from './catalog';
 import { rangeLong, rangeShort } from './calendar';
 import type { Activity, Course, Period, Unit, Week } from './types';
@@ -121,11 +122,12 @@ export function activity(x: Activity): string {
       <div class="act-menu edit-only">
         <button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Opciones de ${esc(x.name)}">${ico('dots')}</button>
         <div class="menu-pop" role="menu">
-          <button type="button" role="menuitem" data-act="edit">${ico('edit', 'ico-sm')}Editar ajustes</button>
+          <button type="button" role="menuitem" data-act="edit">${ico('edit', 'ico-sm')}Editar${ES_PROFESOR ? '' : ' ajustes'}</button>
+          ${ES_PROFESOR ? `<button type="button" role="menuitem" data-act="up">${ico('arrow', 'ico-sm', 'transform:rotate(-90deg)')}Subir</button><button type="button" role="menuitem" data-act="down">${ico('arrow', 'ico-sm', 'transform:rotate(90deg)')}Bajar</button>` : ''}
           <button type="button" role="menuitem" data-act="toggle">${ico('eyeoff', 'ico-sm')}${x.hidden ? 'Mostrar' : 'Ocultar'} a estudiantes</button>
           <button type="button" role="menuitem" data-act="dup">${ico('copy', 'ico-sm')}Duplicar</button>
           <button type="button" role="menuitem" data-act="share">${ico('users', 'ico-sm')}Copiar a otra sección…</button>
-          <button type="button" role="menuitem" data-act="edit">${ico('lock', 'ico-sm')}Restricciones de acceso</button>
+          ${ES_PROFESOR ? '' : `<button type="button" role="menuitem" data-act="edit">${ico('lock', 'ico-sm')}Restricciones de acceso</button>`}
           <hr>
           <button type="button" role="menuitem" class="danger" data-act="del">${ico('trash', 'ico-sm')}Eliminar</button>
         </div>

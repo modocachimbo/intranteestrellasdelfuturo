@@ -3,9 +3,9 @@
 import { ES_PROFESOR, db } from '../core/intranet';
 import { now as nowFn } from '../aula/calendar';
 import { QUIMICA_3A } from '../aula/data/quimica-3a';
-import { STUDENTS, rng, submissionsFor } from '../aula/data/students';
+import { STUDENTS, esPropia, rng, submissionsFor } from '../aula/data/students';
 import { getReview } from '../aula/reviews';
-import { allWeeks } from '../aula/store';
+import { Store, allWeeks } from '../aula/store';
 import type { Activity, Submission } from '../aula/types';
 
 import { currentAccount } from '../core/session';
@@ -77,12 +77,16 @@ function estadoDe(a: Activity, sub: Submission): { estado: EstadoTarea; nota?: n
   return sub.grade !== undefined ? { estado: 'calificada', nota: sub.grade } : { estado: 'entregada' };
 }
 
+/** En la intranet del profesor, el estudiante ve lo que el profesor agregó, cambió u ocultó en su aula. */
+let alDia = !ES_PROFESOR;
+
 export function tareas(): Tarea[] {
+  if (!alDia) { new Store(QUIMICA_3A.id).apply(QUIMICA_3A); alDia = true; }
   const NOW = nowFn();
   const qui = CURSOS.find((c) => c.id === 'qui')!;
   const out: Tarea[] = [];
   for (const w of allWeeks(QUIMICA_3A)) for (const a of w.activities) {
-    if (ME_INDEX < 0 || (a.type !== 'assign' && a.type !== 'quiz') || !(a.due ?? a.close) || w.number < 28) continue;
+    if (ME_INDEX < 0 || (a.type !== 'assign' && a.type !== 'quiz') || !(a.due ?? a.close) || (w.number < 28 && !esPropia(a)) || (ES_PROFESOR && a.hidden)) continue;
     const sub = submissionsFor(a, NOW)[ME_INDEX];
     const e = estadoDe(a, sub);
     out.push({ id: a.id, curso: qui, name: a.name, tipo: a.type === 'quiz' ? 'Examen virtual' : 'Tarea', due: a.due ?? a.close, ...e, when: sub.when,

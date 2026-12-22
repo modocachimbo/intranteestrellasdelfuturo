@@ -5,6 +5,7 @@ import { rng, shortName } from '../data/students';
 import { esc } from '../render';
 import { COMENTARIOS_RAPIDOS, RUBRICA, rubricFromGrade, rubricTotal } from '../reviews';
 import { marksToInk } from '../pdfink';
+import { ES_PROFESOR } from '../../core/intranet';
 import type { Review } from '../reviews';
 import type { Activity, Submission, Week } from '../types';
 
@@ -112,7 +113,9 @@ export function reviewView(c: ReviewCtx): string {
     : saved?.state === 'graded' || (!saved && sub.grade != null) ? '<span class="chip blue">Nota publicada</span>'
     : saved && saved.grade !== null ? '<span class="chip gray">Borrador · el estudiante no lo ve</span>' : sent ? '<span class="chip gray">Por calificar</span>' : '';
 
-  const viewer = sent ? `<div class="pdf-host" id="pdf-host"></div>
+  const enPapel = ES_PROFESOR && !sub.file && sub.status !== 'missing';
+  const viewer = enPapel ? `<div class="viewer empty"><div class="empty-work">${ico('page', 'ico-lg')}<h3>Sin archivo</h3><p>Si te lo entregó en clase, ponle la nota aquí al lado.</p></div></div>`
+    : sent ? `<div class="pdf-host" id="pdf-host"></div>
     <p class="viewer-hint">${ico('pen', 'ico-sm')} Escribe sobre el PDF con el lápiz de tu tablet, el mouse o el dedo. El estudiante verá tus marcas cuando publiques la nota.</p>`
     : `<div class="viewer empty"><div class="empty-work">${ico('folder', 'ico-lg')}<h3>${sub.status === 'missing' ? 'No entregó este trabajo' : 'Todavía no entrega'}</h3>
         <p>${sub.status === 'missing' ? `La fecha límite fue el ${fechaHora(c.a.due!)}` : 'Aún está dentro del plazo.'}</p>
@@ -122,7 +125,7 @@ export function reviewView(c: ReviewCtx): string {
 
   const rubric = `<section class="rv-sec"><h3>${ico('grade', 'ico-sm')}Rúbrica <small>4 criterios · 20 puntos</small></h3>
     ${RUBRICA.map((cr, ci) => `<div class="crit"><div class="crit-h"><b>${cr.name}</b><span class="pts">${rv.rubric[ci] ?? '–'}/5</span></div><p>${cr.desc}</p>
-      <div class="levels" role="radiogroup" aria-label="${cr.name}">${cr.levels.map(([n, p, d]) => `<button type="button" class="lvl${rv.rubric[ci] === p ? ' on' : ''}" role="radio" aria-checked="${rv.rubric[ci] === p}" data-crit="${ci}" data-pts="${p}" title="${d}" ${sent ? '' : 'disabled'}><b>${p}</b><span>${n}</span></button>`).join('')}</div></div>`).join('')}
+      <div class="levels" role="radiogroup" aria-label="${cr.name}">${cr.levels.map(([n, p, d]) => `<button type="button" class="lvl${rv.rubric[ci] === p ? ' on' : ''}" role="radio" aria-checked="${rv.rubric[ci] === p}" data-crit="${ci}" data-pts="${p}" title="${d}" ${sent || enPapel ? '' : 'disabled'}><b>${p}</b><span>${n}</span></button>`).join('')}</div></div>`).join('')}
   </section>`;
 
   return `<div class="review">
@@ -154,20 +157,20 @@ export function reviewView(c: ReviewCtx): string {
         <section class="rv-sec final">
           <div class="final-row">
             <label for="rv-grade"><b>Nota final</b><small>${sugg !== null ? `Rúbrica: ${sugg}/20` : 'Completa la rúbrica o escribe la nota'}${rv.manual && sugg !== null ? ` · <button type="button" class="link-btn" data-use-rubric>Usar nota de la rúbrica</button>` : ''}</small></label>
-            <input id="rv-grade" class="grade-big ${gradeClass(rv.grade)}" type="number" min="0" max="20" inputmode="numeric" value="${rv.grade ?? ''}" ${sent || sub.status === 'missing' ? '' : 'disabled'} aria-describedby="rv-grade-help">
+            <input id="rv-grade" class="grade-big ${gradeClass(rv.grade)}" type="number" min="0" max="20" inputmode="numeric" value="${rv.grade ?? ''}" ${sent || enPapel || sub.status === 'missing' ? '' : 'disabled'} aria-describedby="rv-grade-help">
           </div>
           <p class="muted small" id="rv-grade-help">${c.a.competency ? `Va al registro en <b>${esc(c.a.competency)}</b> cuando lo envíes. ` : ''}${sub.status === 'late' ? 'Entregó tarde: puedes descontar puntos si así lo indican las normas del aula.' : ''}</p>
         </section>
         <section class="rv-sec"><h3>${ico('chat', 'ico-sm')}Retroalimentación <small>la verá el estudiante</small></h3>
-          <textarea id="rv-feedback" placeholder="Escribe un comentario para el estudiante…" ${sent ? '' : 'disabled'}>${esc(rv.feedback)}</textarea>
-          <div class="quick">${COMENTARIOS_RAPIDOS.map((q) => `<button type="button" class="qc" data-quick="${esc(q)}" ${sent ? '' : 'disabled'}>${esc(q.length > 38 ? q.slice(0, 36) + '…' : q)}</button>`).join('')}</div>
+          <textarea id="rv-feedback" placeholder="Escribe un comentario para el estudiante…" ${sent || enPapel ? '' : 'disabled'}>${esc(rv.feedback)}</textarea>
+          <div class="quick">${COMENTARIOS_RAPIDOS.map((q) => `<button type="button" class="qc" data-quick="${esc(q)}" ${sent || enPapel ? '' : 'disabled'}>${esc(q.length > 38 ? q.slice(0, 36) + '…' : q)}</button>`).join('')}</div>
         </section>
         <section class="rv-sec"><h3>${ico('lock', 'ico-sm')}Nota privada <small>solo docentes</small></h3>
           <textarea id="rv-private" class="sm" placeholder="Ej. conversar con el apoderado…">${esc(rv.privateNote)}</textarea>
         </section>
         <div class="rv-actions">
           <button class="btn btn-ghost" type="button" data-rv-save="draft" title="El estudiante todavía no ve la nota">${ico('save', 'ico-sm')}Guardar borrador</button>
-          <button class="btn btn-ghost" type="button" data-rv-save="returned" ${sent ? '' : 'disabled'} title="El estudiante ve tus comentarios y vuelve a entregar">${ico('upload', 'ico-sm', 'transform:rotate(180deg)')}Devolver para corregir</button>
+          <button class="btn btn-ghost" type="button" data-rv-save="returned" ${sent || enPapel ? '' : 'disabled'} title="El estudiante ve tus comentarios y vuelve a entregar">${ico('upload', 'ico-sm', 'transform:rotate(180deg)')}Devolver para corregir</button>
           <button class="btn btn-ghost" type="button" data-rv-save="publish">${ico('megaphone', 'ico-sm')}Publicar nota</button>
           <button class="btn btn-primary" type="button" data-rv-save="next">${ico('checkc', 'ico-sm')}Publicar y siguiente</button>
         </div>

@@ -1,0 +1,207 @@
+/* Herramientas de edición del aula en la intranet del profesor: formulario corto, tema de la semana, cómo son las clases,
+   orden de las actividades y copia a otras secciones. En los colegios se usan las ventanas de render.ts y views/share.ts. */
+import { ico } from '../core/icons';
+import { misAulas } from '../profesor/aulas';
+import type { AulaProf } from '../profesor/aulas';
+import { COMPETENCIAS } from './catalog';
+import { MEET } from './data/quimica-3a';
+import { esc } from './render';
+import { Store, allWeeks } from './store';
+import type { Modo } from './store';
+import type { Activity, ActivityType, Course, Period, Unit, Week } from './types';
+
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
+const campo = (id: string) => $(`#${id}`) as unknown as HTMLInputElement;
+
+// ---------- Formulario de actividades ----------
+const CON_ENLACE: ActivityType[] = ['file', 'folder', 'url', 'video', 'live'];
+const CON_ENTREGA: ActivityType[] = ['assign', 'quiz', 'h5p'];
+const cabeza = (id: string, icono: string, titulo: string, sub: string, idIcono = '') => `<div class="win-head"><span class="ico-tile"${idIcono ? ` id="${idIcono}"` : ''}>${ico(icono)}</span>
+  <div class="grow"><h2 id="${id}-t">${titulo}</h2><p id="${id}-sub">${sub}</p></div><button class="win-close" type="button" data-close aria-label="Cerrar">${ico('close')}</button></div>`;
+
+export function formulario(): string {
+  return `<dialog class="win corta" id="win-form" aria-labelledby="win-form-t"><form id="act-form" class="win-form">
+    ${cabeza('win-form', 'tasks', '', '', 'win-form-ic')}
+    <div class="win-body"><div class="form-grid" style="padding:0">
+      <label class="fld full">Nombre<input type="text" id="f-name" placeholder="Ej. Ficha: nomenclatura de alcanos" required></label>
+      <label class="fld full"><span id="f-desc-t">Indicaciones</span><textarea id="f-desc"></textarea></label>
+      <label class="fld full" data-solo="enlace">Enlace<input type="url" id="f-url" placeholder="https://…"><span class="hint" id="f-url-h"></span></label>
+      <label class="fld" data-solo="desde"><span id="f-from-t">Disponible desde</span><input type="datetime-local" id="f-from"></label>
+      <label class="fld" data-solo="entrega"><span id="f-due-t">Fecha de entrega</span><input type="datetime-local" id="f-due"></label>
+      <label class="fld" data-solo="examen">Preguntas<input type="number" id="f-preg" min="1" max="100"></label>
+      <label class="fld" data-solo="examen">Minutos<input type="number" id="f-min" min="1" max="240"></label>
+      <label class="fld" data-solo="entrega">Competencia<select id="f-comp">${COMPETENCIAS.map((c) => `<option value="${c.split(' · ')[0]}">${c}</option>`).join('')}</select></label>
+      <label class="fld" data-solo="entrega">Columna del registro<select id="f-des"><option>D1</option><option>D2</option></select></label>
+      <p class="pa-error full" id="f-error" role="alert" hidden></p>
+    </div></div>
+    <div class="win-foot"><span class="left" id="win-form-note"></span>
+      <button class="btn btn-ghost" type="submit" value="draft">Guardar oculta</button>
+      <button class="btn btn-primary" type="submit" value="publish">${ico('checkc', 'ico-sm')}Publicar</button></div>
+  </form></dialog>`;
+}
+
+const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const con = (d: Date, h: number, m: number) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x; };
+/** Prepara el formulario: vacío para algo nuevo o con todo lo que ya tenía la actividad. */
+export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sala: string): void {
+  const entrega = CON_ENTREGA.includes(type);
+  const ver: Record<string, boolean> = { enlace: CON_ENLACE.includes(type), desde: entrega || type === 'live', entrega, examen: type === 'quiz' };
+  document.querySelectorAll<HTMLElement>('#act-form [data-solo]').forEach((x) => { x.hidden = !ver[x.dataset.solo!]; });
+  $('#f-desc-t')!.textContent = type === 'page' ? 'Texto de la página' : 'Indicaciones';
+  $('#f-from-t')!.textContent = type === 'live' ? 'Fecha y hora' : 'Disponible desde';
+  $('#f-due-t')!.textContent = type === 'assign' ? 'Fecha de entrega' : 'Cierra';
+  $('#f-url-h')!.textContent = type === 'live' ? 'Sala de Meet o Zoom.' : type === 'video' ? 'Pega el enlace de YouTube o Drive.' : type === 'url' ? '' : 'Pega el enlace de Drive. Subir archivos desde aquí llegará con el servidor.';
+  $('#win-form-note')!.textContent = '';
+  $('#f-error')!.hidden = true;
+  campo('f-name').value = a?.name ?? '';
+  campo('f-desc').value = (type === 'page' && a?.body ? a.body.join('\n\n') : a?.description) ?? '';
+  campo('f-url').value = type === 'live' ? a?.meet ?? sala : a?.url ?? '';
+  campo('f-from').value = local(type === 'live' ? a?.start ?? con(w.start, 8, 0) : a?.open ?? con(w.start, 8, 0));
+  campo('f-due').value = local(a?.close ?? a?.due ?? con(w.end, 23, 59));
+  campo('f-preg').value = String(a?.questions ?? 10); campo('f-min').value = String(a?.minutes ?? 20);
+  const [c, d] = (a?.competency ?? 'C1 · D1').split(' · ');
+  campo('f-comp').value = c; campo('f-des').value = d ?? 'D1';
+}
+/** Lo escrito en el formulario, o null (con el aviso a la vista) si algo no cuadra. */
+export function leer(type: ActivityType, a?: Activity): Partial<Activity> | null {
+  const error = (t: string, id: string) => { const e = $('#f-error')!; e.textContent = t; e.hidden = false; campo(id).focus(); return null; };
+  const v = (id: string) => campo(id).value.trim();
+  const x: Partial<Activity> = { name: v('f-name'), description: v('f-desc'), info: '' };
+  if (type === 'page') { x.body = v('f-desc').split(/\n\s*\n|\n/).map((p) => p.trim()).filter(Boolean); x.description = ''; }
+  if (CON_ENLACE.includes(type)) {
+    const url = v('f-url');
+    if (url && !/^https?:\/\/\S+$/i.test(url)) return error('El enlace debe empezar con https://', 'f-url');
+    if (type === 'live') x.meet = url; else x.url = url;
+  }
+  if (type === 'live' || CON_ENTREGA.includes(type)) {
+    const desde = new Date(v('f-from')), hasta = new Date(v('f-due'));
+    if (isNaN(+desde)) return error('Falta la fecha de inicio.', 'f-from');
+    if (type === 'live') { x.start = desde; x.minutes = a?.minutes ?? 90; } else {
+      if (isNaN(+hasta)) return error('Falta la fecha de entrega.', 'f-due');
+      if (hasta <= desde) return error('La entrega debe ser después de la fecha de inicio.', 'f-due');
+      x.open = desde; x[type === 'assign' || (a?.due && !a.close) ? 'due' : 'close'] = hasta;
+      x.competency = `${v('f-comp')} · ${v('f-des')}`;
+      if (type === 'quiz') { x.questions = Number(v('f-preg')) || 10; x.minutes = Number(v('f-min')) || 20; x.attempts = a?.attempts ?? 1; }
+    }
+  }
+  return x;
+}
+
+// ---------- Tema de la semana y cómo son las clases ----------
+const MODOS: [Modo, string, string][] = [['presencial', 'Presencial', 'En el colegio. Sin clases en vivo.'], ['mixta', 'Mixta', 'En el colegio, y agregas una clase en vivo cuando la necesites.'], ['virtual', 'Virtual', 'Cada semana tiene su clase en vivo.']];
+export const nombreModo = (m: Modo) => MODOS.find((x) => x[0] === m)![1];
+export const ventanas = (c: Course): string => `<dialog class="win chica" id="win-tema" aria-labelledby="win-tema-t"><form id="tema-form" class="win-form">
+    ${cabeza('win-tema', 'edit', 'Cambiar tema', '')}
+    <div class="win-body"><div class="form-grid" style="padding:0"><label class="fld full">Tema de la semana<input type="text" id="t-semana" maxlength="80" required></label>
+      <label class="fld full" id="t-unidad-f">Unidad<input type="text" id="t-unidad" maxlength="80"><span class="hint">Cambia en todas las semanas de la unidad.</span></label></div></div>
+    <div class="win-foot"><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Guardar</button></div></form></dialog>
+  <dialog class="win chica" id="win-clases" aria-labelledby="win-clases-t"><form id="clases-form" class="win-form">
+    ${cabeza('win-clases', 'gear', 'Ajustes del aula', `${esc(c.name)} ${c.grade} ${c.section} · ${esc(c.campus)}`)}
+    <div class="win-body"><fieldset class="pa-modos"><legend>¿Cómo son las clases?</legend>${MODOS.map(([id, t, d]) => `<label><input type="radio" name="modo" value="${id}"><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</fieldset>
+      <label class="fld" id="c-enlace-f">Sala de Meet o Zoom<input type="url" id="c-enlace" placeholder="https://meet.google.com/…"></label><p class="pa-error" id="c-error" role="alert" hidden></p></div>
+    <div class="win-foot"><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Guardar</button></div></form></dialog>`;
+
+export function abrirTema(w: Week, u: Unit | undefined): void {
+  $('#win-tema-sub')!.textContent = w.number ? `Semana ${w.number}` : 'Semana 0';
+  campo('t-semana').value = w.title; campo('t-unidad').value = u?.name ?? ''; $('#t-unidad-f')!.hidden = !u;
+  $('#tema-form')!.dataset.semana = w.id; $<HTMLDialogElement>('#win-tema')!.showModal();
+}
+export function abrirClases(s: Store): void {
+  const r = $<HTMLInputElement>(`#clases-form [value="${s.modo}"]`)!; r.checked = true;
+  campo('c-enlace').value = s.enlace; $('#c-error')!.hidden = true; $('#c-enlace-f')!.hidden = s.modo === 'presencial';
+  $<HTMLDialogElement>('#win-clases')!.showModal();
+}
+/** Muestra u oculta las clases en vivo de ejemplo según cómo se dictan. Las que agrega el profesor se ven siempre. */
+export function ajustarClases(c: Course, { modo, enlace }: Store): void {
+  for (const w of allWeeks(c)) {
+    w.activities = w.activities.filter((a) => !((a.type === 'live' && !a.id.startsWith('n') && modo !== 'virtual') || (a.url === MEET && modo === 'presencial')));
+    if (enlace) for (const a of w.activities) { if (a.meet === MEET) a.meet = enlace; if (a.url === MEET) a.url = enlace; }
+  }
+}
+
+// ---------- Orden ----------
+/** Arrastrar por el tirador, con mouse o con el dedo, dentro de su grupo. */
+export function arrastrar(raiz: HTMLElement, alSoltar: (ids: string[], movida: string) => void): void {
+  raiz.addEventListener('pointerdown', (e) => {
+    const t = (e.target as HTMLElement).closest<HTMLElement>('.pa-semana .drag'), li = t?.closest<HTMLElement>('.act');
+    if (!t || !li || e.button) return;
+    e.preventDefault();
+    const lista = li.parentElement!; let movio = false;
+    li.classList.add('moviendo');
+    const mover = (m: PointerEvent) => {
+      if (m.clientY < 90) window.scrollBy(0, -12); else if (m.clientY > innerHeight - 60) window.scrollBy(0, 12);
+      const otra = ([...lista.children] as HTMLElement[]).find((x) => { const r = x.getBoundingClientRect(); return x !== li && m.clientY > r.top && m.clientY < r.bottom; });
+      if (!otra) return;
+      const r = otra.getBoundingClientRect(), antes = m.clientY < r.top + r.height / 2;
+      const sitio = antes ? otra : otra.nextElementSibling;
+      if (sitio !== li && sitio !== li.nextElementSibling) { lista.insertBefore(li, sitio); movio = true; }
+    };
+    const fin = () => {
+      removeEventListener('pointermove', mover); removeEventListener('pointerup', fin); removeEventListener('pointercancel', fin);
+      li.classList.remove('moviendo');
+      if (movio) alSoltar(idsEnPantalla(), li.dataset.id!);
+    };
+    addEventListener('pointermove', mover); addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
+  });
+}
+export const idsEnPantalla = () => [...document.querySelectorAll<HTMLElement>('.pa-semana .act')].map((x) => x.dataset.id!);
+export function ordenar(w: Week, ids: string[]): void { w.activities.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
+
+// ---------- Usar en otras secciones ----------
+const otras = (): AulaProf[] => misAulas().filter((a) => !a.lista);
+const almacen = (id: string) => new Store(`quimica-${id}-2026`);
+export function ventanaCopiar(c: Course): string {
+  const xs = otras(), num = parseInt(c.grade, 10), colegios = [...new Map(xs.map((a) => [a.sede.id, a.sede.name])).entries()];
+  const op = (id: string, t: string, d: string, extra = '') => `<label${extra}><input type="radio" name="que" value="${id}"><span><b>${t}</b><small>${d}</small></span></label>`;
+  return `<dialog class="win corta" id="win-share" aria-labelledby="win-share-t"><form id="copiar-form" class="win-form">
+    ${cabeza('win-share', 'copy', 'Usar en otras secciones', `Copia lo de ${esc(c.name)} ${c.grade} ${c.section}. Tu aula no cambia.`)}
+    <div class="win-body"><fieldset class="pa-modos dos"><legend>¿Qué quieres copiar?</legend>${op('una', 'Esta actividad', '<i id="que-una"></i>', ' id="que-una-f"')}${op('semana', 'Esta semana', '<i id="que-semana"></i>')}${op('bimestre', 'Este bimestre', '<i id="que-bimestre"></i>')}${op('todo', 'Todo el curso', 'Semana 0 y los 4 bimestres')}</fieldset>
+      <fieldset class="pa-destinos"><legend>¿A qué secciones?</legend>${colegios.map(([id, n]) => `<div><h3>${esc(n)}</h3>${xs.filter((a) => a.sede.id === id).map((a) => `<label class="g-${a.g}"><input type="checkbox" name="a" value="${a.id}"><span class="pa-sec">${esc(a.corto)}</span><span class="t">${parseInt(a.corto, 10) === num ? '<b>Mismo grado</b>' : 'Otro grado'}<small data-tiene="${a.id}"></small></span></label>`).join('')}</div>`).join('')}</fieldset>
+      <label class="check"><input type="checkbox" id="copiar-ocultas">Que lleguen ocultas, para revisarlas antes</label>
+      <p class="pa-nota">${ico('lock', 'ico-sm')}No se copian entregas, notas ni mensajes.</p></div>
+    <div class="win-foot"><span class="left" id="copiar-res"></span><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-primary" type="submit" id="copiar-ya" disabled>${ico('copy', 'ico-sm')}<span>Copiar</span></button></div>
+  </form></dialog>`;
+}
+interface Que { c: Course; w: Week; p?: Period; una?: Activity }
+let que: Que;
+/** Semanas y actividades de lo elegido. */
+function alcance(): { semanas: Week[]; acts: (w: Week) => Activity[]; temas: boolean } {
+  const v = $<HTMLInputElement>('#copiar-form [name=que]:checked')!.value;
+  const semanas = v === 'todo' ? allWeeks(que.c) : v === 'bimestre' && que.p ? que.p.units.flatMap((u) => u.weeks) : [que.w];
+  return { semanas, acts: (w) => (v === 'una' ? [que.una!] : w.activities.filter((a) => a.type !== 'live')), temas: v !== 'una' };
+}
+export function resumenCopia(): void {
+  const { semanas, acts } = alcance(), n = semanas.reduce((t, w) => t + acts(w).length, 0), a = document.querySelectorAll('#copiar-form [name=a]:checked').length;
+  $('#copiar-res')!.textContent = `${n} ${n === 1 ? 'actividad' : 'actividades'} a ${a} ${a === 1 ? 'sección' : 'secciones'}`;
+  ($('#copiar-ya') as HTMLButtonElement).disabled = !a || !n;
+}
+export function abrirCopiar(q: Que): void {
+  que = q;
+  $('#que-una-f')!.hidden = !q.una; $('#que-una')!.textContent = q.una?.name ?? '';
+  $('#que-semana')!.textContent = `${q.w.number ? `Semana ${q.w.number}: ` : ''}${q.w.title}`;
+  $('#que-bimestre')!.textContent = q.p?.name ?? ''; $('#que-bimestre')!.closest('label')!.hidden = !q.p;
+  $<HTMLFormElement>('#copiar-form')!.reset();
+  $<HTMLInputElement>(`#copiar-form [name=que][value=${q.una ? 'una' : 'semana'}]`)!.checked = true;
+  document.querySelectorAll<HTMLElement>('[data-tiene]').forEach((x) => { const n = almacen(x.dataset.tiene!).count; x.textContent = n ? `Ya tiene ${n} copiadas` : ''; });
+  resumenCopia(); $<HTMLDialogElement>('#win-share')!.showModal();
+}
+/** Guarda la copia en cada sección, en la misma semana. Lo que ya está allá con el mismo nombre no se repite. */
+export function copiar(): string {
+  const { semanas, acts, temas } = alcance(), ocultas = campo('copiar-ocultas').checked;
+  const ids = [...document.querySelectorAll<HTMLInputElement>('#copiar-form [name=a]:checked')].map((x) => x.value);
+  let n = 0;
+  for (const id of ids) {
+    const s = almacen(id);
+    for (const w of semanas) {
+      const ya = s.agregadas(w.id);
+      if (temas && w.number) s.setTitle(w.id, w.title);
+      for (const a of acts(w)) if (!ya.some((b) => b.type === a.type && b.name === a.name)) {
+        const { stat: _s, info: _i, ...datos } = a;
+        s.add(w.id, { ...datos, id: `n${Date.now()}${n++}`, graded: a.type === 'assign' ? 0 : undefined, hidden: ocultas || a.hidden });
+      }
+    }
+  }
+  const nombres = misAulas().filter((a) => ids.includes(a.id)).map((a) => a.grado).join(', ');
+  return n ? `${n} ${n === 1 ? 'actividad copiada' : 'actividades copiadas'} a ${nombres}. Quedan guardadas para cuando se abra su aula.` : `${nombres} ya tenía todo eso: no se repitió nada.`;
+}
+

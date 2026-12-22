@@ -1,6 +1,6 @@
 /* Contenidos de ejemplo: foros, banco de preguntas, glosario y encuestas (inventados). */
 import type { Activity, BankQuestion, ForumPost } from '../types';
-import { STUDENTS, rng, shortName } from './students';
+import { STUDENTS, esPropia, rng, shortName } from './students';
 
 // ---------- Foros ----------
 const PROFE = 'Prof. Javier Rojas';
@@ -29,6 +29,7 @@ const HILOS: Record<string, ForumPost[]> = {
 };
 
 export function forumPosts(a: Activity): ForumPost[] {
+  if (esPropia(a)) return [];
   const n = a.name.toLowerCase();
   if (n.includes('aviso')) return HILOS.avisos;
   if (n.includes('duda') || n.includes('consulta')) return HILOS.dudas;
@@ -38,6 +39,7 @@ export function forumPosts(a: Activity): ForumPost[] {
 // ---------- Preguntas de muestra de un examen ----------
 export interface QuizQuestion { text: string; options: string[]; correct: number; hit: number }
 export function quizQuestions(a: Activity): QuizQuestion[] {
+  if (esPropia(a)) return [];
   const r = rng(a.id + 'q');
   const pct = () => Math.round(45 + r() * 50);
   return [

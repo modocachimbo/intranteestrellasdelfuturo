@@ -10,7 +10,7 @@ import type { Nivel } from '../../core/escala';
 import type { Review } from '../reviews';
 import type { Activity, Course, Submission, Week } from '../types';
 
-export interface StudentCtx { a: Activity; week: Week; course: Course; sub: Submission; index: number; review: Review; published: boolean; now: Date; asStudent?: boolean }
+export interface StudentCtx { a: Activity; week: Week; course: Course; sub: Submission; index: number; review: Review; published: boolean; now: Date; asStudent?: boolean; sinBarra?: boolean }
 
 export function studentView(c: StudentCtx): string {
   const { a, sub, review: rv } = c;
@@ -68,7 +68,7 @@ export function studentView(c: StudentCtx): string {
   const showRubric = graded && rv.rubric.every((x) => x !== null);
 
   return `<div class="student-view">
-    ${c.asStudent ? `<a class="back-link" href="estudiante.html#tareas">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}Mis tareas</a>` : `<div class="preview-strip" role="note">${ico('eye', 'ico-sm')}<span><b>Vista del estudiante</b> · Así ve <b>${esc(name)}</b> esta tarea${c.published ? '' : '. La nota en borrador no aparece.'}</span>
+    ${c.sinBarra ? '' : c.asStudent ? `<a class="back-link" href="estudiante.html#tareas">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}Mis tareas</a>` : `<div class="preview-strip" role="note">${ico('eye', 'ico-sm')}<span><b>Vista del estudiante</b> · Así ve <b>${esc(name)}</b> esta tarea${c.published ? '' : '. La nota en borrador no aparece.'}</span>
       <a class="btn btn-ghost" href="#r-${a.id}-${c.index}">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}Volver a la revisión</a></div>`}
 
     <header class="st-head card">
@@ -83,7 +83,7 @@ export function studentView(c: StudentCtx): string {
       <div class="st-main">
         ${showFeedback ? `<section class="card st-feedback"><h3>${ico('chat', 'ico-sm')}Comentario de tu docente</h3>
           <div class="fb-bubble"><span class="avatar">JR</span><div><b>Javier Rojas</b><p>${esc(rv.feedback)}</p></div></div></section>` : ''}
-        ${sent ? `<section class="card st-work"><div class="st-work-h"><h3>${ico('file', 'ico-sm')}${graded || returned ? 'Tu trabajo revisado' : 'Tu entrega'}</h3>
+        ${sent && sub.file ? `<section class="card st-work"><div class="st-work-h"><h3>${ico('file', 'ico-sm')}${graded || returned ? 'Tu trabajo revisado' : 'Tu entrega'}</h3>
             ${graded || returned ? '<span class="muted small">Las marcas de color son de tu docente.</span>' : ''}</div>
           <div class="pdf-host ro" id="pdf-host"></div></section>` : ''}
       </div>
