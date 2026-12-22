@@ -118,6 +118,9 @@ html:root[data-diseno='profesor'] {
     &[data-nav='mensajes'], &[data-nav='notas'], &[data-nav='usuarios'] { --parte: var(--g-uva); } &[data-nav='comunicados'] { --parte: var(--g-rojo); }
     &[aria-current='page'] { color: var(--n-sobre); .ico { color: inherit; } } }
   .nav .count { border-radius: 5px; }
+
+  // Sin barras de desplazamiento a la vista: la rueda, el dedo y el teclado siguen moviendo la página y el menú
+  &, body, .sidebar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
   .inst-tabs a[aria-current='page'] .ico { color: var(--n-sobre); }
 
   // Botones con canto: se hunden al presionarlos
