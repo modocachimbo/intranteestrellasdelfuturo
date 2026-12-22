@@ -4,7 +4,7 @@ import type { Intranet } from './intranet';
 import { releerUsuarios } from './usuarios';
 import { ROLE_NAME, currentAccount, demoAccounts, homeFor, login, resetDemoPasswords } from './session';
 
-/** El usuario son las iniciales de la institución y el DNI (EF-12345678). Apenas las iniciales coinciden aparecen
+/** El usuario son las iniciales de la institución y el DNI (LEF12345678). Apenas las iniciales coinciden aparecen
     su logo, su nombre y sus colores; nunca se muestra qué otras intranets hay. */
 function marcaSegunUsuario(form: HTMLFormElement, alCambiar: () => void): { dni: () => string | null } {
   const inicio = ELEGIDA ? INTRANET : undefined;
@@ -20,8 +20,8 @@ function marcaSegunUsuario(form: HTMLFormElement, alCambiar: () => void): { dni:
     inp.focus();
   }
   const ayuda = document.getElementById('codigo-ayuda')!;
-  ayuda.textContent = cerrada ? 'Tu DNI o carné de extranjería.' : 'Las iniciales de tu institución y tu DNI, por ejemplo ABC-12345678.';
-  inp.placeholder = cerrada ? 'Tu número de DNI' : 'ABC-12345678';
+  ayuda.textContent = cerrada ? 'Tu DNI o carné de extranjería.' : 'Las iniciales de tu institución y tu DNI, por ejemplo ABC12345678.';
+  inp.placeholder = cerrada ? 'Tu número de DNI' : 'ABC12345678';
   let actual = inicio, puestas: string[] = [];
   const poner = (x: Intranet | undefined) => {
     if (x?.id === actual?.id) return;

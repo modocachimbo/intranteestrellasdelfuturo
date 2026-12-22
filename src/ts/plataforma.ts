@@ -66,7 +66,7 @@ function formulario(x?: Intranet): void {
       <fieldset class="pl-tipo"${x ? ' disabled' : ''}><legend>Plantilla</legend>
         <label><input type="radio" name="tipo" value="institucion"${v.tipo === 'institucion' ? ' checked' : ''}><span><b>Institución</b><small>Sedes, matrícula, personal, docentes y familias</small></span></label>
         <label><input type="radio" name="tipo" value="profesor"${v.tipo === 'profesor' ? ' checked' : ''}><span><b>Profesor</b><small>Sus cursos, estudiantes, tareas y notas</small></span></label></fieldset>
-      <div class="pl-dos">${campo('corto', 'Nombre que se ve', v.corto, 'maxlength="40" placeholder="Colegio San Martín"')}${campo('codigo', 'Iniciales', v.codigo.toUpperCase(), 'maxlength="6" placeholder="CSM" autocapitalize="characters" spellcheck="false"', x ? 'Si las cambias, cambia el usuario de todos.' : 'Van delante del DNI en cada usuario: CSM-12345678.')}</div>
+      <div class="pl-dos">${campo('corto', 'Nombre que se ve', v.corto, 'maxlength="40" placeholder="Colegio San Martín"')}${campo('codigo', 'Iniciales', v.codigo.toUpperCase(), 'maxlength="6" placeholder="CSM" autocapitalize="characters" spellcheck="false"', x ? 'Si las cambias, cambia el usuario de todos.' : 'Van delante del DNI en cada usuario: CSM12345678.')}</div>
       <div class="pl-dos">${campo('nombre', 'Nombre completo', v.nombre, 'maxlength="120"', 'Sale en documentos. Si lo dejas vacío, se usa el de arriba.')}${campo('lugar', 'Lugar o especialidad', v.lugar, 'maxlength="60" placeholder="Huacho"')}</div>
       <section class="pl-marca"><img id="f-prev" alt="Vista previa del logo"><div>
         <div class="pl-colores"><label>Color principal<input type="color" name="color" value="${esc(v.color)}"></label><label>Color de acento<input type="color" name="acento" value="${esc(v.acento)}"></label></div>
@@ -124,7 +124,7 @@ function formulario(x?: Intranet): void {
     const tipo = x ? x.tipo : (f.querySelector<HTMLInputElement>('[name=tipo]:checked')!.value as TipoIntranet);
     let id = v.id || codigo; for (let i = 2; !x && lista.some((y) => y.id === id); i++) id = `${codigo}-${i}`;
     const nuevo: Intranet = { ...v, id, codigo, tipo, corto, nombre: val('nombre') || corto, lugar: val('lugar'), logo, color: el('color').value, acento: el('acento').value, dominios, admin, modulos: mods.length === LISTOS.length ? null : mods, creado: v.creado || new Date().toISOString().slice(0, 10) };
-    if (guardar(x ? lista.map((y) => (y.id === x.id ? nuevo : y)) : [...lista, nuevo], x ? 'Cambios guardados.' : `${corto} ya está lista. Su administrador entra con el usuario ${codigo.toUpperCase()}-${admin.dni}.`)) d.close();
+    if (guardar(x ? lista.map((y) => (y.id === x.id ? nuevo : y)) : [...lista, nuevo], x ? 'Cambios guardados.' : `${corto} ya está lista. Su administrador entra con el usuario ${codigo.toUpperCase()}${admin.dni}.`)) d.close();
   });
 }
 

@@ -9,7 +9,7 @@ import { INTRANETS_BASE } from './intranets-base';
 export type TipoIntranet = 'institucion' | 'profesor';
 export interface Intranet {
   id: string;                    // no cambia nunca: separa los datos
-  codigo: string;                // iniciales: van delante del DNI en el usuario (EF-12345678)
+  codigo: string;                // iniciales: van delante del DNI en el usuario (LEF12345678)
   tipo: TipoIntranet;
   nombre: string; corto: string; lugar: string;
   logo: string;                  // ruta o data URL; vacío = iniciales
@@ -45,8 +45,8 @@ export const normCodigo = (s: string) => s.trim().toLowerCase().normalize('NFD')
 export const inicialesDe = (nombre: string) => normCodigo(nombre).split('-').filter((w) => w && !['de', 'del', 'la', 'las', 'los', 'el', 'y'].includes(w)).map((w) => w[0]).join('').replace(/[^a-z]/g, '').slice(0, 6);
 export const INICIALES = /^[a-z]{2,6}$/;
 /** Usuario completo de una persona en esta intranet: iniciales + DNI. */
-export const usuarioDe = (dni: string) => `${INTRANET.codigo.toUpperCase()}-${dni}`;
-/** Separa lo que se escribió como usuario. Acepta EF-12345678, ef12345678 y también 12345678EF. */
+export const usuarioDe = (dni: string) => `${INTRANET.codigo.toUpperCase()}${dni}`;
+/** Separa lo que se escribió como usuario. Acepta LEF12345678, lef-12345678 y también 12345678LEF. */
 export function leerUsuario(raw: string): { x?: Intranet; iniciales: string; dni: string } {
   const s = raw.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s._]+/g, '');
   const m = /^([a-z]+)-?(.*)$/.exec(s), f = m ? null : /^(\d{8,12})-?([a-z]+)$/.exec(s);

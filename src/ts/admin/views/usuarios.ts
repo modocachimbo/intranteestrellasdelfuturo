@@ -182,7 +182,7 @@ function importar(st: UsrState, inst: Institucion): string {
         <li><b>Sube el archivo</b> para revisarlo antes de crear las cuentas.
           <label class="btn btn-primary sm file-btn">${ico('upload', 'ico-sm', '--ico-fill:#fff')}Elegir archivo CSV<input type="file" accept=".csv,text/csv" data-imp-file hidden></label></li>
       </ol>
-      <p class="muted small">El usuario de cada persona es ${usuarioDe('su DNI')} y la contraseña inicial es su DNI. El código interno se genera solo. ${st.importTipo === 'estudiante' ? `Sede, grado y sección deben escribirse como en Institución (por ejemplo: ${esc(inst.sedes[0]?.name ?? 'Sede Mazo')} · 3.º año · A).` : st.importTipo === 'apoderado' ? 'En "hijos" escribe los códigos de estudiante separados por coma (EST001, EST014).' : ''}</p>
+      <p class="muted small">El usuario de cada persona son las iniciales ${INTRANET.codigo.toUpperCase()} y su DNI, todo junto (${usuarioDe('12345678')}), y la contraseña inicial es su DNI. El código interno se genera solo. ${st.importTipo === 'estudiante' ? `Sede, grado y sección deben escribirse como en Institución (por ejemplo: ${esc(inst.sedes[0]?.name ?? 'Sede Mazo')} · 3.º año · A).` : st.importTipo === 'apoderado' ? 'En "hijos" escribe los códigos de estudiante separados por coma (EST001, EST014).' : ''}</p>
     </section>
     <section class="card card-pad">
       <div class="card-head"><h2>Exportar</h2></div>

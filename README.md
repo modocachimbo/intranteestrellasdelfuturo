@@ -22,7 +22,7 @@ En línea: https://modocachimbo.github.io/intranteestrellasdelfuturo/
 
 La misma app sirve a varias instituciones y profesores. Cada intranet tiene su nombre, logo, colores, dominio, módulos y datos separados.
 
-- **Ingreso**: solo usuario y contraseña. El usuario son las iniciales de la institución y el DNI (`EF-11111111`; también vale `ef11111111` o `11111111EF`). Al escribir las iniciales aparecen su logo y sus colores; nunca se listan las instituciones. Iniciales de prueba: `EF` Estrellas, `JR` profesor, `CP` colegio de prueba. En el dominio propio basta el DNI. También hay enlace directo: `index.html?i=ef`.
+- **Ingreso**: solo usuario y contraseña. El usuario son las iniciales de la institución y el DNI todo junto (`LEF11111111`; también vale `lef-11111111` o `11111111LEF`). Al escribir las iniciales aparecen su logo y sus colores; nunca se listan las instituciones. Iniciales de prueba: `LEF` Estrellas, `JR` profesor, `CP` colegio de prueba. En el dominio propio basta el DNI. También hay enlace directo: `index.html?i=lef`.
 - **Panel central** (`plataforma.html`): crear, configurar, suspender, eliminar y separar intranets. Plantillas: *Institución* y *Profesor*.
 - **Profesor**: con el mismo DNI (`77777777`) da clases o administra su aula, y cambia entre ambas desde el menú.
 - **Intranets nuevas**: empiezan en blanco, solo con su cuenta de administración. No muestran notas, deudas ni clases de ejemplo.
@@ -40,7 +40,7 @@ El código está en `src/ts/core/intranet.ts` (cuál es la intranet, su marca y 
 
 ## Ingreso y roles
 
-Cada persona entra con las iniciales de su institución y su **DNI** o carné de extranjería (`EF-11111111`) y la contraseña inicial es el **mismo DNI**; al entrar se le pide cambiarla. Cuentas de prueba:
+Cada persona entra con las iniciales de su institución y su **DNI** o carné de extranjería (`LEF11111111`) y la contraseña inicial es el **mismo DNI**; al entrar se le pide cambiarla. Cuentas de prueba:
 
 | DNI (contraseña inicial) | Rol | Entra a |
 |---|---|---|
