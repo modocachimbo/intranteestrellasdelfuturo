@@ -22,7 +22,7 @@ En línea: https://modocachimbo.github.io/intranteestrellasdelfuturo/
 
 La misma app sirve a varias instituciones y profesores. Cada intranet tiene su nombre, logo, colores, dominio, módulos y datos separados.
 
-- **Ingreso**: la persona escribe el código de su institución (`estrellas`, `profesor`, `demo`) y ve su logo. También se puede entrar directo con `index.html?i=codigo` o por el dominio propio, que nunca muestra otra intranet.
+- **Ingreso**: la persona escribe el código de su institución (`estrellas`, `profesor`, `demo`) y al instante aparecen su logo y sus colores. No se muestra ninguna lista de colegios. También se puede entrar directo con `index.html?i=codigo` o por el dominio propio, que nunca muestra otra intranet.
 - **Panel central** (`plataforma.html`): crear, configurar, suspender, eliminar y separar intranets. Plantillas: *Institución* y *Profesor*.
 - **Profesor**: con el mismo DNI (`77777777`) da clases o administra su aula, y cambia entre ambas desde el menú.
 - **Intranets nuevas**: empiezan en blanco, solo con su cuenta de administración. No muestran notas, deudas ni clases de ejemplo.

@@ -613,11 +613,12 @@ input.nota.g-x { background: #fff; border: 1.5px dashed #9AA4BF; }
 /* ---------- Varias intranets: elegir institución, páginas en blanco y suspendida ---------- */
 .sin-intranet .login-art, .sin-intranet .login-foot { display: none; }
 .sin-intranet .login-card { max-width: 480px; }
-.inst-lista { display: flex; flex-direction: column; gap: 8px; }
-.inst-op { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 1.5px solid var(--borde); border-radius: 16px; background: #fff; text-align: left; cursor: pointer; }
-.inst-op:hover { border-color: var(--azul-500); background: var(--azul-50); }
-.inst-op img { width: 40px; height: 40px; object-fit: contain; flex: none; }
-.inst-op b, .inst-op small { display: block; } .inst-op small { color: var(--tinta-3); }
+.sin-intranet { transition: background .25s ease; }
+.inst-vista { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; animation: inst-aparece .25s ease; }
+.inst-vista[hidden] { display: none; }
+.inst-vista img { width: 130px; height: 130px; object-fit: contain; } .inst-vista b { font-family: var(--f-titulo); font-size: 20px; font-weight: 600; color: var(--azul-900); }
+@keyframes inst-aparece { from { opacity: 0; transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .inst-vista { animation: none; } }
 .cargar-respaldo { text-align: center; }
 .vacio { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 48px 24px; } .vacio p { margin: 0; color: var(--tinta-3); }
 .suspendida { max-width: 480px; flex-direction: column; align-items: center; gap: 14px; padding: 40px 32px; text-align: center; }

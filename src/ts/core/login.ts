@@ -1,36 +1,40 @@
 /* Formulario de ingreso: DNI + contraseña (al inicio, la contraseña es el mismo DNI). */
-import { ELEGIDA, FIJA_SIN_DATOS, ORIGEN, buscarPorCodigo, elegir, esRespaldo, getIntranets, importar, INTRANET, logoDe, olvidar } from './intranet';
+import { ELEGIDA, FIJA_SIN_DATOS, ORIGEN, buscarPorCodigo, elegir, esRespaldo, importar, INTRANET, logoDe, olvidar, variables } from './intranet';
 import { ROLE_NAME, currentAccount, demoAccounts, homeFor, login, resetDemoPasswords } from './session';
 
-/** Primer paso cuando la app no sabe de qué institución es la persona: código o elegir de la lista. */
+/** Primer paso cuando la app no sabe de qué institución es la persona: su código. */
 function elegirInstitucion(form: HTMLFormElement): void {
   const pedido = new URLSearchParams(location.search).get('i') || null;
   const caja = form.parentElement!;
-  // Solo se listan las de prueba: a una intranet real se entra con su código, sin mostrar quiénes son los clientes
-  const lista = getIntranets().filter((x) => x.estado === 'activa' && (x.datos === 'ejemplo' || x.id === 'demo'));
   document.querySelector('.login-page')!.classList.add('sin-intranet');
   document.title = 'Ingreso';
   caja.innerHTML = `<form id="codigo-form" class="login-form" style="padding:0" novalidate>
-    <h1>¡Bienvenido!</h1><p class="lead">¿A qué intranet vas a entrar?</p>
-    <div class="field-col"><label for="inst-codigo">Código de tu institución o profesor</label>
-      <input class="input" id="inst-codigo" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Por ejemplo: estrellas" aria-describedby="inst-msg"></div>
+    <div class="inst-vista" id="inst-vista" aria-live="polite" hidden><img alt=""><b></b></div>
+    <h1>¡Bienvenido!</h1><p class="lead">Escribe el código que te dio tu institución o profesor</p>
+    <div class="field-col"><label for="inst-codigo">Código</label>
+      <input class="input" id="inst-codigo" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Tu código" aria-describedby="inst-msg"></div>
     <p class="login-msg error" id="inst-msg" role="alert"${pedido === null ? ' hidden' : ''}>${pedido === null ? '' : 'Ese enlace no corresponde a ninguna intranet. Escribe el código que te dieron.'}</p>
     <button class="btn btn-primary btn-pill" type="submit">Continuar</button>
-    <div class="inst-lista" role="group" aria-label="Intranets de prueba"></div></form>`;
-  const ul = caja.querySelector('.inst-lista')!;
-  for (const x of lista) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'inst-op'; b.dataset.id = x.id;
-    const img = document.createElement('img'); img.src = logoDe(x); img.alt = '';
-    const t = document.createElement('span'); const n = document.createElement('b'); n.textContent = x.corto; const c = document.createElement('small'); c.textContent = x.tipo === 'profesor' ? 'Profesor' : 'Institución'; t.append(n, c);
-    b.append(img, t); ul.append(b);
-  }
-  const abrir = (id: string) => { elegir(id); location.href = 'index.html'; };
-  ul.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-id]'); if (b) abrir(b.dataset.id!); });
+</form>`;
+  // Apenas el código coincide aparecen su logo, su nombre y sus colores. Nunca se muestra qué otras intranets hay
+  const inp = caja.querySelector<HTMLInputElement>('#inst-codigo')!, msg = caja.querySelector<HTMLElement>('#inst-msg')!, vista = caja.querySelector<HTMLElement>('#inst-vista')!;
+  const pagina = document.querySelector<HTMLElement>('.login-page')!;
+  let puestas: string[] = [];
+  const mostrar = () => {
+    const x = inp.value.trim() ? buscarPorCodigo(inp.value) : undefined;
+    for (const k of puestas) pagina.style.removeProperty(k);
+    const vars = x ? variables(x) : {}; puestas = Object.keys(vars);
+    for (const [k, v] of Object.entries(vars)) pagina.style.setProperty(k, v);
+    vista.hidden = !x;
+    if (x) { vista.querySelector('img')!.src = logoDe(x); vista.querySelector('b')!.textContent = x.corto; }
+  };
+  inp.addEventListener('input', () => { msg.hidden = true; inp.removeAttribute('aria-invalid'); mostrar(); });
+  mostrar();
+  inp.focus();
   caja.querySelector('form')!.addEventListener('submit', (e) => {
     e.preventDefault();
-    const inp = caja.querySelector<HTMLInputElement>('#inst-codigo')!; const msg = caja.querySelector<HTMLElement>('#inst-msg')!;
     const x = inp.value.trim() ? buscarPorCodigo(inp.value) : undefined;
-    if (x) { abrir(x.id); return; }
+    if (x) { elegir(x.id); location.href = 'index.html'; return; }
     msg.textContent = inp.value.trim() ? 'No encontramos ese código. Revísalo o pídelo a tu institución.' : 'Escribe el código de tu institución.'; msg.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.focus();
   });
 }
