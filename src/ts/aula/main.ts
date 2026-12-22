@@ -10,7 +10,11 @@ import {
   banner, bridgeStrip, chooserDialog, esc, formDialog, indexPanel, introHeader, periodFooter,
   periodHeader, toolbar, unitHeader, week, weekState,
 } from './render';
-import { cabecera, cuerpo } from './vista-profesor';
+import { cabecera, cuerpo, dentro, lista } from './vista-profesor';
+import type { Orden } from './vista-profesor';
+import { abrirPizarra } from './pizarra/abrir';
+import { hojasDe, imprimir } from './pizarra/hoja';
+import { pieDe } from './pizarra/vista';
 import { cabeceraEstudiante, entrega, visibles } from './vista-estudiante';
 import type { MiEstado, Yo } from './vista-estudiante';
 import { conectarEntrega } from './entregar';
@@ -101,6 +105,9 @@ const state = {
   route: 'curso' as string,
   ojo: false,   // vista del estudiante: la usa el estudiante con su cuenta o el profesor con el ojito
   libro: '',    // bimestre elegido en Calificaciones e Informes
+  orden: (ls.get('ef-aula-orden') === 'lista' ? 'lista' : 'semanas') as Orden,
+  abiertas: new Set<string>([CURRENT_PERIOD, currentWeek.id]),   // vista de lista
+  hoja: 0,      // hoja de la pizarra que se mira
   semana: currentWeek,   // la única a la vista en la intranet del profesor
 };
 const nextOfCurrent = WEEKS[WEEKS.indexOf(currentWeek) + 1];
@@ -150,10 +157,15 @@ function pendientes(): Pendiente[] {
     .map((a) => ({ a, n: summary(subsWithReviews(a)).toGrade })).filter((x) => x.n > 0);
 }
 
+const estadoDe = (w: Week) => (w.number === 0 ? 'future' as const : weekState(w, TODAY, teaching));
+/** Una actividad abierta, con lo demás de su semana al lado. */
+const conIndice = (w: Week, a: Activity, html: string) => dentro({ course, estado: estadoDe, actual: currentWeek }, w, state.ojo ? w.activities.filter((x) => !x.hidden) : w.activities, a, html);
+const PIE = pieDe(course);
+
 function courseShell(): string {
   if (ES_PROFESOR) {
     const i = WEEKS.indexOf(state.semana);
-    return cuerpo({ est: state.ojo ? visibles(state.semana, NOW, yo && miEstado) : undefined, course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: (w) => (w.number === 0 ? 'future' : weekState(w, TODAY, teaching)),
+    return (state.orden === 'lista' ? lista : cuerpo)({ abiertas: state.abiertas, acts: (w) => (state.ojo ? visibles(w, NOW, yo && miEstado) : w.activities), est: state.ojo ? visibles(state.semana, NOW, yo && miEstado) : undefined, course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: estadoDe,
       prev: WEEKS[i - 1] ?? null, next: WEEKS[i + 1] ?? null, pendientes: pendientes() });
   }
   return `${toolbar(course, state.view, CURRENT_PERIOD, state.indexOpen)}
@@ -177,7 +189,7 @@ function renderOjo(): void {
   if (k >= 0) {
     const { a, week: w } = visto[k], est = ['assign', 'quiz', 'h5p'].includes(a.type) ? entrega(a, NOW, yo, yo && miEstado(a)) : '';
     if (yo && !yo.mira) marcarVisto(a.id, yo.s.id);
-    body = `<div class="page-pad">${activityView({ a, week: w, prev: visto[k - 1] ?? null, next: visto[k + 1] ?? null, now: NOW, est, yo: yo && !yo.mira ? yo.s : undefined })}</div>`;
+    body = conIndice(w, a, activityView({ a, week: w, prev: visto[k - 1] ?? null, next: visto[k + 1] ?? null, now: NOW, est, pie: PIE, hoja: state.hoja, yo: yo && !yo.mira ? yo.s : undefined }));
   } else { state.route = 'curso'; body = courseShell(); }
   root.innerHTML = cabeceraEstudiante(course, yo) + body;
   if (k >= 0) { hidratar(root, visto[k].a); if (yo && !yo.mira) conectarEntrega(visto[k].a, yo.s, NOW, () => { render(); window.scrollTo(0, 0); }, toast); }
@@ -204,13 +216,14 @@ function render(): void {
     const list = flatActivities();
     const i = list.findIndex((x) => x.a.id === r.slice(2));
     if (i < 0) { state.route = 'curso'; render(); return; }
-    body = `<div class="page-pad">${activityView({ a: list[i].a, week: list[i].week, prev: list[i - 1] ?? null, next: list[i + 1] ?? null, now: NOW })}</div>`;
+    const html = activityView({ a: list[i].a, week: list[i].week, prev: list[i - 1] ?? null, next: list[i + 1] ?? null, now: NOW, pie: PIE, hoja: state.hoja });
+    body = ES_PROFESOR ? conIndice(list[i].week, list[i].a, html) : `<div class="page-pad">${html}</div>`;
   } else if (r === 'participantes') { tab = r; body = `<div class="page-pad">${participantsView(course)}</div>`; }
   else if (r === 'calificaciones') { tab = r; body = `<div class="page-pad">${gradebookView(course, ES_PROFESOR ? libro() : currentPeriodObj(), NOW)}</div>`; }
   else if (r === 'banco') { tab = r; body = `<div class="page-pad">${bankView()}</div>`; }
   else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, ES_PROFESOR ? libro() : currentPeriodObj(), NOW)}</div>`; }
   else body = courseShell();
-  root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo)) : banner(course, progressYear(), tab)) + body;
+  root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo), r === 'curso' ? state.orden : undefined) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
   if (ES_PROFESOR && r.startsWith('a-')) hidratar(root, findActivity(r.slice(2))!.a);
   setEditing(state.editing, false);
@@ -228,7 +241,7 @@ function rerenderView(): void {
 }
 
 // ---------- Rutas ----------
-const scrollTo = (id: string, smooth = true) => requestAnimationFrame(() => ES_PROFESOR ? window.scrollTo({ top: 0 }) :
+const scrollTo = (id: string, smooth = true) => requestAnimationFrame(() => ES_PROFESOR && state.orden !== 'lista' ? window.scrollTo({ top: 0 }) :
   document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
 
 const IS_STUDENT = ['estudiante', 'apoderado'].includes(currentAccount()?.role ?? '');
@@ -239,12 +252,14 @@ function route(smooth: boolean): void {
   if (IS_STUDENT && !OWN_RE.test(h) && !(yo && !/^(r-|e-|participantes|calificaciones|informes)/.test(h))) { location.replace('estudiante.html#tareas'); return; }
   if (h.startsWith('r-') || h.startsWith('e-')) { openReviewRoute(h); return; }
   if (h.startsWith('a-') || ['participantes', 'calificaciones', ...(ES_PROFESOR ? [] : ['banco']), 'informes'].includes(h)) {
+    if (state.route !== h) state.hoja = 0;
     state.route = h; render();
     window.scrollTo({ top: 0, behavior: 'auto' });
     return;
   }
   const wasCourse = state.route === 'curso';
   state.route = 'curso';
+  if (/^[sb]\d+$/.test(h)) { state.abiertas.add(h); const w = WEEKS.find((x) => x.id === h); if (w) state.abiertas.add(periodOf(w)); }
   if (/^s\d+$/.test(h)) {
     const w = WEEKS.find((x) => x.id === h);
     if (!w) return;
@@ -381,6 +396,7 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
     else {
       const a = { id: `n${Date.now()}`, type: currentType, graded: currentType === 'assign' ? 0 : undefined, hidden: draft, ...x } as Activity;
       store.add(w.id, { ...a }); derive(a); w.activities.push(a);
+      if (currentType === 'pizarra') { form.close(); go(`a-${a.id}`); setTimeout(() => { if (state.route === `a-${a.id}`) pizarra(a, true); }, 60); return; }
     }
     toast(`${draft ? 'Guardada oculta' : f ? 'Cambios publicados' : 'Publicada'}: ${name}`);
     form.close();
@@ -457,15 +473,20 @@ function guardarOrden(w: Week, ids: string[], foco: string): void {
   ordenar(w, ids); store.setOrder(w); rerenderView();
   $(`.act[data-id="${foco}"] .act-menu > button`)?.focus(); toast('Orden guardado');
 }
+/** Abre la pizarra en grande. Lo escrito se guarda solo; el estudiante únicamente mira. */
+function pizarra(a: Activity, armar: boolean): void {
+  abrirPizarra({ a, armar, pie: PIE, hoja: state.hoja, aviso: toast, guardar: state.ojo ? undefined : (c) => { Object.assign(a, c); derive(a); return store.edit(a.id, c); }, alCerrar: () => { const y = scrollY; state.hoja = Math.min(state.hoja, hojasDe(a).length - 1); render(); window.scrollTo(0, y); $('[data-pz-abrir]')?.focus(); } });
+}
 /** La actividad abierta y cómo guardar lo que se hace en ella. */
 function mano(): Mano | null {
   const f = ES_PROFESOR && state.route.startsWith('a-') ? findActivity(state.route.slice(2)) : null;
-  return f && { a: f.a, est: state.ojo, yo: yo && !yo.mira ? yo.s : undefined, familia: yo?.mira, ahora: NOW, dibujar: () => { render(); window.scrollTo(0, 0); }, aviso: toast, guardar: (c, t) => { const y = scrollY; Object.assign(f.a, c); store.edit(f.a.id, c); derive(f.a); render(); window.scrollTo(0, y); toast(t); } };
+  return f && { a: f.a, est: state.ojo, yo: yo && !yo.mira ? yo.s : undefined, familia: yo?.mira, ahora: NOW, dibujar: () => { render(); window.scrollTo(0, 0); }, aviso: toast, guardar: (c, t) => { const y = scrollY; Object.assign(f.a, c); const ok = store.edit(f.a.id, c); derive(f.a); render(); window.scrollTo(0, y); toast(ok ? t : 'No se pudo guardar: el navegador no tiene espacio.'); } };
 }
 if (ES_PROFESOR) {
   escucharFormulario();
+  root.addEventListener('toggle', (e) => { const x = e.target as HTMLDetailsElement, id = x.dataset?.abre; if (id && x.isConnected) { if (x.open) state.abiertas.add(id); else state.abiertas.delete(id); } }, true);
   root.addEventListener('submit', (e) => { const m = mano(); if (m && envioContenido(e.target as HTMLFormElement, m)) e.preventDefault(); });
-  arrastrar(root, (ids, id) => guardarOrden(state.semana, ids, id));
+  arrastrar(root, (ids, id) => guardarOrden(findActivity(id)!.w, ids, id));
   $('#tema-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
     const w = WEEKS.find((x) => x.id === $('#tema-form')!.dataset.semana)!, u = unidadDe(w);
@@ -840,6 +861,16 @@ document.addEventListener('click', (e) => {
 
   const mn = mano();
   if (mn && clicContenido(el, mn)) return;
+  if (mn?.a.type === 'pizarra') {
+    const pa = el.closest<HTMLElement>('[data-pz-abrir]'), ph = el.closest<HTMLElement>('[data-pz-hoja]');
+    if (pa) { pizarra(mn.a, pa.dataset.pzAbrir === 'armar'); return; }
+    if (ph) { state.hoja = Number(ph.dataset.pzHoja); const y = scrollY; render(); window.scrollTo(0, y); $(`[data-pz-hoja="${state.hoja}"]`)?.focus(); return; }
+    if (el.closest('[data-pz-imprimir]')) { void imprimir(hojasDe(mn.a), PIE, mn.a.adjuntos); return; }
+  }
+  const od = el.closest<HTMLElement>('[data-orden]');
+  if (od) { state.orden = od.dataset.orden as Orden; ls.set('ef-aula-orden', state.orden); state.abiertas.add(state.semana.id).add(periodOf(state.semana)); render(); $(`[data-orden="${state.orden}"]`)?.focus(); return; }
+  const lt = el.closest<HTMLElement>('[data-lista-todo]');
+  if (lt) { if (lt.dataset.listaTodo === 'abrir') course.periods.forEach((p) => state.abiertas.add(p.id)); else state.abiertas.clear(); render(); $('[data-lista-todo]')?.focus(); return; }
 
   // Acciones genéricas
   const tst = el.closest<HTMLElement>('[data-toast]');
@@ -984,7 +1015,7 @@ document.addEventListener('click', (e) => {
       const otro = act === 'up' ? li.previousElementSibling : li.nextElementSibling;
       if (!otro) { toast(`Ya está ${act === 'up' ? 'al inicio' : 'al final'} de su grupo`); return; }
       if (act === 'up') otro.before(li); else otro.after(li);
-      guardarOrden(w, idsEnPantalla(), a.id); return;
+      guardarOrden(w, idsEnPantalla(li), a.id); return;
     }
     if (act === 'toggle') { a.hidden = !a.hidden; store.setHidden(a.id, !!a.hidden); toast(`${a.hidden ? 'Oculto' : 'Visible'} para estudiantes: ${a.name}`); }
     else if (act === 'dup') { const c: Activity = { ...a, id: `n${Date.now()}`, name: `${a.name} (copia)`, stat: undefined, hilos: undefined }; w.activities.splice(w.activities.indexOf(a) + 1, 0, c); store.add(w.id, c); if (ES_PROFESOR) { derive(c); store.setOrder(w); } toast(`Duplicado: ${a.name}`); }

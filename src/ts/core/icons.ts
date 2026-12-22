@@ -128,6 +128,7 @@ export const ICONS: Record<string, [string, string]> = {
   expand: ['', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'],
   text: ['<rect x="4" y="4" width="16" height="16" rx="3"/>', '<path d="M8 8h8M12 8v9"/>'],
   aula: ['<path d="M3 4h18v12H3z"/>', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16v4.5"/><path d="M10.5 7.5v5l4-2.5z"/>'],
+  pizarra: ['<path d="M3 4h18v11H3z"/>', '<rect x="3" y="4" width="18" height="11.5" rx="1.5"/><path d="M12 2v2M8 21l2-5.500M16 21l-2-5.500M7 11.500l3-3 2.500 2L17 7"/>'],
   // Panel de administración
   cash: ['<rect x="3" y="6" width="18" height="12" rx="2.5"/>', '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>'],
   swap: ['', '<path d="M7 4L3.5 7.5 7 11M3.5 7.5H16M17 13l3.5 3.5L17 20M20.5 16.5H8"/>'],

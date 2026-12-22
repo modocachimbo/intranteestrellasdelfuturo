@@ -14,6 +14,7 @@ export const TYPES: Record<ActivityType, ActivityTypeInfo> = {
   url:      { name: 'Enlace', icon: 'link', cat: 'cont', graded: false, group: 'res', description: 'Un sitio web, simulador o documento en línea.' },
   video:    { name: 'Video', icon: 'video', cat: 'cont', graded: false, group: 'res', description: 'Video de YouTube o subido al aula.' },
   page:     { name: 'Página', icon: 'page', cat: 'cont', graded: false, group: 'res', description: 'Texto con imágenes escrito directamente en el aula.' },
+  pizarra:  { name: 'Pizarra', icon: 'pizarra', cat: 'cont', graded: false, group: 'res', description: 'Tus hojas para presentar en clase y escribir encima.' },
 };
 
 export const CATEGORIES: Record<Category, string> = {

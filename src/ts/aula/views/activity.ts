@@ -8,6 +8,8 @@ import { STUDENTS, esPropia, rng, shortName, submissionsFor, summary } from '../
 import { esc } from '../render';
 import { getReview } from '../reviews';
 import { adjuntosDe, deMuestraFija, foro, grabacion, interior, plataforma, preguntasDe, recurso, soloDocente, hilosDe, tieneJuego, vistoPor } from './contenido';
+import { pizarraVista } from '../pizarra/vista';
+import type { Pie } from '../pizarra/hoja';
 import type { Activity, ForumPost, Student, Submission, Week } from '../types';
 
 export interface ActivityCtx {
@@ -18,6 +20,9 @@ export interface ActivityCtx {
   now: Date;
   /** Vista del estudiante: lo que hace ahí (tarea o examen) o '' si la página es la misma sin los datos del docente. */
   est?: string;
+  /** Pie y hoja elegida de la pizarra. */
+  pie?: Pie;
+  hoja?: number;
   /** El estudiante que entró con su cuenta. */
   yo?: Student;
 }
@@ -36,6 +41,10 @@ const gradeClass = (g: number) => (g >= 18 ? 'g-ad' : g >= 14 ? 'g-a' : g >= 11 
 // ---------- Piezas comunes ----------
 function hero(c: ActivityCtx, chips: string): string {
   const t = TYPES[c.a.type];
+  if (ES_PROFESOR) return `<header class="pa-hero cat-${t.cat}"><span class="ic">${ico(t.icon)}</span>
+    <div><span class="type">${t.name}${t.graded && c.a.juego !== 'tarjetas' ? ' · calificable' : ''}</span><h1>${esc(c.a.name)}</h1></div>
+    ${c.est === undefined ? `<button class="btn btn-ghost" type="button" data-edit-activity="${c.a.id}">${ico('edit', 'ico-sm')}${c.a.type === 'pizarra' ? 'Cambiar nombre' : 'Editar'}</button>` : ''}
+    <p class="hero-chips">${c.a.hidden ? chip('eyeoff', 'Oculto para estudiantes', 'warn') : ''}${chips}</p></header>`;
   return `<header class="card act-hero cat-${t.cat}">
     <span class="ic">${ico(t.icon, 'ico-lg')}</span>
     <div class="grow">
@@ -128,10 +137,10 @@ function assignView(c: ActivityCtx): string {
         [isOpen ? 'Faltan entregar' : 'Sin entregar', isOpen ? s.total - s.sent : s.missing, !isOpen && s.missing ? 'bad' : ''],
         ['Calificadas', `<span data-graded-count>${s.graded}</span> de ${s.sent}`], ['Promedio', s.graded ? `<span class="grade ${gradeClass(s.avg)}">${String(s.avg).replace('.', ',')}</span>` : '—'],
       ])}
-      <section class="card card-pad side-card"><h2 class="sec-t">${ico('timer', 'ico-sm')}Tiempo</h2>
+      ${ES_PROFESOR ? '' : `<section class="card card-pad side-card"><h2 class="sec-t">${ico('timer', 'ico-sm')}Tiempo</h2>
         <p class="big-time">${isOpen ? `Vence ${relativo(due, c.now)}` : `Venció ${relativo(due, c.now)}`}</p>
-        <p class="muted">${fechaLarga(due)}, ${hora(due)}</p></section>
-      ${a.competency ? `<section class="card card-pad side-card bridge-mini"><h2 class="sec-t">${ico('grade', 'ico-sm')}Registro de notas</h2><p>Estas notas irán a <b>${a.competency}</b> ${ES_PROFESOR ? 'en Calificaciones' : 'cuando las envíes'}.</p><a class="btn btn-star" href="#calificaciones">Ir a Calificaciones ${ico('arrow', 'ico-sm')}</a></section>` : ''}
+        <p class="muted">${fechaLarga(due)}, ${hora(due)}</p></section>`}
+      ${a.competency && !ES_PROFESOR ? `<section class="card card-pad side-card bridge-mini"><h2 class="sec-t">${ico('grade', 'ico-sm')}Registro de notas</h2><p>Estas notas irán a <b>${a.competency}</b> ${ES_PROFESOR ? 'en Calificaciones' : 'cuando las envíes'}.</p><a class="btn btn-star" href="#calificaciones">Ir a Calificaciones ${ico('arrow', 'ico-sm')}</a></section>` : ''}
     </aside>
   </div>`;
 }
@@ -263,7 +272,7 @@ function resourceView(c: ActivityCtx): string {
   const t = TYPES[a.type];
   let main = '';
   if (ES_PROFESOR && !deMuestraFija(a)) {
-    main = recurso(a, c.est !== undefined, c.yo);
+    main = a.type === 'pizarra' ? pizarraVista(a, c.est !== undefined, c.pie!, c.hoja) : recurso(a, c.est !== undefined, c.yo);
   } else if (a.type === 'file') {
     main = `<section class="card card-pad"><div class="file-card"><span class="ic">${ico('file', 'ico-lg')}</span><div class="grow"><b>${esc(a.name)}</b><small>${esc(a.size ?? 'PDF')}</small></div><button class="btn btn-primary" type="button" data-fake-download="${esc(a.name)}.pdf">${ico('download', 'ico-sm')}Descargar</button></div>
       <div class="doc-preview" aria-hidden="true"><div class="pg"><i style="width:60%"></i><i></i><i></i><i style="width:80%"></i><span class="fig"></span><i></i><i style="width:70%"></i></div><div class="pg"><i style="width:50%"></i><i></i><i style="width:90%"></i><i></i><i style="width:65%"></i><span class="fig"></span></div></div></section>`;
@@ -285,6 +294,7 @@ function resourceView(c: ActivityCtx): string {
   }
   if (!ES_PROFESOR && c.est !== undefined && a.type === 'survey') main = '<section class="card card-pad"><p>Tus respuestas son anónimas.</p><button class="btn btn-primary" type="button" data-toast="Es una vista previa: aquí respondería el estudiante.">Responder la encuesta</button></section>';
   const viewed = ES_PROFESOR ? vistoPor(a) : a.stat ?? `Visto por ${18 + Math.floor(rng(a.id)() * 13)}`;
+  if (ES_PROFESOR) return `${hero(c, c.est === undefined ? chip('eye', `${viewed} de ${STUDENTS.length}`) : '')}${description(a)}${main}`;
   return `${hero(c, chip(t.icon, t.name) + (c.est === undefined ? chip('eye', viewed) : ''))}
   <div class="act-grid">
     <div class="act-main">${description(a)}${main}</div>
@@ -302,7 +312,7 @@ export function activityView(c: ActivityCtx): string {
     : c.a.type === 'live' ? liveView(c)
     : resourceView(c);
   return `<div class="act-view cat-${t.cat}">
-    <nav class="act-crumbs" aria-label="Ruta"><a href="#${c.week.id}">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}${weekLabel(c.week)} · ${esc(c.week.title)}</a></nav>
+    ${ES_PROFESOR ? '' : `<nav class="act-crumbs" aria-label="Ruta"><a href="#${c.week.id}">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}${weekLabel(c.week)} · ${esc(c.week.title)}</a></nav>`}
     ${body}
     ${pager(c)}
   </div>`;

@@ -34,7 +34,7 @@ const NS = 'http://www.w3.org/2000/svg';
 // ---------- Carga de PDF.js (una sola vez) ----------
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let pdfjsPromise: Promise<any> | null = null;
-function loadPdfjs(): Promise<any> {
+export function loadPdfjs(): Promise<any> {
   if (pdfjsPromise) return pdfjsPromise;
   pdfjsPromise = new Promise((resolve, reject) => {
     const w = window as any;

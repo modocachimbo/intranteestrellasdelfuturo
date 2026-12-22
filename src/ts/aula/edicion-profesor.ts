@@ -23,7 +23,7 @@ const cabeza = (id: string, icono: string, titulo: string, sub: string, idIcono 
 /** Todo lo que se puede agregar, a la vista: lo que hace el estudiante y lo que solo consulta. */
 const ELEGIR: [string, [ActivityType, string][]][] = [
   ['Actividades', [['assign', 'Suben un trabajo y lo calificas'], ['quiz', 'Preguntas con nota automática'], ['h5p', 'Crucigrama o relacionar'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
-  ['Recursos', [['file', 'PDF, Word, PowerPoint, imagen'], ['video', 'De YouTube o tu equipo'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
+  ['Recursos', [['pizarra', 'Para presentar y escribir en clase'], ['file', 'PDF, Word, PowerPoint, imagen'], ['video', 'De YouTube o tu equipo'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
 ];
 export const elegirTipo = (): string => `<dialog class="win" id="win-chooser" aria-labelledby="win-chooser-t">${cabeza('win-chooser', 'plus', '¿Qué quieres agregar?', '')}
   <div class="win-body pa-elegir">${ELEGIR.map(([t, xs]) => `<section><h3>${t}</h3><div>${xs.map(([id, d]) => `<button class="chooser-item cat-${TYPES[id].cat}" type="button" data-type="${id}"><span class="ic">${ico(TYPES[id].icon)}</span><span><b>${TYPES[id].name}</b><small>${d}</small></span></button>`).join('')}</div></section>`).join('')}</div></dialog>`;
@@ -159,7 +159,7 @@ export function ajustarClases(c: Course, { modo, enlace }: Store): void {
 /** Arrastrar por el tirador, con mouse o con el dedo, dentro de su grupo. */
 export function arrastrar(raiz: HTMLElement, alSoltar: (ids: string[], movida: string) => void): void {
   raiz.addEventListener('pointerdown', (e) => {
-    const t = (e.target as HTMLElement).closest<HTMLElement>('.pa-semana .drag'), li = t?.closest<HTMLElement>('.act');
+    const t = (e.target as HTMLElement).closest<HTMLElement>('[data-semana] .drag'), li = t?.closest<HTMLElement>('.act');
     if (!t || !li || e.button) return;
     e.preventDefault();
     const lista = li.parentElement!; let movio = false;
@@ -175,12 +175,13 @@ export function arrastrar(raiz: HTMLElement, alSoltar: (ids: string[], movida: s
     const fin = () => {
       removeEventListener('pointermove', mover); removeEventListener('pointerup', fin); removeEventListener('pointercancel', fin);
       li.classList.remove('moviendo');
-      if (movio) alSoltar(idsEnPantalla(), li.dataset.id!);
+      if (movio) alSoltar(idsEnPantalla(li), li.dataset.id!);
     };
     addEventListener('pointermove', mover); addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
   });
 }
-export const idsEnPantalla = () => [...document.querySelectorAll<HTMLElement>('.pa-semana .act')].map((x) => x.dataset.id!);
+/** Ids de la semana donde está `li`, en el orden en que se ven. */
+export const idsEnPantalla = (li: HTMLElement) => [...li.closest('[data-semana]')!.querySelectorAll<HTMLElement>('.act')].map((x) => x.dataset.id!);
 export function ordenar(w: Week, ids: string[]): void { w.activities.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); }
 
 // ---------- Usar en otras secciones ----------

@@ -38,8 +38,9 @@ export class Store {
     } catch { /* sin almacenamiento disponible */ }
   }
 
-  private save(): void {
-    try { db.setItem(this.key, JSON.stringify(this.ch)); } catch { /* ignorar */ }
+  /** Guarda y dice si cupo en el navegador. */
+  private save(): boolean {
+    try { db.setItem(this.key, JSON.stringify(this.ch)); return true; } catch { return false; }
   }
 
   /** Aplica los cambios guardados sobre los datos del curso. */
@@ -72,7 +73,7 @@ export class Store {
     for (const list of Object.values(this.ch.added)) for (const a of list) if (a.id === id) a.name = name;
     this.save();
   }
-  edit(id: string, cambios: Partial<Activity>): void { this.ch.edited[id] = { ...this.ch.edited[id], ...cambios }; this.save(); }
+  edit(id: string, cambios: Partial<Activity>): boolean { this.ch.edited[id] = { ...this.ch.edited[id], ...cambios }; return this.save(); }
   setOrder(w: Week): void { this.ch.order[w.id] = w.activities.map((a) => a.id); this.save(); }
   setTitle(id: string, t: string): void { this.ch.titles[id] = t; this.save(); }
   get modo(): Modo { return this.ch.modo ?? 'presencial'; }

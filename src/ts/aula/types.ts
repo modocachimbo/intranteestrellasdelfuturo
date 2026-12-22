@@ -4,7 +4,7 @@
 
 export type ActivityType =
   | 'assign' | 'quiz' | 'forum' | 'live' | 'survey' | 'h5p' | 'glossary'
-  | 'file' | 'folder' | 'url' | 'video' | 'page';
+  | 'file' | 'folder' | 'url' | 'video' | 'page' | 'pizarra';
 
 export type Category = 'eval' | 'cont' | 'colab' | 'comu' | 'inter';
 
@@ -65,8 +65,14 @@ export interface Activity {
   terminos?: { t: string; d: string; por: string }[];
   hilos?: ForumPost[];
   soloDocente?: boolean;
+  pizarra?: Hoja[];
   grabacion?: string;
 }
+
+/** Lo escrito a mano: puntos x, y seguidos en una hoja de 1600 × 900. */
+export interface Trazo { c: string; g: number; p: number[]; marca?: boolean }
+/** Hoja de la pizarra: columnas con texto o una página de un archivo. */
+export interface Hoja { id: string; cols: string[]; fondo?: { adj: Adjunto; pag: number }; trazos?: Trazo[] }
 
 export type Juego = 'relacionar' | 'crucigrama' | 'tarjetas';
 export type Par = [string, string];

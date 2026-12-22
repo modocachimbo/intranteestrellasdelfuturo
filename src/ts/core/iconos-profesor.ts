@@ -24,6 +24,7 @@ export const ICONOS_PROFESOR: Record<string, string> = {
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 15a1.5 1.5 0 0 1 2.5-1.7L8 15"/>',
   dice: `<rect x="4" y="4" width="16" height="16"/>${punto(9, 9)}${punto(15, 9)}${punto(9, 15)}${punto(15, 15)}`,
   expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  pizarra: '<path d="M3 4h18v11.500H3z"/><path d="M12 2v2M8 21l2-5.500M16 21l-2-5.500M7 11.500l3-3 2.500 2L17 7"/>',
   // Con la misma línea
   aula: '<path d="M3 4h18v12H3z"/><path d="M8 20.5h8M12 16v4.5"/><path d="M10.5 7.5v5l4-2.5z"/>',
   star: '<path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z"/>',
@@ -79,7 +80,7 @@ export const ICONOS_PROFESOR: Record<string, string> = {
 
 /** Zona de cada icono que lleva el tono suave. Los que no están aquí son solo línea (flechas, cerrar, más). */
 export const RELLENO: Record<string, string> = {
-  home: '<path d="M5 10 12 4l7 6v10h-5v-6h-4v6H5z"/>', book: '<path d="M5 4h12a2 2 0 0 1 2 2v10H7a2 2 0 0 0-2 2z"/>', aula: '<path d="M3 4h18v12H3z"/>',
+  home: '<path d="M5 10 12 4l7 6v10h-5v-6h-4v6H5z"/>', book: '<path d="M5 4h12a2 2 0 0 1 2 2v10H7a2 2 0 0 0-2 2z"/>', aula: '<path d="M3 4h18v12H3z"/>', pizarra: '<path d="M3 4h18v11.500H3z"/>',
   lab: '<circle cx="12" cy="12" r="4"/>', users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0z"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6z"/>',
   tasks: '<path d="M5 4h14v17H5z"/>', grade: '<path d="M4 4h16v17H4z"/>', calendar: '<path d="M4 5h16v5H4z"/>', clock: '<circle cx="12" cy="12" r="9"/>', timer: '<circle cx="12" cy="13" r="8"/>',
   exam: '<path d="M6 3h9l3 3v15H6z"/>', file: '<path d="M5 3h10l4 4v14H5z"/>', page: '<path d="M4 3h16v5H4z"/>', download: '<path d="M3.5 13.5h4.2l1.6 2.4h5.4l1.6-2.4h4.2V20H3.5z"/>', upload: '<path d="M3.5 13.5h4.2l1.6 2.4h5.4l1.6-2.4h4.2V20H3.5z"/>',

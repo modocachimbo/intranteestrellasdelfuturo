@@ -8,6 +8,7 @@ import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
 import { esPropia, rng, shortName } from '../data/students';
 import { JUEGOS, iniciar } from '../jugar';
 import { InkViewer } from '../pdfink';
+import { hojasDe, vestir } from '../pizarra/hoja';
 import { respuesta } from '../preguntas';
 import { esc } from '../render';
 import type { Activity, Adjunto, BankQuestion, ForumPost, Student } from '../types';
@@ -46,6 +47,7 @@ async function mostrar(donde: HTMLElement, x: Adjunto): Promise<void> {
 export function hidratar(raiz: ParentNode, a: Activity): void {
   const abre = raiz.querySelector<HTMLElement>('[data-abre]'), x = a.adjuntos?.find((y) => y.id === abre?.dataset.abre);
   if (abre && x) void mostrar(abre, x);
+  if (a.type === 'pizarra') void vestir(raiz, hojasDe(a), a.adjuntos);
   raiz.querySelectorAll<HTMLImageElement>('img[data-adj]').forEach((img) => { const y = a.adjuntos?.find((z) => z.id === img.dataset.adj); if (y) void urlDe(y).then((u) => { if (u) img.src = u; else img.replaceWith('Imagen subida en otro equipo.'); }); });
 }
 
@@ -158,6 +160,7 @@ export function resumen(a: Activity): string | undefined {
   const n = (x: number, uno: string, varios: string) => `${x} ${x === 1 ? uno : varios}`, u = https(a.url), xs = a.adjuntos ?? [];
   switch (a.type) {
     case 'file': return xs[0] ? `${formato(xs[0])} · ${peso(xs[0].size)}` : u ? new URL(u).host : a.size;
+    case 'pizarra': return n(hojasDe(a).length, 'hoja', 'hojas');
     case 'folder': return n(xs.length || (a.files?.length ?? 0), 'archivo', 'archivos');
     case 'video': return xs[0] ? `Video · ${peso(xs[0].size)}` : /youtu/.test(u) ? 'YouTube' : /drive\.google/.test(u) ? 'Drive' : 'Video';
     case 'url': return u ? `${new URL(u).host.replace(/^www\./, '')}${a.dentro ? ' · se abre aquí' : ''}` : 'Sin enlace';

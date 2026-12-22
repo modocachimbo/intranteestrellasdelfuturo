@@ -5,7 +5,7 @@
 import type { Activity, Course, Period, Unit, Week } from '../types';
 import { ES_PROFESOR } from '../../core/intranet';
 import { STUDENTS } from './students';
-import { unidad1 } from './unidad-1';
+import { PIZARRAS, unidad1 } from './unidad-1';
 import { CALENDARIO_2026, addDays, teachingWeeks } from '../calendar';
 
 const MONDAYS = teachingWeeks(CALENDARIO_2026);
@@ -166,7 +166,7 @@ const periods: Period[] = PLAN.map((p, pi) => {
       const monday = MONDAYS[w];
       w += 1;
       const n = w;
-      const base = DETALLE[n] ?? contenidoTipico(n, tema, tema.startsWith('Evaluación')), activities = PROPIAS[n] ?? base;
+      const base = DETALLE[n] ?? contenidoTipico(n, tema, tema.startsWith('Evaluación')), activities = PROPIAS[n] ?? (ES_PROFESOR && PIZARRAS[n] ? [PIZARRAS[n], ...base] : base);
       return { id: `s${n}`, number: n, title: tema, start: monday, end: addDays(monday, 4), activities };
     });
     return { id: `u${unitNo}`, number: unitNo, name: u.name, competencies: u.competencies, weeks };

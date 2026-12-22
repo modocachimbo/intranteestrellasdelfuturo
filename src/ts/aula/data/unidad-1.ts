@@ -1,6 +1,10 @@
 /* Unidad 1 (semanas 1 a 4) de Química 3.º en la intranet del profesor: un ejemplo de cada cosa que se puede crear.
    Son ejemplos: el profesor los edita, los oculta o los borra desde el aula. */
+import { PIZARRA_ATOMO, PIZARRA_QUIMICA } from '../pizarra/ejemplos';
 import type { Activity, Adjunto, BankQuestion } from '../types';
+
+/** Pizarras de otras semanas, antes de lo que ya tienen. */
+export const PIZARRAS: Record<number, Activity> = { 6: { id: 'u2-pizarra', type: 'pizarra', name: 'Pizarra: estructura atómica', description: '', pizarra: PIZARRA_ATOMO } };
 
 type Fecha = (semana: number, dia: number, h: number, m?: number) => Date;
 const pdf = (id: string, name: string, kb: number): Adjunto => ({ id, name, size: kb * 1024, type: 'application/pdf', src: `assets/demo/unidad-1/${id}.pdf` });
@@ -28,6 +32,7 @@ export const unidad1 = (at: Fecha): Record<number, Activity[]> => ({
       '## Esta semana aprenderás', '- Qué estudia la química y en qué se divide', '- Por qué tiene que ver con tu vida diaria', '- Cómo trabaja un científico',
       '## Antes de la próxima clase', 'Busca en tu cocina **tres sustancias** y anota para qué se usan.'] },
     { id: 'u1-separata', type: 'file', name: 'Separata 1: ¿Qué estudia la química?', description: 'Léela antes de la clase y trae impresa la última página.', adjuntos: [pdf('separata-1', 'Separata 1 - Que estudia la quimica.pdf', 22)] },
+    { id: 'u1-pizarra', type: 'pizarra', name: 'Pizarra: ¿qué estudia la química?', description: '', pizarra: PIZARRA_QUIMICA },
     { id: 'u1-avisos', type: 'forum', name: 'Avisos de la unidad 1', soloDocente: true, hilos: [
       { author: 'Prof. Javier Rojas', role: 'docente', when: 'Mié 18 mar, 5:00 p. m.', text: 'La tarea “Química en mi casa” se entrega el viernes. Pueden mandar foto del cuaderno.' },
       { author: 'Prof. Javier Rojas', role: 'docente', when: 'Lun 16 mar, 7:30 a. m.', text: '¡Bienvenidos! Empiecen por la página de inicio y luego lean la separata 1.' }] },
