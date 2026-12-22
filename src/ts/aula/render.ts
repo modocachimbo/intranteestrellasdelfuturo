@@ -111,7 +111,7 @@ export function activity(x: Activity): string {
     <span class="drag edit-only" title="Mover">${ico('drag')}</span>
     <span class="ic">${ico(t.icon)}</span>
     <div class="info">
-      <span class="type">${t.name}${t.graded ? ' · calificable' : ''}${comp}</span>
+      <span class="type">${t.name}${t.graded && x.juego !== 'tarjetas' ? ' · calificable' : ''}${comp}</span>
       <a class="name" href="#a-${x.id}">${esc(x.name)}</a>
       ${x.info ? `<div class="dates"><span>${ico('clock')}${esc(x.info)}</span></div>` : ''}
       ${x.restriction ? `<span class="restrict">${ico('lock')}${esc(x.restriction)}</span>` : ''}

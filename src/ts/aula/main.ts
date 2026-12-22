@@ -4,6 +4,7 @@ import { TYPES } from './catalog';
 import { fechaHora, hora, now as nowFn, today } from './calendar';
 import { QUIMICA_3A } from './data/quimica-3a';
 import { BANK } from './data/extras';
+import { BANCO_UNIDAD_1 } from './data/unidad-1';
 import { STUDENTS, shortName, submissionsFor, summary } from './data/students';
 import {
   banner, bridgeStrip, chooserDialog, esc, formDialog, indexPanel, introHeader, periodFooter,
@@ -11,8 +12,12 @@ import {
 } from './render';
 import { cabecera, cuerpo } from './vista-profesor';
 import { cabeceraEstudiante, entrega, visibles } from './vista-estudiante';
-import { abrirClases, abrirCopiar, abrirTema, ajustarClases, arrastrar, copiar, elegirTipo, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
+import { abrirClases, abrirCopiar, abrirTema, ajustarClases, arrastrar, copiar, elegirTipo, escucharFormulario, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
 import type { Pendiente } from './vista-profesor';
+import { clicContenido, envioContenido, hidratar, plataforma, preguntasDe, resumen, soltarVisor } from './views/contenido';
+import type { Mano } from './views/contenido';
+import { bancoProfesor, ventanaPregunta } from './views/banco';
+import { editorPregunta, leerPregunta } from './preguntas';
 import { activityView } from './views/activity';
 import { effectiveReview, reviewView } from './views/review';
 import { PDF_EJEMPLO, getReview, pdfUrl, rubricTotal, saveReview } from './reviews';
@@ -40,7 +45,7 @@ if (VACIA) location.replace('panel.html');   // el aula todavía es de ejemplo
 const course: Course = QUIMICA_3A;      // ← para otro curso, cambiar este import
 const store = new Store(course.id);
 store.apply(course);
-if (ES_PROFESOR) { ajustarClases(course, store); if (store.bank) BANK.splice(0, BANK.length, ...store.bank); }
+if (ES_PROFESOR) { ajustarClases(course, store); if (store.bank) BANK.splice(0, BANK.length, ...store.bank); else BANK.unshift(...BANCO_UNIDAD_1); }
 const NOW = nowFn();
 const TODAY = today();
 const WEEKS = allWeeks(course);
@@ -69,13 +74,15 @@ function derive(a: Activity): void {
     const opens = a.open ?? end;
     const s = summary(submissionsFor({ ...a, due: end }, NOW));
     a.info = NOW < opens ? `Abre: ${fechaHora(opens)}` : NOW <= end ? `Cierra: ${fechaHora(end)}` : `Cerró: ${fechaHora(end)}`;
+    if (ES_PROFESOR && t === 'quiz') a.questions = preguntasDe(a).length;
     if (a.questions) a.info += ` · ${a.questions} preguntas · ${a.minutes} min`;
     a.stat = NOW < opens ? undefined : `${s.sent}/${s.total} ${t === 'h5p' ? 'completaron' : 'rindieron'}`;
   } else if (t === 'live' && a.start) {
     const end = new Date(a.start.getTime() + (a.minutes ?? 90) * 60000);
-    a.info = `${fechaHora(a.start)} – ${hora(end)} · Google Meet`;
-    a.stat = NOW > end ? 'Grabación disponible' : NOW >= new Date(a.start.getTime() - 15 * 60000) ? 'En vivo ahora' : undefined;
-  } else if (!a.info) {
+    a.info = `${fechaHora(a.start)} – ${hora(end)} · ${ES_PROFESOR ? plataforma(a.meet) : 'Google Meet'}`;
+    a.stat = NOW > end ? (ES_PROFESOR && !a.grabacion ? undefined : 'Grabación disponible') : NOW >= new Date(a.start.getTime() - 15 * 60000) ? 'En vivo ahora' : undefined;
+  } else if (ES_PROFESOR && resumen(a)) a.info = resumen(a);
+  else if (!a.info) {
     a.info = t === 'folder' ? `${a.files?.length ?? 0} archivos` : t === 'url' ? (a.url ?? '').replace(/^https?:\/\//, '').split('/')[0]
       : t === 'page' ? 'Lectura' : t === 'forum' ? 'Foro de participación' : t === 'survey' ? 'Encuesta' : t === 'glossary' ? 'Glosario colaborativo' : a.size;
   }
@@ -163,6 +170,7 @@ function renderOjo(): void {
     body = `<div class="page-pad">${activityView({ a, week: w, prev: visto[k - 1] ?? null, next: visto[k + 1] ?? null, now: NOW, est })}</div>`;
   } else { state.route = 'curso'; body = courseShell(); }
   root.innerHTML = cabeceraEstudiante(course) + body;
+  if (k >= 0) hidratar(root, visto[k].a);
   document.body.classList.remove('editing');
 }
 function mirar(ojo: boolean): void {
@@ -189,11 +197,12 @@ function render(): void {
     body = `<div class="page-pad">${activityView({ a: list[i].a, week: list[i].week, prev: list[i - 1] ?? null, next: list[i + 1] ?? null, now: NOW })}</div>`;
   } else if (r === 'participantes') { tab = r; body = `<div class="page-pad">${participantsView(course)}</div>`; }
   else if (r === 'calificaciones') { tab = r; body = `<div class="page-pad">${gradebookView(course, currentPeriodObj(), NOW)}</div>`; }
-  else if (r === 'banco') { tab = r; body = `<div class="page-pad">${bankView()}</div>`; }
+  else if (r === 'banco') { tab = r; body = `<div class="page-pad">${ES_PROFESOR ? bancoProfesor(course, BANK) : bankView()}</div>`; }
   else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, currentPeriodObj(), NOW)}</div>`; }
   else body = courseShell();
   root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo)) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
+  if (ES_PROFESOR && r.startsWith('a-')) hidratar(root, findActivity(r.slice(2))!.a);
   setEditing(state.editing, false);
   updateExpandButton();
 }
@@ -287,7 +296,7 @@ function download(name: string, content: string, type = 'text/csv;charset=utf-8'
 }
 
 // ---------- Ventanas ----------
-document.body.insertAdjacentHTML('beforeend', (ES_PROFESOR ? elegirTipo() + formulario() + ventanas(course) + ventanaCopiar(course) : chooserDialog() + formDialog() + shareDialog(course)) + questionDialog() +
+document.body.insertAdjacentHTML('beforeend', (ES_PROFESOR ? elegirTipo() + formulario() + ventanas(course) + ventanaCopiar(course) : chooserDialog() + formDialog() + shareDialog(course)) + (ES_PROFESOR ? ventanaPregunta(course) : questionDialog()) +
   `<dialog class="win small" id="win-confirm" aria-labelledby="win-confirm-t"><div class="win-head"><span class="ico-tile" style="background:var(--amarillo-100);color:#6B4A00"><svg class="ico" aria-hidden="true"><use href="#i-grade"></use></svg></span><div class="grow"><h2 id="win-confirm-t">Enviar al Registro de notas</h2><p id="win-confirm-sub"></p></div><button class="win-close" type="button" data-close aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
    <div class="win-body" id="win-confirm-body"></div>
    <div class="win-foot"><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-star" type="button" id="confirm-send">Sí, enviar al registro</button></div></dialog>` +
@@ -328,7 +337,7 @@ function openForm(type: ActivityType, weekId: string, edit?: Activity): void {
   $('#win-form-sub')!.textContent = `En: ${w.number === 0 ? 'Semana 0' : 'Semana ' + w.number} · ${w.title}`;
   $('#win-form-ic')!.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${t.icon}"></use></svg>`;
   if (ES_PROFESOR) {
-    llenar(type, w, edit, store.enlace);
+    llenar(type, w, edit && { ...edit, preguntas: ['quiz', 'survey'].includes(type) ? preguntasDe(edit) : undefined }, store.enlace, course.periods.flatMap((p) => p.units), unidadDe(w), guardarPregunta);
     if (chooser.open) chooser.close();
     form.showModal(); setTimeout(() => $('#f-name')?.focus(), 50);
     return;
@@ -356,7 +365,7 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
   const draft = (e as SubmitEvent).submitter?.getAttribute('value') === 'draft';
   const w = WEEKS.find((x) => x.id === target!.weekId)!;
   if (ES_PROFESOR) {
-    const f = target.editId ? findActivity(target.editId) : null, x = leer(currentType, f?.a);
+    const f = target.editId ? findActivity(target.editId) : null, x = leer(currentType, draft, f?.a);
     if (!x) return;
     if (f) { Object.assign(f.a, x, { hidden: draft }); store.edit(f.a.id, x); store.setHidden(f.a.id, draft); derive(f.a); }
     else {
@@ -400,9 +409,31 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
   if (state.route !== 'curso') go(w.id); else { rerenderView(); scrollTo(w.id); }
 });
 
+/** Agrega una pregunta al banco del profesor, o cambia la que ya estaba. */
+function guardarPregunta(q: BankQuestion): void {
+  const i = BANK.findIndex((x) => x.id === q.id);
+  if (i < 0) BANK.unshift(q); else BANK[i] = q;
+  store.setBank(BANK);
+}
+let preguntaAbierta: BankQuestion | undefined;
+function abrirPregunta(q?: BankQuestion): void {
+  preguntaAbierta = q;
+  $('#win-question-t')!.textContent = q ? 'Editar pregunta' : 'Nueva pregunta';
+  $('#q-editor')!.innerHTML = editorPregunta(q);
+  ($('#q-unit') as HTMLSelectElement).value = String(q?.unit ?? unidadDe(state.semana)?.number ?? 1);
+  ($('#q-diff') as HTMLSelectElement).value = q?.difficulty ?? 'Media';
+  ($('#win-question') as HTMLDialogElement).showModal();
+}
 // Nueva pregunta del banco
 ($('#q-form') as HTMLFormElement).addEventListener('submit', (e) => {
   e.preventDefault();
+  if (ES_PROFESOR) {
+    const q = leerPregunta($('#q-editor')!, preguntaAbierta);
+    if (!q) return;
+    q.unit = Number(($('#q-unit') as HTMLSelectElement).value); q.difficulty = ($('#q-diff') as HTMLSelectElement).value as BankQuestion['difficulty'];
+    guardarPregunta(q); ($('#win-question') as HTMLDialogElement).close(); render(); toast('Pregunta guardada en tu banco');
+    return;
+  }
   const q: BankQuestion = {
     id: `q${Date.now()}`, unit: Number(($('#q-unit') as HTMLSelectElement).value),
     type: ($('#q-type') as HTMLSelectElement).value as BankQuestion['type'],
@@ -413,7 +444,6 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
   };
   if (!q.options?.length) delete q.options;
   BANK.unshift(q);
-  if (ES_PROFESOR) store.setBank(BANK);
   $('#q-grid')?.insertAdjacentHTML('afterbegin', bankRow(q));
   ($('#win-question') as HTMLDialogElement).close();
   ($('#q-form') as HTMLFormElement).reset();
@@ -433,7 +463,14 @@ function guardarOrden(w: Week, ids: string[], foco: string): void {
   ordenar(w, ids); store.setOrder(w); rerenderView();
   $(`.act[data-id="${foco}"] .act-menu > button`)?.focus(); toast('Orden guardado');
 }
+/** La actividad abierta y cómo guardar lo que se hace en ella. */
+function mano(): Mano | null {
+  const f = ES_PROFESOR && state.route.startsWith('a-') ? findActivity(state.route.slice(2)) : null;
+  return f && { a: f.a, est: state.ojo, aviso: toast, guardar: (c, t) => { const y = scrollY; Object.assign(f.a, c); store.edit(f.a.id, c); derive(f.a); render(); window.scrollTo(0, y); toast(t); } };
+}
 if (ES_PROFESOR) {
+  escucharFormulario();
+  root.addEventListener('submit', (e) => { const m = mano(); if (m && envioContenido(e.target as HTMLFormElement, m)) e.preventDefault(); });
   arrastrar(root, (ids, id) => guardarOrden(state.semana, ids, id));
   $('#tema-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -553,7 +590,7 @@ const rvState = {
 // Visor de PDF: se conserva entre redibujos del panel (no se vuelve a abrir el PDF al tocar la rúbrica)
 let viewer: InkViewer | null = null;
 let viewerKey = '';
-function dropViewer(): void { viewer?.destroy(); viewer = null; viewerKey = ''; }
+function dropViewer(): void { soltarVisor(); viewer?.destroy(); viewer = null; viewerKey = ''; }
 function mountViewer(): void {
   const host = $('#pdf-host');
   const ctx = rvContext();
@@ -791,6 +828,9 @@ document.addEventListener('click', (e) => {
   const item = el.closest<HTMLElement>('.chooser-item');
   if (item && target) { openForm(item.dataset.type as ActivityType, target.weekId); return; }
 
+  const mn = mano();
+  if (mn && clicContenido(el, mn)) return;
+
   // Acciones genéricas
   const tst = el.closest<HTMLElement>('[data-toast]');
   if (tst) { e.preventDefault(); toast(tst.dataset.toast!); return; }
@@ -898,6 +938,10 @@ document.addEventListener('click', (e) => {
   if (gf) { $$('[data-group-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === gf))); filterTable(); return; }
   const uf = el.closest<HTMLElement>('[data-unit-filter]');
   if (uf) { $$('[data-unit-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === uf))); filterBank(); return; }
+  const qe = el.closest<HTMLElement>('[data-q-editar]'), qb = el.closest<HTMLElement>('[data-q-borrar]');
+  if (qe) { abrirPregunta(BANK.find((q) => q.id === qe.dataset.qEditar)); return; }
+  if (qb) { BANK.splice(BANK.findIndex((q) => q.id === qb.dataset.qBorrar), 1); store.setBank(BANK); render(); toast('Pregunta eliminada del banco. Los exámenes que la usan no cambian.'); return; }
+  if (ES_PROFESOR && el.closest('[data-new-question]')) { abrirPregunta(); return; }
   if (el.closest('[data-new-question]')) { ($('#win-question') as HTMLDialogElement).showModal(); return; }
   const send = el.closest<HTMLElement>('[data-send-registry]');
   if (send) {
@@ -933,7 +977,7 @@ document.addEventListener('click', (e) => {
       guardarOrden(w, idsEnPantalla(), a.id); return;
     }
     if (act === 'toggle') { a.hidden = !a.hidden; store.setHidden(a.id, !!a.hidden); toast(`${a.hidden ? 'Oculto' : 'Visible'} para estudiantes: ${a.name}`); }
-    else if (act === 'dup') { const c: Activity = { ...a, id: `n${Date.now()}`, name: `${a.name} (copia)`, stat: undefined }; w.activities.splice(w.activities.indexOf(a) + 1, 0, c); store.add(w.id, c); if (ES_PROFESOR) { derive(c); store.setOrder(w); } toast(`Duplicado: ${a.name}`); }
+    else if (act === 'dup') { const c: Activity = { ...a, id: `n${Date.now()}`, name: `${a.name} (copia)`, stat: undefined, hilos: undefined }; w.activities.splice(w.activities.indexOf(a) + 1, 0, c); store.add(w.id, c); if (ES_PROFESOR) { derive(c); store.setOrder(w); } toast(`Duplicado: ${a.name}`); }
     else if (act === 'del') { w.activities.splice(w.activities.indexOf(a), 1); store.remove(a.id); toast(`Eliminado: ${a.name}`); }
     else if (act === 'edit') { openForm(a.type, w.id, a); return; }
     else if (act === 'share') { openShare(a); return; }

@@ -4,6 +4,7 @@ import { ico } from '../core/icons';
 import { fechaHora, relativo } from './calendar';
 import { esc } from './render';
 import { corto, color } from './vista-profesor';
+import { tieneJuego } from './views/contenido';
 import type { Activity, Course, Week } from './types';
 
 /** Actividades de una semana como las ve el estudiante. */
@@ -16,10 +17,10 @@ export const cabeceraEstudiante = (c: Course): string => `<div class="pa-ojo" ro
 
 /** Lo que el estudiante hace en una tarea, un examen o una actividad interactiva, según la fecha. */
 export function entrega(a: Activity, now: Date): string {
-  const cierra = (a.due ?? a.close)!, abre = a.open ?? cierra, tarea = a.type === 'assign';
+  const cierra = (a.due ?? a.close)!, abre = a.open ?? cierra, tarea = a.type === 'assign', juego = tieneJuego(a);
   const [icono, titulo, texto, boton] = now < abre ? ['clock', 'Aún no abre', `Abre: ${fechaHora(abre)}`, '']
-    : now > cierra ? ['clock', 'Plazo cerrado', `Cerró: ${fechaHora(cierra)} Aquí cada estudiante ve su nota y tu comentario.`, '']
+    : now > cierra ? ['clock', 'Plazo cerrado', `Cerró: ${fechaHora(cierra)} ${juego ? 'Puedes practicar: ya no cambia la nota.' : 'Aquí cada estudiante ve su nota y tu comentario.'}`, juego ? 'Practicar' : '']
       : [tarea ? 'upload' : 'timer', `${tarea ? 'Vence' : 'Cierra'} ${relativo(cierra, now)}`, `${fechaHora(cierra)}${a.questions ? ` · ${a.questions} preguntas · ${a.minutes} minutos` : ''}`, tarea ? 'Subir mi trabajo' : 'Comenzar'];
   return `<section class="card st-result pending"><div class="st-icon">${ico(icono)}</div><div class="st-grade-info"><h2>${titulo}</h2><p>${texto}</p>
-    ${boton ? `<button class="btn btn-primary" type="button" data-toast="Es una vista previa: el estudiante lo hace desde su cuenta.">${boton}</button>` : ''}</div></section>`;
+    ${boton ? `<button class="btn btn-primary" type="button" ${juego ? 'data-jugar' : 'data-toast="Es una vista previa: el estudiante lo hace desde su cuenta."'}>${boton}</button>` : ''}</div></section>`;
 }

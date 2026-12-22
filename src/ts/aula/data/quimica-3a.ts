@@ -5,6 +5,7 @@
 import type { Activity, Course, Period, Unit, Week } from '../types';
 import { ES_PROFESOR } from '../../core/intranet';
 import { STUDENTS } from './students';
+import { unidad1 } from './unidad-1';
 import { CALENDARIO_2026, addDays, teachingWeeks } from '../calendar';
 
 const MONDAYS = teachingWeeks(CALENDARIO_2026);
@@ -156,6 +157,7 @@ function contenidoTipico(n: number, tema: string, esEvaluacion: boolean): Activi
 
 // ---------- Construcción del curso ----------
 let w = 0;
+const PROPIAS = ES_PROFESOR ? unidad1(at) : {};   // el contenido típico se arma igual, para que los ids del resto no cambien
 const periods: Period[] = PLAN.map((p, pi) => {
   let unitNo = pi * 2;
   const units: Unit[] = p.units.map((u) => {
@@ -164,7 +166,7 @@ const periods: Period[] = PLAN.map((p, pi) => {
       const monday = MONDAYS[w];
       w += 1;
       const n = w;
-      const activities = DETALLE[n] ?? contenidoTipico(n, tema, tema.startsWith('Evaluación'));
+      const base = DETALLE[n] ?? contenidoTipico(n, tema, tema.startsWith('Evaluación')), activities = PROPIAS[n] ?? base;
       return { id: `s${n}`, number: n, title: tema, start: monday, end: addDays(monday, 4), activities };
     });
     return { id: `u${unitNo}`, number: unitNo, name: u.name, competencies: u.competencies, weeks };

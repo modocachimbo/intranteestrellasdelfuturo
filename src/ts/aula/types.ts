@@ -51,9 +51,27 @@ export interface Activity {
   size?: string;
   files?: string[];
   url?: string;
-  /** Contenido de una página (párrafos). */
+  /** Contenido de una página (párrafos). "## " es un título, "- " una lista y **negrita**. */
   body?: string[];
+  /** Archivos subidos por el profesor. */
+  adjuntos?: Adjunto[];
+  /** El enlace se abre dentro del aula (simuladores). */
+  dentro?: boolean;
+
+  // Lo que el profesor arma por dentro
+  preguntas?: BankQuestion[];          // examen o encuesta
+  juego?: Juego;                       // actividad interactiva…
+  pares?: Par[];                       // …hecha con término y pista
+  terminos?: { t: string; d: string; por: string }[];
+  hilos?: ForumPost[];
+  soloDocente?: boolean;
+  grabacion?: string;
 }
+
+export type Juego = 'relacionar' | 'crucigrama' | 'tarjetas';
+export type Par = [string, string];
+/** Un archivo: `src` si viene con el aula; si no, se guarda en este navegador. */
+export interface Adjunto { id: string; name: string; size: number; type: string; src?: string }
 
 export interface Week {
   id: string;          // "s30"
@@ -139,4 +157,6 @@ export interface BankQuestion {
   answer: string;
   difficulty: 'Fácil' | 'Media' | 'Difícil';
   usedIn: number;
+  /** Parejas de una pregunta de relacionar. */
+  pares?: Par[];
 }

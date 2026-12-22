@@ -7,6 +7,7 @@ import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
 import { STUDENTS, esPropia, rng, shortName, submissionsFor, summary } from '../data/students';
 import { esc } from '../render';
 import { getReview } from '../reviews';
+import { adjuntosDe, deMuestraFija, foro, grabacion, interior, plataforma, preguntasDe, recurso, soloDocente, hilosDe, tieneJuego } from './contenido';
 import type { Activity, ForumPost, Submission, Week } from '../types';
 
 export interface ActivityCtx {
@@ -36,7 +37,7 @@ function hero(c: ActivityCtx, chips: string): string {
   return `<header class="card act-hero cat-${t.cat}">
     <span class="ic">${ico(t.icon, 'ico-lg')}</span>
     <div class="grow">
-      <span class="type">${t.name}${t.graded ? ' · calificable' : ''}</span>
+      <span class="type">${t.name}${t.graded && c.a.juego !== 'tarjetas' ? ' · calificable' : ''}</span>
       <h1>${esc(c.a.name)}</h1>
       <div class="hero-chips">${chips}</div>
     </div>
@@ -50,8 +51,9 @@ function hero(c: ActivityCtx, chips: string): string {
 const chip = (icon: string, text: string, cls = '') => `<span class="hchip ${cls}">${ico(icon, 'ico-sm')}${text}</span>`;
 
 function description(a: Activity): string {
-  if (!a.description) return '';
-  return `<section class="card card-pad"><h2 class="sec-t">${ico('page', 'ico-sm')}Indicaciones</h2><p class="desc">${esc(a.description)}</p>
+  const adj = a.type === 'assign' ? adjuntosDe(a) : '';
+  if (!a.description && !adj) return '';
+  return `<section class="card card-pad"><h2 class="sec-t">${ico('page', 'ico-sm')}Indicaciones</h2><p class="desc">${esc(a.description ?? '')}</p>${adj}
     ${a.restriction ? `<p class="restrict-box">${ico('lock', 'ico-sm')}<span><b>Restricción de acceso:</b> ${esc(a.restriction)}</span></p>` : ''}</section>`;
 }
 
@@ -140,7 +142,8 @@ function quizView(c: ActivityCtx): string {
   const notYet = c.now < opens;
   const isOpen = !notYet && c.now <= closes;
   const subs = submissionsFor({ ...a, due: closes }, c.now);
-  const s = summary(subs);
+  const s = summary(subs), dentro = ES_PROFESOR ? interior(a, !notYet) : '', nq = ES_PROFESOR && a.type === 'quiz' ? preguntasDe(a).length : 0;
+  if (nq) a.questions = nq;
   const bins = [[0, 10, 'g-c', '0–10'], [11, 13, 'g-b', '11–13'], [14, 17, 'g-a', '14–17'], [18, 20, 'g-ad', '18–20']] as const;
   const counts = bins.map(([lo, hi]) => subs.filter((x) => x.grade !== undefined && x.grade >= lo && x.grade <= hi).length);
   const maxC = Math.max(1, ...counts);
@@ -148,7 +151,7 @@ function quizView(c: ActivityCtx): string {
   const chips = chip('calendar', `${notYet ? 'Abre' : 'Abrió'}: ${fechaHora(opens)}`) + chip('clock', `Cierra: ${fechaHora(closes)}`, isOpen ? 'warn' : '') +
     (a.questions ? chip('exam', `${a.questions} preguntas`) : '') + (a.minutes ? chip('timer', `${a.minutes} min`) : '') +
     (a.attempts ? chip('checkc', `${a.attempts} intento${a.attempts > 1 ? 's' : ''}`) : '') + (a.competency ? chip('grade', `Va al registro: ${a.competency}`, 'comp') : '');
-  const preview = esPropia(a) ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas</h2><p class="muted">Todavía no tiene preguntas. Puedes ir preparándolas en tu banco.</p><a class="btn btn-ghost" href="#banco">${ico('exam', 'ico-sm')}Ir a Preguntas</a></section>`
+  const preview = dentro ? dentro : esPropia(a) ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas</h2><p class="muted">Todavía no tiene preguntas. Puedes ir preparándolas en tu banco.</p><a class="btn btn-ghost" href="#banco">${ico('exam', 'ico-sm')}Ir a Preguntas</a></section>`
     : qs.length ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas (vista previa del docente)</h2>
     <ol class="q-list">${qs.map((q) => `<li><p>${esc(q.text)}</p><ul class="q-opts">${q.options.map((o, i) => `<li class="${i === q.correct ? 'ok' : ''}">${String.fromCharCode(97 + i)}) ${esc(o)}${i === q.correct ? ` ${ico('checkc', 'ico-sm')}` : ''}</li>`).join('')}</ul>
       ${!notYet ? `<div class="hit"><span>Acertaron</span><div class="progress"><span style="width:${q.hit}%"></span></div><b>${q.hit} %</b></div>` : ''}</li>`).join('')}</ol>
@@ -160,6 +163,7 @@ function quizView(c: ActivityCtx): string {
     ${subs.map((x, i) => { const r = rng(a.id + x.student.id + 't'); const [lbl, tone] = x.status === 'open' ? ['Aún no rinde', 'gray'] : x.status === 'missing' ? ['No rindió', 'red'] : ['Finalizado', 'green'];
       return `<tr><td><div class="person">${avatar(x.student.name, i)}<span><b>${esc(x.student.name)}</b><small>${x.student.code}</small></span></div></td><td><span class="chip ${tone}">${lbl}</span></td><td>${x.when ?? '—'}</td><td>${x.grade !== undefined ? `${Math.round((a.minutes ?? 20) * (0.45 + r() * 0.5))} min` : '—'}</td><td>${x.grade !== undefined ? `<span class="grade ${gradeClass(x.grade)}">${x.grade}</span>` : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
+  if (a.juego === 'tarjetas') return `${hero(c, chips)}<div class="act-grid"><div class="act-main">${description(a)}${preview}</div><aside class="act-side">${statCard('Resumen', [['Participantes', s.total], ['Repasaron', `${s.sent} de ${s.total}`], ['Nota', 'No lleva']])}</aside></div>`;
   return `${hero(c, chips)}
   <div class="act-grid">
     <div class="act-main">${description(a)}${preview}${results}</div>
@@ -181,6 +185,12 @@ function post(p: ForumPost, i: number, depth = 0): string {
   </article>`;
 }
 function forumView(c: ActivityCtx): string {
+  if (ES_PROFESOR) {
+    const xs = hilosDe(c.a), solo = soloDocente(c.a), resp = xs.reduce((n, p) => n + (p.replies?.length ?? 0), 0);
+    const est = new Set(xs.flatMap((p) => [p, ...(p.replies ?? [])]).filter((p) => p.role === 'estudiante').map((p) => p.author)).size;
+    const h = `${hero(c, chip('chat', `${xs.length} ${xs.length === 1 ? 'tema' : 'temas'}`) + chip(solo ? 'megaphone' : 'users', solo ? 'Solo el docente publica' : 'Todos participan'))}`;
+    return c.est !== undefined ? `${h}${description(c.a)}${foro(c.a, true)}` : `${h}<div class="act-grid"><div class="act-main">${description(c.a)}${foro(c.a, false)}</div><aside class="act-side">${statCard('Participación', [['Temas', xs.length], ['Respuestas', resp], ['Estudiantes que participaron', `${est} de ${STUDENTS.length}`]])}</aside></div>`;
+  }
   const posts = forumPosts(c.a);
   const people = new Set(posts.flatMap((p) => [p.author, ...(p.replies ?? []).map((r) => r.author)])).size;
   const onlyTeacher = c.a.name.toLowerCase().includes('aviso'), est = c.est !== undefined;
@@ -213,7 +223,7 @@ function liveView(c: ActivityCtx): string {
   const r = rng(a.id + 'asis');
   const asis = STUDENTS.map((s) => { const x = r(); return { s, st: x < (s.ability - 9) / 12 + 0.15 ? 'p' : x < 0.95 ? 't' : 'a' }; });
   const present = asis.filter((x) => x.st !== 'a').length;
-  const chips = chip('calendar', fechaLarga(start)) + chip('clock', `${hora(start)} – ${hora(end)}`) + chip('video', 'Google Meet');
+  const chips = chip('calendar', fechaLarga(start)) + chip('clock', `${hora(start)} – ${hora(end)}`) + chip('video', ES_PROFESOR ? plataforma(a.meet) : 'Google Meet');
   const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:${a.name}\nDTSTART:${toICS(start)}\nDTEND:${toICS(end)}\nLOCATION:${a.meet}\nDESCRIPTION:Aula virtual · Química 3.º A\nEND:VEVENT\nEND:VCALENDAR`;
   return `${hero(c, chips)}
   <div class="act-grid">
@@ -226,19 +236,20 @@ function liveView(c: ActivityCtx): string {
           <a class="btn btn-primary btn-pill" href="${esc(a.meet ?? '#')}" target="_blank" rel="noopener">${ico('video', 'ico-sm')}${st === 'done' ? 'Abrir la sala de Meet' : 'Unirse a la clase'}</a>
           <a class="btn btn-ghost btn-pill" download="clase-quimica.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}">${ico('calendar', 'ico-sm')}Agregar a mi calendario</a>
         </div>
-        <p class="muted small">${c.est !== undefined ? 'Entra con tu cuenta del colegio.' : ES_PROFESOR ? 'El enlace se cambia en Ajustes del aula.' : 'Enlace de ejemplo. El docente pega aquí el enlace real de Google Meet o Zoom al crear la clase.'}</p>
+        <p class="muted small">${c.est !== undefined ? 'Entra con tu cuenta del colegio.' : ES_PROFESOR ? 'La sala de siempre se cambia en Ajustes del aula.' : 'Enlace de ejemplo. El docente pega aquí el enlace real de Google Meet o Zoom al crear la clase.'}</p>
       </section>
       ${description(a)}
-      ${st === 'done' && !esPropia(a) ? `<section class="card card-pad"><h2 class="sec-t">${ico('video', 'ico-sm')}Grabación de la clase</h2>
+      ${ES_PROFESOR && st === 'done' ? grabacion(a, c.est !== undefined) : ''}
+      ${st === 'done' && !esPropia(a) ? `${ES_PROFESOR ? '' : `<section class="card card-pad"><h2 class="sec-t">${ico('video', 'ico-sm')}Grabación de la clase</h2>
         <div class="player" role="img" aria-label="Grabación de la clase"><button class="play" type="button" data-toast="Reproduciendo la grabación…" aria-label="Reproducir">${ico('arrow', 'ico-lg')}</button><span class="dur">${a.minutes ?? 90}:00</span></div>
-        <p class="muted small">La grabación se publica automáticamente al terminar y queda disponible para los estudiantes.</p></section>
+        <p class="muted small">La grabación se publica automáticamente al terminar y queda disponible para los estudiantes.</p></section>`}
       <section class="card"${c.est !== undefined ? ' hidden' : ''}><div class="card-head pad"><h2 class="sec-t">${ico('check', 'ico-sm')}Asistencia</h2><span class="chip green">${present} de ${STUDENTS.length} conectados</span></div>
         <div class="att-grid">${asis.map((x, i) => `<div class="att ${x.st}">${avatar(x.s.name, i)}<span>${esc(shortName(x.s))}</span><small>${x.st === 'p' ? 'Presente' : x.st === 't' ? 'Tarde' : 'Ausente'}</small></div>`).join('')}</div></section>` : ''}
     </div>
     <aside class="act-side">
       <section class="card card-pad side-card"><h2 class="sec-t">${ico('checkc', 'ico-sm')}Antes de la clase</h2>
         <ul class="tips"><li>Entra 5 minutos antes con tu correo del colegio.</li><li>Cámara encendida al inicio y micrófono apagado.</li><li>Ten a la mano la separata y tu cuaderno.</li><li>Si no puedes conectarte, mira la grabación.</li></ul></section>
-      ${statCard('Datos', [['Duración', `${a.minutes ?? 90} min`], ['Plataforma', 'Google Meet'], ['Grabación', st === 'done' ? 'Disponible' : 'Al terminar'], ['Asistencia', esPropia(a) || c.est !== undefined ? '—' : st === 'done' ? `${present} de ${STUDENTS.length}` : 'Se toma sola']])}
+      ${statCard('Datos', [['Duración', `${a.minutes ?? 90} min`], ['Plataforma', ES_PROFESOR ? plataforma(a.meet) : 'Google Meet'], ['Grabación', ES_PROFESOR ? (a.grabacion ? 'Disponible' : '—') : st === 'done' ? 'Disponible' : 'Al terminar'], ['Asistencia', esPropia(a) || c.est !== undefined ? '—' : st === 'done' ? `${present} de ${STUDENTS.length}` : 'Se toma sola']])}
     </aside>
   </div>`;
 }
@@ -249,10 +260,8 @@ function resourceView(c: ActivityCtx): string {
   const a = c.a;
   const t = TYPES[a.type];
   let main = '';
-  if (['file', 'folder', 'video', 'url'].includes(a.type) && (esPropia(a) || (ES_PROFESOR && a.url && a.url !== 'https://youtube.com'))) {
-    main = `<section class="card card-pad"><div class="file-card"><span class="ic">${ico(t.icon, 'ico-lg')}</span><div class="grow"><b>${esc(a.name)}</b><small>${a.url ? esc(a.url) : 'Todavía no tiene enlace.'}</small></div>${a.url ? `<a class="btn btn-primary" href="${esc(a.url)}" target="_blank" rel="noopener">${ico('link', 'ico-sm')}Abrir</a>` : ''}</div></section>`;
-  } else if (esPropia(a) && (a.type === 'survey' || a.type === 'glossary')) {
-    main = `<section class="card card-pad"><p class="muted">${a.type === 'survey' ? 'Todavía no hay respuestas.' : 'Todavía no hay términos.'}</p></section>`;
+  if (ES_PROFESOR && !deMuestraFija(a)) {
+    main = recurso(a, c.est !== undefined);
   } else if (a.type === 'file') {
     main = `<section class="card card-pad"><div class="file-card"><span class="ic">${ico('file', 'ico-lg')}</span><div class="grow"><b>${esc(a.name)}</b><small>${esc(a.size ?? 'PDF')}</small></div><button class="btn btn-primary" type="button" data-fake-download="${esc(a.name)}.pdf">${ico('download', 'ico-sm')}Descargar</button></div>
       <div class="doc-preview" aria-hidden="true"><div class="pg"><i style="width:60%"></i><i></i><i></i><i style="width:80%"></i><span class="fig"></span><i></i><i style="width:70%"></i></div><div class="pg"><i style="width:50%"></i><i></i><i style="width:90%"></i><i></i><i style="width:65%"></i><span class="fig"></span></div></div></section>`;
@@ -272,7 +281,7 @@ function resourceView(c: ActivityCtx): string {
     main = `<section class="card card-pad"><h2 class="sec-t">${ico('book', 'ico-sm')}Términos</h2><dl class="glossary">${GLOSARIO.map((g) => `<div><dt>${esc(g.term)}</dt><dd>${esc(g.def)}<small>Agregado por ${esc(g.by)}</small></dd></div>`).join('')}</dl>
       <button class="btn btn-soft" type="button" data-toast="Abriendo el formulario para agregar un término…">${ico('plus', 'ico-sm')}Agregar término</button></section>`;
   }
-  if (c.est !== undefined && a.type === 'survey') main = '<section class="card card-pad"><p>Tus respuestas son anónimas.</p><button class="btn btn-primary" type="button" data-toast="Es una vista previa: aquí respondería el estudiante.">Responder la encuesta</button></section>';
+  if (!ES_PROFESOR && c.est !== undefined && a.type === 'survey') main = '<section class="card card-pad"><p>Tus respuestas son anónimas.</p><button class="btn btn-primary" type="button" data-toast="Es una vista previa: aquí respondería el estudiante.">Responder la encuesta</button></section>';
   const viewed = a.stat ?? `Visto por ${esPropia(a) ? 0 : 18 + Math.floor(rng(a.id)() * 13)}`;
   return `${hero(c, chip(t.icon, t.name) + (c.est === undefined ? chip('eye', viewed) : ''))}
   <div class="act-grid">
@@ -284,7 +293,7 @@ function resourceView(c: ActivityCtx): string {
 // ---------- Entrada ----------
 export function activityView(c: ActivityCtx): string {
   const t = TYPES[c.a.type];
-  const body = c.est ? `${hero(c, '')}${description(c.a)}${c.est}`
+  const body = c.est ? `${hero(c, '')}${description(c.a)}${c.est}${tieneJuego(c.a) ? '<div class="co-jugar" id="jugar" hidden></div>' : ''}`
     : c.a.type === 'assign' ? assignView(c)
     : c.a.type === 'quiz' || c.a.type === 'h5p' ? quizView(c)
     : c.a.type === 'forum' ? forumView(c)

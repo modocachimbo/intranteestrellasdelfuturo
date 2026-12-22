@@ -5,10 +5,11 @@ import { misAulas } from '../profesor/aulas';
 import type { AulaProf } from '../profesor/aulas';
 import { COMPETENCIAS, TYPES } from './catalog';
 import { MEET } from './data/quimica-3a';
+import { escucharPartes, leerPartes, prepararPartes } from './partes';
 import { esc } from './render';
 import { Store, allWeeks } from './store';
 import type { Modo } from './store';
-import type { Activity, ActivityType, Course, Period, Unit, Week } from './types';
+import type { Activity, ActivityType, BankQuestion, Course, Period, Unit, Week } from './types';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const campo = (id: string) => $(`#${id}`) as unknown as HTMLInputElement;
@@ -21,8 +22,8 @@ const cabeza = (id: string, icono: string, titulo: string, sub: string, idIcono 
 
 /** Todo lo que se puede agregar, a la vista: lo que hace el estudiante y lo que solo consulta. */
 const ELEGIR: [string, [ActivityType, string][]][] = [
-  ['Actividades', [['assign', 'Suben un trabajo y lo calificas'], ['quiz', 'Preguntas con nota automática'], ['h5p', 'Crucigramas y videos'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
-  ['Recursos', [['file', 'PDF, Word, PowerPoint, imagen'], ['video', 'De YouTube o Drive'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
+  ['Actividades', [['assign', 'Suben un trabajo y lo calificas'], ['quiz', 'Preguntas con nota automática'], ['h5p', 'Crucigrama o relacionar'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
+  ['Recursos', [['file', 'PDF, Word, PowerPoint, imagen'], ['video', 'De YouTube o tu equipo'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
 ];
 export const elegirTipo = (): string => `<dialog class="win" id="win-chooser" aria-labelledby="win-chooser-t">${cabeza('win-chooser', 'plus', '¿Qué quieres agregar?', '')}
   <div class="win-body pa-elegir">${ELEGIR.map(([t, xs]) => `<section><h3>${t}</h3><div>${xs.map(([id, d]) => `<button class="chooser-item cat-${TYPES[id].cat}" type="button" data-type="${id}"><span class="ic">${ico(TYPES[id].icon)}</span><span><b>${TYPES[id].name}</b><small>${d}</small></span></button>`).join('')}</div></section>`).join('')}</div></dialog>`;
@@ -32,14 +33,18 @@ export function formulario(): string {
     ${cabeza('win-form', 'tasks', '', '', 'win-form-ic')}
     <div class="win-body"><div class="form-grid" style="padding:0">
       <label class="fld full">Nombre<input type="text" id="f-name" placeholder="Ej. Ficha: nomenclatura de alcanos" required></label>
-      <label class="fld full"><span id="f-desc-t">Indicaciones</span><textarea id="f-desc"></textarea></label>
+      <label class="fld full"><span id="f-desc-t">Indicaciones</span><textarea id="f-desc"></textarea><span class="pp-fmt" data-solo="formato"><button type="button" data-fmt="## ">Título</button><button type="button" data-fmt="- ">Lista</button><button type="button" data-fmt="**">Negrita</button></span></label>
       <label class="fld full" data-solo="enlace">Enlace<input type="url" id="f-url" placeholder="https://…"><span class="hint" id="f-url-h"></span></label>
       <label class="fld" data-solo="desde"><span id="f-from-t">Disponible desde</span><input type="datetime-local" id="f-from"></label>
       <label class="fld" data-solo="entrega"><span id="f-due-t">Fecha de entrega</span><input type="datetime-local" id="f-due"></label>
-      <label class="fld" data-solo="examen">Preguntas<input type="number" id="f-preg" min="1" max="100"></label>
-      <label class="fld" data-solo="examen">Minutos<input type="number" id="f-min" min="1" max="240"></label>
+      <label class="fld" data-solo="minutos"><span id="f-min-t">Minutos</span><input type="number" id="f-min" min="1" max="240"></label>
+      <label class="fld" data-solo="examen">Intentos<select id="f-int"><option>1</option><option>2</option><option>3</option></select></label>
       <label class="fld" data-solo="entrega">Competencia<select id="f-comp">${COMPETENCIAS.map((c) => `<option value="${c.split(' · ')[0]}">${c}</option>`).join('')}</select></label>
       <label class="fld" data-solo="entrega">Columna del registro<select id="f-des"><option>D1</option><option>D2</option></select></label>
+      <label class="fld full" data-solo="grabacion">Enlace de la grabación<input type="url" id="f-grab" placeholder="Opcional, después de la clase"></label>
+      <label class="check full" data-solo="dentro"><input type="checkbox" id="f-dentro">Abrir dentro del aula (ideal para simuladores como PhET)</label>
+      <label class="check full" data-solo="solo"><input type="checkbox" id="f-solo">Solo yo publico (para avisos)</label>
+      <div class="full pp" id="f-partes"></div>
       <p class="pa-error full" id="f-error" role="alert" hidden></p>
     </div></div>
     <div class="win-foot"><span class="left" id="win-form-note"></span>
@@ -51,14 +56,14 @@ export function formulario(): string {
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const con = (d: Date, h: number, m: number) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x; };
 /** Prepara el formulario: vacío para algo nuevo o con todo lo que ya tenía la actividad. */
-export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sala: string): void {
+export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sala: string, us: Unit[], u: Unit | undefined, crear: (q: BankQuestion) => void): void {
   const entrega = CON_ENTREGA.includes(type);
-  const ver: Record<string, boolean> = { enlace: CON_ENLACE.includes(type), desde: entrega || type === 'live', entrega, examen: type === 'quiz' };
+  const ver: Record<string, boolean> = { enlace: CON_ENLACE.includes(type), desde: entrega || type === 'live', entrega, examen: type === 'quiz', minutos: type === 'quiz' || type === 'live', grabacion: type === 'live', dentro: type === 'url', solo: type === 'forum', formato: type === 'page' };
   document.querySelectorAll<HTMLElement>('#act-form [data-solo]').forEach((x) => { x.hidden = !ver[x.dataset.solo!]; });
   $('#f-desc-t')!.textContent = type === 'page' ? 'Texto de la página' : 'Indicaciones';
   $('#f-from-t')!.textContent = type === 'live' ? 'Fecha y hora' : 'Disponible desde';
   $('#f-due-t')!.textContent = type === 'assign' ? 'Fecha de entrega' : 'Cierra';
-  $('#f-url-h')!.textContent = type === 'live' ? 'Sala de Meet o Zoom.' : type === 'video' ? 'Pega el enlace de YouTube o Drive.' : type === 'url' ? '' : 'Pega el enlace de Drive. Subir archivos desde aquí llegará con el servidor.';
+  $('#f-url-h')!.textContent = type === 'live' ? 'Sala de Meet o Zoom.' : type === 'video' ? 'De YouTube, Vimeo o Drive.' : type === 'url' ? '' : 'Opcional: si el archivo está en Drive, pega aquí su enlace.';
   $('#win-form-note')!.textContent = '';
   $('#f-error')!.hidden = true;
   campo('f-name').value = a?.name ?? '';
@@ -66,13 +71,15 @@ export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sal
   campo('f-url').value = type === 'live' ? a?.meet ?? sala : a?.url ?? '';
   campo('f-from').value = local(type === 'live' ? a?.start ?? con(w.start, 8, 0) : a?.open ?? con(w.start, 8, 0));
   campo('f-due').value = local(a?.close ?? a?.due ?? con(w.end, 23, 59));
-  campo('f-preg').value = String(a?.questions ?? 10); campo('f-min').value = String(a?.minutes ?? 20);
+  campo('f-min').value = String(a?.minutes ?? (type === 'live' ? 90 : 20)); campo('f-int').value = String(a?.attempts ?? 1); $('#f-min-t')!.textContent = type === 'live' ? 'Duración en minutos' : 'Minutos';
+  campo('f-grab').value = a?.grabacion ?? ''; campo('f-dentro').checked = !!a?.dentro; campo('f-solo').checked = !!a?.soloDocente;
+  prepararPartes(type, a, us, u, crear);
   const [c, d] = (a?.competency ?? 'C1 · D1').split(' · ');
   campo('f-comp').value = c; campo('f-des').value = d ?? 'D1';
 }
 /** Lo escrito en el formulario, o null (con el aviso a la vista) si algo no cuadra. */
-export function leer(type: ActivityType, a?: Activity): Partial<Activity> | null {
-  const error = (t: string, id: string) => { const e = $('#f-error')!; e.textContent = t; e.hidden = false; campo(id).focus(); return null; };
+export function leer(type: ActivityType, oculta: boolean, a?: Activity): Partial<Activity> | null {
+  const error = (t: string, id: string) => { const e = $('#f-error')!; e.textContent = t; e.hidden = false; if (id) campo(id).focus(); e.scrollIntoView({ block: 'nearest' }); return null; };
   const v = (id: string) => campo(id).value.trim();
   const x: Partial<Activity> = { name: v('f-name'), description: v('f-desc'), info: '' };
   if (type === 'page') { x.body = v('f-desc').split(/\n\s*\n|\n/).map((p) => p.trim()).filter(Boolean); x.description = ''; }
@@ -84,15 +91,36 @@ export function leer(type: ActivityType, a?: Activity): Partial<Activity> | null
   if (type === 'live' || CON_ENTREGA.includes(type)) {
     const desde = new Date(v('f-from')), hasta = new Date(v('f-due'));
     if (isNaN(+desde)) return error('Falta la fecha de inicio.', 'f-from');
-    if (type === 'live') { x.start = desde; x.minutes = a?.minutes ?? 90; } else {
+    if (type === 'live') { x.start = desde; x.minutes = Number(v('f-min')) || 90; x.grabacion = v('f-grab'); if (x.grabacion && !/^https?:\/\/\S+$/i.test(x.grabacion)) return error('El enlace debe empezar con https://', 'f-grab'); } else {
       if (isNaN(+hasta)) return error('Falta la fecha de entrega.', 'f-due');
       if (hasta <= desde) return error('La entrega debe ser después de la fecha de inicio.', 'f-due');
       x.open = desde; x[type === 'assign' || (a?.due && !a.close) ? 'due' : 'close'] = hasta;
       x.competency = `${v('f-comp')} · ${v('f-des')}`;
-      if (type === 'quiz') { x.questions = Number(v('f-preg')) || 10; x.minutes = Number(v('f-min')) || 20; x.attempts = a?.attempts ?? 1; }
+      if (type === 'quiz') { x.minutes = Number(v('f-min')) || 20; x.attempts = Number(v('f-int')); }
     }
   }
+  if (type === 'url') { x.dentro = campo('f-dentro').checked; if (!x.url && !oculta) return error('Pega el enlace.', 'f-url'); }
+  if (type === 'forum') x.soloDocente = campo('f-solo').checked;
+  const p = leerPartes(oculta);
+  if ('error' in p) return error(p.error, '');
+  Object.assign(x, p.x);
+  if (type === 'quiz') x.questions = x.preguntas!.length;
+  if (x.juego === 'tarjetas') x.competency = '';   // son para repasar: no llevan nota
+  if (['file', 'folder', 'video'].includes(type) && !oculta && !x.url && !x.adjuntos?.length && !a?.files) return error(type === 'video' ? 'Sube el video o pega su enlace.' : 'Sube un archivo o pega su enlace.', '');
   return x;
+}
+/** Botones de formato de la página: marcan el texto elegido. */
+export function escucharFormulario(): void {
+  escucharPartes();
+  $('#act-form')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fmt]');
+    if (!b) return;
+    e.preventDefault();
+    const t = $<HTMLTextAreaElement>('#f-desc')!, m = b.dataset.fmt!, i = t.selectionStart, f = t.selectionEnd, sel = t.value.slice(i, f);
+    if (m === '**') t.setRangeText(`**${sel || 'texto'}**`, i, f, 'select');
+    else { const ini = t.value.lastIndexOf('\n', i - 1) + 1, bloque = t.value.slice(ini, f); t.setRangeText(bloque.split('\n').map((l) => (l.startsWith(m) ? l : m + l)).join('\n'), ini, f, 'end'); }
+    t.focus();
+  });
 }
 
 // ---------- Tema de la semana y cómo son las clases ----------
@@ -122,7 +150,7 @@ export function abrirClases(s: Store): void {
 /** Muestra u oculta las clases en vivo de ejemplo según cómo se dictan. Las que agrega el profesor se ven siempre. */
 export function ajustarClases(c: Course, { modo, enlace }: Store): void {
   for (const w of allWeeks(c)) {
-    w.activities = w.activities.filter((a) => !((a.type === 'live' && !a.id.startsWith('n') && modo !== 'virtual') || (a.url === MEET && modo === 'presencial')));
+    w.activities = w.activities.filter((a) => !((a.type === 'live' && !/^[nu]/.test(a.id) && modo !== 'virtual') || (a.url === MEET && modo === 'presencial')));
     if (enlace) for (const a of w.activities) { if (a.meet === MEET) a.meet = enlace; if (a.url === MEET) a.url = enlace; }
   }
 }
@@ -204,7 +232,7 @@ export function copiar(): string {
       const ya = s.agregadas(w.id);
       if (temas && w.number) s.setTitle(w.id, w.title);
       for (const a of acts(w)) if (!ya.some((b) => b.type === a.type && b.name === a.name)) {
-        const { stat: _s, info: _i, ...datos } = a;
+        const { stat: _s, info: _i, hilos: _h, ...datos } = a;   // los mensajes del foro se quedan
         s.add(w.id, { ...datos, id: `n${Date.now()}${n++}`, graded: a.type === 'assign' ? 0 : undefined, hidden: ocultas || a.hidden });
       }
     }
