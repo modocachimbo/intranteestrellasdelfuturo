@@ -5,7 +5,7 @@ $corte: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 1
 html:root[data-diseno='profesor'] {
   --f-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-texto: 'Nunito', system-ui, sans-serif;
   --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 14px; --menu-w: 256px;
-  --g-lima: var(--n-principal); --g-oro: #FFC800; --g-cielo: #4CC3FF; --g-uva: #B98AFF; --g-rojo: #FF6B6B;
+  --g-lima: var(--n-principal); --g-oro: #FFC800; --g-cielo: #4CC3FF; --g-uva: #B98AFF; --g-rojo: #FF6B6B; --g-naranja: #FF9A3D;
 
   body { background: var(--n-fondo); }
   h1, h2 { font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0; line-height: 1.05; }
@@ -34,8 +34,6 @@ html:root[data-diseno='profesor'] {
 
   // Botones y tarjetas
   .btn { border-radius: 8px; font-weight: 800; }
-  .btn-primary, .btn-star { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .22); }
-  .btn-ghost { border-color: var(--n-borde-2); }
   .card { box-shadow: none; }
   .chip, .count { border-radius: 5px; }
   .ico-tile { border-radius: 8px; }
@@ -113,9 +111,21 @@ html:root[data-diseno='profesor'] {
   .pf-aula { display: flex; align-items: center; gap: 18px; padding: 16px; .pf-elem { width: 92px; flex: none; b { font-size: 46px; margin-top: 2px; } } h3 { font-size: 24px; } p { margin: 2px 0 10px; color: var(--n-texto-3); font-weight: 600; font-size: 14px; } .rev { color: var(--n-texto); } }
   .pf-acc { display: flex; flex-wrap: wrap; gap: 4px 16px; a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 800; font-size: 14px; } }
 
-  // Iconos de línea (core/iconos-profesor.ts); como en Modo Cachimbo, algunos del menú llevan su propio color
-  .sidebar .nav a .ico { width: 24px; height: 24px; }
-  .sidebar .nav a:not([aria-current='page']) { &[href*='aula-virtual'] .ico, &[href*='#tareas'] .ico { color: var(--n-principal); } .ico:has([href='#i-chat']) { color: #A66BFF; } .ico:has([href='#i-megaphone']) { color: #FF5A5F; } }
+  // Iconos de línea con relleno suave (core/iconos-profesor.ts): en el menú, cada parte tiene su color
+  .sidebar .nav a { min-height: 45px; gap: 15px; color: var(--n-texto-2); .ico { width: 25px; height: 25px; color: var(--parte, var(--n-texto-3)); } &:hover { color: var(--n-texto); }
+    &[data-nav='inicio'], &[data-nav='escala'] { --parte: var(--g-oro); } &[data-nav='aula'], &[data-nav='cursos'], &[data-nav='cuenta-docente'] { --parte: var(--n-principal); }
+    &[data-nav='horario'], &[data-nav='institucion'] { --parte: var(--g-cielo); } &[data-nav='agenda'], &[data-nav='tareas'] { --parte: var(--g-naranja); }
+    &[data-nav='mensajes'], &[data-nav='notas'], &[data-nav='usuarios'] { --parte: var(--g-uva); } &[data-nav='comunicados'] { --parte: var(--g-rojo); }
+    &[aria-current='page'] { color: var(--n-sobre); .ico { color: inherit; } } }
+  .nav .count { border-radius: 5px; }
+  .inst-tabs a[aria-current='page'] .ico { color: var(--n-sobre); }
+
+  // Botones con canto: se hunden al presionarlos
+  .btn { --canto: var(--n-borde); box-shadow: 0 4px 0 var(--canto); transition: transform .08s, box-shadow .08s, filter .15s; &:hover { filter: brightness(1.08); } &:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--canto); } &:disabled { transform: none; filter: none; } }
+  .btn-primary, .btn-star { --canto: color-mix(in srgb, var(--n-principal) 68%, #000); }
+  .btn-ghost, .btn-soft { border: 2px solid var(--n-borde-2); background: var(--n-sup-2); }
+  .btn-danger { --canto: color-mix(in srgb, var(--n-peligro) 45%, #000); }
+  .topbar .btn-ghost, .icon-btn { border-width: 2px; }
 
   @media (max-width: 1240px) { .pf-arriba, .pf-abajo { grid-template-columns: minmax(0, 1fr); } .pf-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 720px) {

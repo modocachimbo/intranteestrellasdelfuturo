@@ -49,11 +49,11 @@ export const NAV: NavGroup[] = [
 ];
 
 /** Con el diseño del profesor, "Mis cursos" y "Aula virtual" son una sola pantalla. */
-const navProfesor = (): NavGroup[] => (document.documentElement.dataset.diseno === 'profesor' ? NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'cursos').map((i) => (i.id === 'aula' ? { ...i, icon: 'lab' as const } : i)) })) : NAV);
+const navProfesor = (): NavGroup[] => (document.documentElement.dataset.diseno === 'profesor' ? NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.id !== 'cursos').map((i) => (i.id === 'aula' ? { ...i, icon: 'aula' as const } : i)) })) : NAV);
 
 /** El profesor dueño de su intranet pasa de dar clases a administrarla (y al revés) desde el menú. */
-export const NAV_AJUSTES: NavGroup = { title: 'Mi intranet', items: [{ id: 'cuenta-admin', label: 'Estudiantes y ajustes', href: 'admin.html', icon: 'gear' }] };
-export const NAV_CLASES: NavGroup = { title: '', items: [{ id: 'cuenta-docente', label: 'Volver a mis clases', href: 'panel.html', icon: 'arrow' }] };
+export const NAV_AJUSTES: NavGroup = { title: 'Mi intranet', items: [{ id: 'cuenta-admin', label: 'Ajustes', href: 'admin.html', icon: 'gear' }] };
+export const NAV_CLASES: NavGroup = { title: '', items: [{ id: 'cuenta-docente', label: 'Mis clases', href: 'panel.html', icon: 'arrow' }] };
 
 /** Menú del estudiante (estudiante.html). */
 export const NAV_ESTUDIANTE: NavGroup[] = [

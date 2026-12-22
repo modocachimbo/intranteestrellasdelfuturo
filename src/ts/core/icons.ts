@@ -1,6 +1,6 @@
 /* Iconos propios de la intranet: duotono (relleno amarillo estrella + trazo azul). */
 
-import { ICONOS_PROFESOR } from './iconos-profesor';
+import { ICONOS_PROFESOR, RELLENO } from './iconos-profesor';
 
 /** Trazado de una estrella de 5 puntas (forma base de la marca). */
 export function star(cx: number, cy: number, R: number, r: number): string {
@@ -127,6 +127,7 @@ export const ICONS: Record<string, [string, string]> = {
   redo: ['', '<path d="M15 7l4 4-4 4M19 11h-9a5 5 0 000 10h3"/>'],
   expand: ['', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'],
   text: ['<rect x="4" y="4" width="16" height="16" rx="3"/>', '<path d="M8 8h8M12 8v9"/>'],
+  aula: ['<path d="M3 4h18v12H3z"/>', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16v4.5"/><path d="M10.5 7.5v5l4-2.5z"/>'],
   // Panel de administración
   cash: ['<rect x="3" y="6" width="18" height="12" rx="2.5"/>', '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>'],
   swap: ['', '<path d="M7 4L3.5 7.5 7 11M3.5 7.5H16M17 13l3.5 3.5L17 20M20.5 16.5H8"/>'],
@@ -157,7 +158,7 @@ export function injectSprite(): void {
   const propios = document.documentElement.dataset.diseno === 'profesor';
   let s = '<svg id="ef-sprite" xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">';
   for (const [k, [fill, stroke]] of Object.entries(ICONS)) {
-    if (propios && ICONOS_PROFESOR[k]) { s += `<symbol id="i-${k}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONOS_PROFESOR[k]}</g></symbol>`; continue; }
+    if (propios && ICONOS_PROFESOR[k]) { s += `<symbol id="i-${k}" viewBox="0 0 24 24"><g fill="currentColor" fill-opacity=".32">${RELLENO[k] ?? ''}</g><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONOS_PROFESOR[k]}</g></symbol>`; continue; }
     s += `<symbol id="i-${k}" viewBox="0 0 24 24">` +
       `<g style="fill:var(--ico-fill);opacity:var(--ico-fill-op)">${fill}</g>` +
       `<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${stroke}</g></symbol>`;
