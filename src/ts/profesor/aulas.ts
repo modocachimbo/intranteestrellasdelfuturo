@@ -64,7 +64,7 @@ const agregar = `<a class="btn btn-ghost" href="admin.html#institucion-sedes" da
 
 const tarjeta = (a: AulaProf) => `<article class="card pf-aula g-${a.g}"><a class="pf-elem g-${a.g}" href="${enlaceAula(a)}" aria-label="${a.lista ? 'Entrar al aula virtual' : 'Estudiantes'} de ${esc(a.grado)}"><span class="n">${a.n}</span><b>${esc(a.corto)}</b></a>
   <div><h3>${esc(INTRANET.lugar)} ${esc(a.grado)}</h3><p>${a.revisar ? `<b class="rev">${a.revisar} por revisar</b>` : 'Al día'} · notas ${a.notas} %</p>
-  <div class="pf-acc">${a.lista ? `<a href="curso.html">${ico('star', 'ico-sm')}Entrar</a>` : ''}<a href="#${a.id}">${ico('users', 'ico-sm')}Estudiantes</a>${a.lista ? `<a href="notas.html">${ico('grade', 'ico-sm')}Notas</a>` : ''}</div></div></article>`;
+  <div class="pf-acc">${a.lista ? `<a href="curso.html">${ico('lab', 'ico-sm')}Entrar</a>` : ''}<a href="#${a.id}">${ico('users', 'ico-sm')}Estudiantes</a>${a.lista ? `<a href="notas.html">${ico('grade', 'ico-sm')}Notas</a>` : ''}</div></div></article>`;
 
 function detalle(a: AulaProf): string {
   const us = getUsuarios().users.filter((u) => u.tipo === 'estudiante' && u.seccion === a.id && u.estado === 'activo').sort((x, y) => x.apellidos.localeCompare(y.apellidos, 'es'));
@@ -79,6 +79,7 @@ function detalle(a: AulaProf): string {
 export function aulaVirtualProfesor(): void {
   const main = document.querySelector<HTMLElement>('main.content')!, sub = document.querySelector('.page-band p');
   main.classList.remove('overlap');
+  document.querySelector('.page-band .ico-tile use')?.setAttribute('href', '#i-lab');
   const pintar = () => {
     const a = misAulas().find((x) => x.id === decodeURIComponent(location.hash.slice(1)));
     if (sub) sub.textContent = `${getInst().sedes.length} colegios · ${misAulas().length} secciones a tu cargo`;

@@ -170,7 +170,7 @@ npm run watch:js   # recompila al guardar (en otra terminal: npm run watch:css)
 
 - **Colores** (del logo): azul rey `#1E4FC4`, azul marino `#0B2266` y amarillo estrella `#FFD43B`.
 - **Tipografía**: *Outfit* para títulos y *Plus Jakarta Sans* para textos (Google Fonts); *Caveat* (local, `assets/fonts`) para la letra a mano.
-- **Iconos propios**: duotono (trazo azul + relleno amarillo), definidos en `src/ts/core/icons.ts`. La intranet del profesor usa otro juego con los mismos nombres, a color y con volumen como en Modo Cachimbo: `src/ts/core/iconos-profesor.ts`.
+- **Iconos propios**: duotono (trazo azul + relleno amarillo), definidos en `src/ts/core/icons.ts`. La intranet del profesor usa otro juego con los mismos nombres, de una sola línea y sin relleno, como los del menú de Modo Cachimbo: `src/ts/core/iconos-profesor.ts`.
 - Estilos en `src/scss/styles.scss`; menú lateral, barra superior e iconos en `src/ts/core/`.
 - En celular el menú se abre con ☰.
 
