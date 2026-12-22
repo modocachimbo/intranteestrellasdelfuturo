@@ -83,7 +83,7 @@ export function tarjeta(a: AulaProf, vista: Vista): string {
 
 function detalle(a: AulaProf): string {
   const us = getUsuarios().users.filter((u) => u.tipo === 'estudiante' && u.seccion === a.id && u.estado === 'activo').sort((x, y) => x.apellidos.localeCompare(y.apellidos, 'es'));
-  return `<a class="btn btn-ghost pf-volver" href="#">${ico('arrow', 'ico-sm')}Aula virtual</a>
+  return `<a class="btn btn-ghost pf-volver" href="#">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}Aula virtual</a>
   <section class="pf-col"><header><img src="${logoColegio(a.sede)}" alt=""><div><h2>${esc(INTRANET.lugar)} ${esc(a.grado)}</h2><p>${esc(a.sede.name)} · ${us.length} estudiantes</p></div>
     <a class="btn btn-primary" href="admin.html#usuarios" data-ajustes>${ico('plus', 'ico-sm')}Registrar estudiantes</a></header>
     ${a.lista ? '' : '<p class="pf-nada">El aula virtual de esta sección todavía no está armada. Por ahora solo la tiene Química 3.º A de ejemplo.</p>'}

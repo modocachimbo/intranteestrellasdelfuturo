@@ -1,5 +1,5 @@
 /* Aula virtual: estado, rutas (#b4, #s30, #a-12, #participantes…), modo edición y ventanas. */
-import { VACIA, db } from '../core/intranet';
+import { ES_PROFESOR, VACIA, db } from '../core/intranet';
 import { TYPES } from './catalog';
 import { fechaHora, hora, now as nowFn, today } from './calendar';
 import { QUIMICA_3A } from './data/quimica-3a';
@@ -9,6 +9,8 @@ import {
   banner, bridgeStrip, chooserDialog, esc, formDialog, indexPanel, introHeader, periodFooter,
   periodHeader, toolbar, unitHeader, week, weekState,
 } from './render';
+import { cabecera, cuerpo } from './vista-profesor';
+import type { Pendiente } from './vista-profesor';
 import { activityView } from './views/activity';
 import { effectiveReview, reviewView } from './views/review';
 import { PDF_EJEMPLO, getReview, pdfUrl, rubricTotal, saveReview } from './reviews';
@@ -40,7 +42,7 @@ const TODAY = today();
 const WEEKS = allWeeks(course);
 const teaching = WEEKS.slice(1);
 const currentWeek: Week = teaching.find((w) => weekState(w, TODAY, teaching) === 'now')
-  ?? teaching.find((w) => weekState(w, TODAY, teaching) === 'next') ?? course.intro;
+  ?? teaching.find((w) => weekState(w, TODAY, teaching) === 'next') ?? (ES_PROFESOR ? teaching[teaching.length - 1] : course.intro);   // al terminar el año, el profesor sigue en la última semana
 const periodOf = (w: Week): string => w.number === 0 ? 's0'
   : (course.periods.find((p) => p.units.some((u) => u.weeks.includes(w)))?.id ?? 's0');
 const CURRENT_PERIOD = periodOf(currentWeek);
@@ -84,6 +86,7 @@ const state = {
   indexOpen: ls.get('ef-indice') ? ls.get('ef-indice') === '1' : window.innerWidth >= 1500,
   bridge: ls.get('ef-bridge-off') !== '1',
   route: 'curso' as string,
+  semana: currentWeek,   // la única a la vista en la intranet del profesor
 };
 const nextOfCurrent = WEEKS[WEEKS.indexOf(currentWeek) + 1];
 if (nextOfCurrent) state.open.add(nextOfCurrent.id);
@@ -120,7 +123,18 @@ function renderContent(): string {
   return html;
 }
 
+/** Tareas vencidas con entregas sin nota, de la más antigua a la más nueva. */
+function pendientes(): Pendiente[] {
+  return teaching.flatMap((w) => w.activities).filter((a) => a.type === 'assign' && a.due && a.due < NOW)
+    .map((a) => ({ a, n: summary(subsWithReviews(a)).toGrade })).filter((x) => x.n > 0);
+}
+
 function courseShell(): string {
+  if (ES_PROFESOR) {
+    const i = WEEKS.indexOf(state.semana);
+    return cuerpo({ course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: (w) => (w.number === 0 ? 'future' : weekState(w, TODAY, teaching)),
+      prev: WEEKS[i - 1] ?? null, next: WEEKS[i + 1] ?? null, pendientes: pendientes(), registro: state.bridge });
+  }
   return `${toolbar(course, state.view, CURRENT_PERIOD, state.indexOpen)}
     ${state.bridge ? bridgeStrip() : ''}
     <div class="aula-body${state.indexOpen ? ' index-open' : ''}">
@@ -154,14 +168,14 @@ function render(): void {
   else if (r === 'banco') { tab = r; body = `<div class="page-pad">${bankView()}</div>`; }
   else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, currentPeriodObj(), NOW)}</div>`; }
   else body = courseShell();
-  root.innerHTML = banner(course, progressYear(), tab) + body;
+  root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
   setEditing(state.editing, false);
   updateExpandButton();
 }
 
 function rerenderView(): void {
-  if (state.route !== 'curso') { render(); return; }
+  if (state.route !== 'curso' || ES_PROFESOR) { render(); return; }
   const content = $('#aula-content');
   if (content) content.innerHTML = renderContent();
   const idx = $('#aula-index');
@@ -171,7 +185,7 @@ function rerenderView(): void {
 }
 
 // ---------- Rutas ----------
-const scrollTo = (id: string, smooth = true) => requestAnimationFrame(() =>
+const scrollTo = (id: string, smooth = true) => requestAnimationFrame(() => ES_PROFESOR ? window.scrollTo({ top: 0 }) :
   document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
 
 const IS_STUDENT = ['estudiante', 'apoderado'].includes(currentAccount()?.role ?? '');
@@ -191,16 +205,17 @@ function route(smooth: boolean): void {
   if (/^s\d+$/.test(h)) {
     const w = WEEKS.find((x) => x.id === h);
     if (!w) return;
-    state.open.add(h); state.view = periodOf(w);
+    state.open.add(h); state.view = periodOf(w); state.semana = w;
     if (wasCourse) rerenderView(); else render();
     scrollTo(h, smooth);
   } else if (/^b\d$/.test(h) || h === 'semana0') {
     state.view = h === 'semana0' ? 's0' : h;
+    state.semana = state.view === CURRENT_PERIOD ? currentWeek : WEEKS.find((w) => periodOf(w) === state.view) ?? course.intro;
     if (wasCourse) rerenderView(); else render();
     if (smooth) $('.aula-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (/^u\d+$/.test(h)) {
     const p = course.periods.find((x) => x.units.some((u) => u.id === h));
-    if (p) { state.view = p.id; if (wasCourse) rerenderView(); else render(); scrollTo(h, smooth); }
+    if (p) { state.view = p.id; state.semana = p.units.find((u) => u.id === h)!.weeks[0]; if (wasCourse) rerenderView(); else render(); scrollTo(h, smooth); }
   } else if (!wasCourse || !root.innerHTML) render();
 }
 const go = (hash: string) => { if (location.hash === '#' + hash) route(true); else location.hash = hash; };

@@ -9,6 +9,9 @@ interface Changes {
   renamed: Record<string, string>;
 }
 
+/** Las fechas se guardan como texto: al leerlas vuelven a ser fechas. */
+const conFechas = (k: string, v: unknown) => (['open', 'due', 'close', 'start'].includes(k) && typeof v === 'string' ? new Date(v) : v);
+
 const empty = (): Changes => ({ added: {}, removed: [], hidden: {}, renamed: {} });
 
 export class Store {
@@ -20,7 +23,7 @@ export class Store {
     this.ch = empty();
     try {
       const raw = db.getItem(this.key);
-      if (raw) this.ch = { ...empty(), ...JSON.parse(raw) };
+      if (raw) this.ch = { ...empty(), ...JSON.parse(raw, conFechas) };
     } catch { /* sin almacenamiento disponible */ }
   }
 
