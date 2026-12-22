@@ -50,6 +50,7 @@ html:root[data-diseno='profesor'] {
   .sede-tab { border-radius: 8px; b { font-size: 19px; } } .sede-tab[aria-pressed='true'] { box-shadow: inset 0 -4px 0 var(--n-principal); }
 
   // Ingreso
+  .login-art { background: radial-gradient(110% 90% at 50% 30%, #3A2A78, #1D1640 60%, var(--n-sup)); border-right: 1px solid var(--n-borde); }
   .login-card { border-radius: 12px; } .login-form h1 { font-size: 42px; font-weight: 900; } .inst-vista b { font-size: 26px; font-weight: 800; font-style: italic; text-transform: uppercase; color: var(--n-principal); }
   .input, .btn-pill { border-radius: 8px; } .login-page .stars { display: none; }
 }
