@@ -1,6 +1,7 @@
 /* Estudiantes de ejemplo (inventados) y generador estable de entregas y notas.
    "Estable" = siempre da el mismo resultado para la misma actividad, así la demo no cambia al recargar. */
 import { ES_PROFESOR } from '../../core/intranet';
+import { entregaDe } from '../entregas';
 import { getReview } from '../reviews';
 import type { Activity, Student, Submission } from '../types';
 
@@ -54,8 +55,20 @@ const FEEDBACK_BAJO = ['Revisa la separata y vuelve a intentarlo.', 'Faltan ejer
 
 /** Entregas de una tarea, examen o actividad interactiva para todo el aula. */
 export function submissionsFor(a: Activity, now: Date): Submission[] {
-  // Lo propio: hasta que haya servidor, cuenta como entregado cuando el profesor le pone nota (por ejemplo, un trabajo en papel)
-  if (esPropia(a)) return STUDENTS.map((student) => { const r = getReview(a.id, student.id); return { student, status: r ? 'ontime' : 'open', grade: r?.grade ?? undefined, feedback: r?.feedback || undefined }; });
+  const base = deBase(a, now);
+  return ES_PROFESOR ? base.map((s) => conEntrega(a, s)) : base;
+}
+/** Lo que el estudiante hizo con su cuenta manda sobre los datos de ejemplo. */
+function conEntrega(a: Activity, s: Submission): Submission {
+  const e = entregaDe(a.id, s.student.id), limite = a.due ?? a.close;
+  if (!e || e.respuestas) return s;
+  const r = getReview(a.id, s.student.id), at = new Date(e.at);
+  return { student: s.student, status: limite && at > limite ? 'late' : 'ontime', when: fmt(at), file: e.adjuntos?.[0]?.name, adjuntos: e.adjuntos, texto: e.texto, min: e.min, grade: r ? r.grade ?? undefined : e.nota, feedback: r?.feedback || undefined };
+}
+function deBase(a: Activity, now: Date): Submission[] {
+  // Lo propio: sin entrega en línea, cuenta como entregado cuando el profesor le pone nota (por ejemplo, un trabajo en papel)
+  const fin = a.due ?? a.close;
+  if (esPropia(a)) return STUDENTS.map((student) => { const r = getReview(a.id, student.id); return { student, status: r ? 'ontime' : fin && now > fin ? 'missing' : 'open', grade: r?.grade ?? undefined, feedback: r?.feedback || undefined }; });
   const due = a.due ?? a.close;
   const isOpen = !due || now <= due;
   const gradedCount = a.graded === 'all' ? Infinity : (a.graded ?? 0);

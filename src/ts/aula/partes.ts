@@ -39,7 +39,7 @@ function pintar(): void {
     h += `<ol class="pp-qs">${preguntas.map((q, i) => (editando === i ? `<li class="abierta">${editorPregunta(q, enc)}${pieEditor(false)}</li>` : `<li><span><b>${esc(q.text)}</b><small>${enc ? (q.type === 'Opción múltiple' ? `${q.options?.length ?? 0} opciones` : 'Respuesta libre') : `${q.type} · ${esc(respuesta(q))}`}</small></span><button class="icon-btn" type="button" data-pp-editar="${i}" aria-label="Editar pregunta ${i + 1}">${ico('edit', 'ico-sm')}</button><button class="icon-btn" type="button" data-pp-quitar="${i}" aria-label="Quitar pregunta ${i + 1}">${ico('trash', 'ico-sm')}</button></li>`)).join('')}</ol>`;
     if (editando === 'nueva') h += `<div class="pp-caja">${editorPregunta(undefined, enc)}${pieEditor(!enc)}</div>`;
     else if (editando === 'banco') h += banco();
-    else if (editando === null) h += `<div class="pp-mas"><button class="btn btn-ghost" type="button" data-pp-nueva>${ico('plus', 'ico-sm')}Escribir pregunta</button>${enc ? '' : `<button class="btn btn-ghost" type="button" data-pp-banco>${ico('exam', 'ico-sm')}Elegir de mi banco</button>`}</div>`;
+    else if (editando === null) h += `<div class="pp-mas"><button class="btn btn-ghost" type="button" data-pp-nueva>${ico('plus', 'ico-sm')}Escribir pregunta</button>${enc ? '' : `<button class="btn btn-ghost" type="button" data-pp-banco>${ico('exam', 'ico-sm')}Usar una ya hecha</button>`}</div>`;
   } else if (tipo === 'h5p') {
     h = `<fieldset class="pa-modos pp-juegos"><legend>¿Qué tipo de actividad?</legend>${(Object.keys(JUEGOS) as Juego[]).map((j) => `<label><input type="radio" name="juego" value="${j}"${j === juego ? ' checked' : ''}><span><b>${JUEGOS[j][0]}</b><small>${JUEGOS[j][1]}</small></span></label>`).join('')}</fieldset>
       ${titulo('Palabras y pistas', 'Con las mismas palabras puedes cambiar de tipo cuando quieras.')}${filas(pares, 'Palabra', 'Pista o significado', 3)}`;
@@ -51,11 +51,11 @@ function pintar(): void {
   }
   f.innerHTML = h; f.hidden = !h;
 }
-const pieEditor = (guardar: boolean) => `<div class="pp-pie">${guardar ? '<label class="check"><input type="checkbox" id="pp-al-banco" checked>Guardar también en mi banco</label>' : ''}<button class="btn btn-ghost" type="button" data-pp-cancelar>Cancelar</button><button class="btn btn-soft" type="button" data-pp-lista>${ico('checkc', 'ico-sm')}Listo</button></div>`;
+const pieEditor = (guardar: boolean) => `<div class="pp-pie">${guardar ? '<label class="check"><input type="checkbox" id="pp-al-banco" checked>Guardarla para otros exámenes</label>' : ''}<button class="btn btn-ghost" type="button" data-pp-cancelar>Cancelar</button><button class="btn btn-soft" type="button" data-pp-lista>${ico('checkc', 'ico-sm')}Listo</button></div>`;
 function banco(): string {
   const xs = BANK.filter((q) => q.unit === unidad && sirve(q)), ya = new Set(preguntas.map((q) => q.id));
   return `<div class="pp-caja"><label class="fld">Preguntas de<select id="pp-unidad">${unidades.map((u) => `<option value="${u.number}"${u.number === unidad ? ' selected' : ''}>Unidad ${u.number} · ${esc(u.name)}</option>`).join('')}</select></label>
-    ${xs.length ? `<div class="pp-banco">${xs.map((q) => `<label class="check"><input type="checkbox" value="${q.id}"${ya.has(q.id) ? ' checked' : ''}><span><b>${esc(q.text)}</b><small>${q.type} · ${q.difficulty}</small></span></label>`).join('')}</div>` : '<p class="hint">Tu banco no tiene preguntas de esta unidad.</p>'}
+    ${xs.length ? `<div class="pp-banco">${xs.map((q) => `<label class="check"><input type="checkbox" value="${q.id}"${ya.has(q.id) ? ' checked' : ''}><span><b>${esc(q.text)}</b><small>${q.type} · ${q.difficulty}</small></span></label>`).join('')}</div>` : '<p class="hint">Todavía no tienes preguntas guardadas de esta unidad.</p>'}
     <div class="pp-pie"><button class="btn btn-soft" type="button" data-pp-cancelar>${ico('checkc', 'ico-sm')}Listo</button></div></div>`;
 }
 

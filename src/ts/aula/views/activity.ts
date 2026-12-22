@@ -7,8 +7,8 @@ import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
 import { STUDENTS, esPropia, rng, shortName, submissionsFor, summary } from '../data/students';
 import { esc } from '../render';
 import { getReview } from '../reviews';
-import { adjuntosDe, deMuestraFija, foro, grabacion, interior, plataforma, preguntasDe, recurso, soloDocente, hilosDe, tieneJuego } from './contenido';
-import type { Activity, ForumPost, Submission, Week } from '../types';
+import { adjuntosDe, deMuestraFija, foro, grabacion, interior, plataforma, preguntasDe, recurso, soloDocente, hilosDe, tieneJuego, vistoPor } from './contenido';
+import type { Activity, ForumPost, Student, Submission, Week } from '../types';
 
 export interface ActivityCtx {
   a: Activity;
@@ -18,6 +18,8 @@ export interface ActivityCtx {
   now: Date;
   /** Vista del estudiante: lo que hace ahí (tarea o examen) o '' si la página es la misma sin los datos del docente. */
   est?: string;
+  /** El estudiante que entró con su cuenta. */
+  yo?: Student;
 }
 
 const weekLabel = (w: Week) => (w.number === 0 ? 'Semana 0' : `Semana ${w.number}`);
@@ -97,7 +99,7 @@ function assignView(c: ActivityCtx): string {
     </tr>`;
   }).join('');
   const chips = chip('calendar', `Abre: ${fechaHora(a.open ?? due)}`) + chip('clock', `Vence: ${fechaHora(due)}`, isOpen ? 'warn' : '') +
-    (a.competency ? chip('grade', `Va al registro: ${a.competency}`, 'comp') : '') + chip('star', 'Nota sobre 20');
+    (a.competency ? chip('grade', `${ES_PROFESOR ? 'Cuenta en' : 'Va al registro:'} ${a.competency}`, 'comp') : '') + chip('star', 'Nota sobre 20');
   return `${hero(c, chips)}
   <div class="act-grid">
     <div class="act-main">
@@ -112,8 +114,8 @@ function assignView(c: ActivityCtx): string {
           </div></div>
         <div class="table-wrap"><table class="data subs"><thead><tr><th>Estudiante</th><th>Estado</th><th>Archivo</th><th>Nota</th><th>Revisión</th></tr></thead><tbody>${rows}</tbody></table></div>
         <div class="card-foot">
-          <button class="btn btn-ghost" type="button" data-toast="Descargando las ${s.sent} entregas en un archivo ZIP…">${ico('download', 'ico-sm')}Descargar todas</button>
-          <button class="btn btn-ghost" type="button" data-toast="Se envió un recordatorio a los estudiantes que no entregaron.">${ico('bell', 'ico-sm')}Recordar a quienes faltan</button>
+          ${ES_PROFESOR ? `<button class="btn btn-ghost" type="button" data-csv="resultados">${ico('download', 'ico-sm')}Exportar notas</button>${s.sent < s.total ? `<button class="btn btn-ghost" type="button" data-copy="${esc(`${a.name} (${isOpen ? 'vence' : 'venció'}: ${fechaHora(due)}) Todavía falta que entreguen: ${subs.filter((x) => x.status === 'open' || x.status === 'missing').map((x) => shortName(x.student)).join(', ')}.`)}" data-copiado="Lista copiada: pégala en el WhatsApp del aula">${ico('copy', 'ico-sm')}Copiar quiénes faltan</button>` : ''}` : `<button class="btn btn-ghost" type="button" data-toast="Descargando las ${s.sent} entregas en un archivo ZIP…">${ico('download', 'ico-sm')}Descargar todas</button>
+          <button class="btn btn-ghost" type="button" data-toast="Se envió un recordatorio a los estudiantes que no entregaron.">${ico('bell', 'ico-sm')}Recordar a quienes faltan</button>`}
           <span class="grow"></span>
           <button class="btn btn-ghost" type="button" data-save-grades>${ico('save', 'ico-sm')}Guardar notas rápidas</button>
           <a class="btn btn-primary" href="#r-${a.id}-${Math.max(0, subs.findIndex((x) => (x.status === 'ontime' || x.status === 'late') && x.grade === undefined))}">${ico('checkc', 'ico-sm')}${s.toGrade ? `Calificar entregas (${s.toGrade})` : 'Revisar entregas'}</a>
@@ -129,7 +131,7 @@ function assignView(c: ActivityCtx): string {
       <section class="card card-pad side-card"><h2 class="sec-t">${ico('timer', 'ico-sm')}Tiempo</h2>
         <p class="big-time">${isOpen ? `Vence ${relativo(due, c.now)}` : `Venció ${relativo(due, c.now)}`}</p>
         <p class="muted">${fechaLarga(due)}, ${hora(due)}</p></section>
-      ${a.competency ? `<section class="card card-pad side-card bridge-mini"><h2 class="sec-t">${ico('grade', 'ico-sm')}Registro de notas</h2><p>Estas notas irán a <b>${a.competency}</b> cuando las envíes.</p><a class="btn btn-star" href="#calificaciones">Ir a Calificaciones ${ico('arrow', 'ico-sm')}</a></section>` : ''}
+      ${a.competency ? `<section class="card card-pad side-card bridge-mini"><h2 class="sec-t">${ico('grade', 'ico-sm')}Registro de notas</h2><p>Estas notas irán a <b>${a.competency}</b> ${ES_PROFESOR ? 'en Calificaciones' : 'cuando las envíes'}.</p><a class="btn btn-star" href="#calificaciones">Ir a Calificaciones ${ico('arrow', 'ico-sm')}</a></section>` : ''}
     </aside>
   </div>`;
 }
@@ -150,8 +152,8 @@ function quizView(c: ActivityCtx): string {
   const qs = a.type === 'quiz' ? quizQuestions(a) : [];
   const chips = chip('calendar', `${notYet ? 'Abre' : 'Abrió'}: ${fechaHora(opens)}`) + chip('clock', `Cierra: ${fechaHora(closes)}`, isOpen ? 'warn' : '') +
     (a.questions ? chip('exam', `${a.questions} preguntas`) : '') + (a.minutes ? chip('timer', `${a.minutes} min`) : '') +
-    (a.attempts ? chip('checkc', `${a.attempts} intento${a.attempts > 1 ? 's' : ''}`) : '') + (a.competency ? chip('grade', `Va al registro: ${a.competency}`, 'comp') : '');
-  const preview = dentro ? dentro : esPropia(a) ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas</h2><p class="muted">Todavía no tiene preguntas. Puedes ir preparándolas en tu banco.</p><a class="btn btn-ghost" href="#banco">${ico('exam', 'ico-sm')}Ir a Preguntas</a></section>`
+    (a.attempts ? chip('checkc', `${a.attempts} intento${a.attempts > 1 ? 's' : ''}`) : '') + (a.competency ? chip('grade', `${ES_PROFESOR ? 'Cuenta en' : 'Va al registro:'} ${a.competency}`, 'comp') : '');
+  const preview = dentro ? dentro : esPropia(a) ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas</h2><p class="muted">Todavía no tiene preguntas. </p></section>`
     : qs.length ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas (vista previa del docente)</h2>
     <ol class="q-list">${qs.map((q) => `<li><p>${esc(q.text)}</p><ul class="q-opts">${q.options.map((o, i) => `<li class="${i === q.correct ? 'ok' : ''}">${String.fromCharCode(97 + i)}) ${esc(o)}${i === q.correct ? ` ${ico('checkc', 'ico-sm')}` : ''}</li>`).join('')}</ul>
       ${!notYet ? `<div class="hit"><span>Acertaron</span><div class="progress"><span style="width:${q.hit}%"></span></div><b>${q.hit} %</b></div>` : ''}</li>`).join('')}</ol>
@@ -161,7 +163,7 @@ function quizView(c: ActivityCtx): string {
     : `<section class="card"><div class="card-head pad"><h2 class="sec-t">${ico('survey', 'ico-sm')}Resultados</h2><button class="btn btn-ghost" type="button" data-csv="resultados">${ico('download', 'ico-sm')}Exportar</button></div>
     <div class="table-wrap"><table class="data subs"><thead><tr><th>Estudiante</th><th>Estado</th><th>Terminó</th><th>Tiempo</th><th>Nota</th></tr></thead><tbody>
     ${subs.map((x, i) => { const r = rng(a.id + x.student.id + 't'); const [lbl, tone] = x.status === 'open' ? ['Aún no rinde', 'gray'] : x.status === 'missing' ? ['No rindió', 'red'] : ['Finalizado', 'green'];
-      return `<tr><td><div class="person">${avatar(x.student.name, i)}<span><b>${esc(x.student.name)}</b><small>${x.student.code}</small></span></div></td><td><span class="chip ${tone}">${lbl}</span></td><td>${x.when ?? '—'}</td><td>${x.grade !== undefined ? `${Math.round((a.minutes ?? 20) * (0.45 + r() * 0.5))} min` : '—'}</td><td>${x.grade !== undefined ? `<span class="grade ${gradeClass(x.grade)}">${x.grade}</span>` : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
+      return `<tr><td><div class="person">${avatar(x.student.name, i)}<span><b>${esc(x.student.name)}</b><small>${x.student.code}</small></span></div></td><td><span class="chip ${tone}">${lbl}</span></td><td>${x.when ?? '—'}</td><td>${x.min ? `${x.min} min` : x.grade !== undefined && !esPropia(a) ? `${Math.round((a.minutes ?? 20) * (0.45 + r() * 0.5))} min` : '—'}</td><td>${x.grade !== undefined ? `<span class="grade ${gradeClass(x.grade)}">${x.grade}</span>` : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
   if (a.juego === 'tarjetas') return `${hero(c, chips)}<div class="act-grid"><div class="act-main">${description(a)}${preview}</div><aside class="act-side">${statCard('Resumen', [['Participantes', s.total], ['Repasaron', `${s.sent} de ${s.total}`], ['Nota', 'No lleva']])}</aside></div>`;
   return `${hero(c, chips)}
@@ -189,7 +191,7 @@ function forumView(c: ActivityCtx): string {
     const xs = hilosDe(c.a), solo = soloDocente(c.a), resp = xs.reduce((n, p) => n + (p.replies?.length ?? 0), 0);
     const est = new Set(xs.flatMap((p) => [p, ...(p.replies ?? [])]).filter((p) => p.role === 'estudiante').map((p) => p.author)).size;
     const h = `${hero(c, chip('chat', `${xs.length} ${xs.length === 1 ? 'tema' : 'temas'}`) + chip(solo ? 'megaphone' : 'users', solo ? 'Solo el docente publica' : 'Todos participan'))}`;
-    return c.est !== undefined ? `${h}${description(c.a)}${foro(c.a, true)}` : `${h}<div class="act-grid"><div class="act-main">${description(c.a)}${foro(c.a, false)}</div><aside class="act-side">${statCard('Participación', [['Temas', xs.length], ['Respuestas', resp], ['Estudiantes que participaron', `${est} de ${STUDENTS.length}`]])}</aside></div>`;
+    return c.est !== undefined ? `${h}${description(c.a)}${foro(c.a, true, c.yo)}` : `${h}<div class="act-grid"><div class="act-main">${description(c.a)}${foro(c.a, false)}</div><aside class="act-side">${statCard('Participación', [['Temas', xs.length], ['Respuestas', resp], ['Estudiantes que participaron', `${est} de ${STUDENTS.length}`]])}</aside></div>`;
   }
   const posts = forumPosts(c.a);
   const people = new Set(posts.flatMap((p) => [p.author, ...(p.replies ?? []).map((r) => r.author)])).size;
@@ -261,7 +263,7 @@ function resourceView(c: ActivityCtx): string {
   const t = TYPES[a.type];
   let main = '';
   if (ES_PROFESOR && !deMuestraFija(a)) {
-    main = recurso(a, c.est !== undefined);
+    main = recurso(a, c.est !== undefined, c.yo);
   } else if (a.type === 'file') {
     main = `<section class="card card-pad"><div class="file-card"><span class="ic">${ico('file', 'ico-lg')}</span><div class="grow"><b>${esc(a.name)}</b><small>${esc(a.size ?? 'PDF')}</small></div><button class="btn btn-primary" type="button" data-fake-download="${esc(a.name)}.pdf">${ico('download', 'ico-sm')}Descargar</button></div>
       <div class="doc-preview" aria-hidden="true"><div class="pg"><i style="width:60%"></i><i></i><i></i><i style="width:80%"></i><span class="fig"></span><i></i><i style="width:70%"></i></div><div class="pg"><i style="width:50%"></i><i></i><i style="width:90%"></i><i></i><i style="width:65%"></i><span class="fig"></span></div></div></section>`;
@@ -282,7 +284,7 @@ function resourceView(c: ActivityCtx): string {
       <button class="btn btn-soft" type="button" data-toast="Abriendo el formulario para agregar un término…">${ico('plus', 'ico-sm')}Agregar término</button></section>`;
   }
   if (!ES_PROFESOR && c.est !== undefined && a.type === 'survey') main = '<section class="card card-pad"><p>Tus respuestas son anónimas.</p><button class="btn btn-primary" type="button" data-toast="Es una vista previa: aquí respondería el estudiante.">Responder la encuesta</button></section>';
-  const viewed = a.stat ?? `Visto por ${esPropia(a) ? 0 : 18 + Math.floor(rng(a.id)() * 13)}`;
+  const viewed = ES_PROFESOR ? vistoPor(a) : a.stat ?? `Visto por ${18 + Math.floor(rng(a.id)() * 13)}`;
   return `${hero(c, chip(t.icon, t.name) + (c.est === undefined ? chip('eye', viewed) : ''))}
   <div class="act-grid">
     <div class="act-main">${description(a)}${main}</div>

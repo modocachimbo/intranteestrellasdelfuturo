@@ -138,6 +138,10 @@ export interface Submission {
   file?: string;
   grade?: number;
   feedback?: string;
+  /** Entregado con la cuenta del estudiante. */
+  adjuntos?: Adjunto[];
+  texto?: string;
+  min?: number;
 }
 
 export interface ForumPost {

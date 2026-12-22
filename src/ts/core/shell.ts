@@ -59,7 +59,7 @@ export const NAV_CLASES: NavGroup = { title: '', items: [{ id: 'cuenta-docente',
 export const NAV_ESTUDIANTE: NavGroup[] = [
   { title: '', items: [
     { id: 'inicio', label: 'Inicio', href: 'estudiante.html#inicio', icon: 'home' },
-    { id: 'cursos', label: 'Mis cursos', href: 'estudiante.html#cursos', icon: 'book' },
+    ES_PROFESOR ? { id: 'aula', label: 'Aula virtual', href: 'curso.html', icon: 'aula' } : { id: 'cursos', label: 'Mis cursos', href: 'estudiante.html#cursos', icon: 'book' },
     { id: 'tareas', label: 'Tareas', href: 'estudiante.html#tareas', icon: 'tasks' },
     { id: 'notas', label: 'Calificaciones', href: 'estudiante.html#notas', icon: 'grade' },
     { id: 'horario', label: 'Horario', href: 'estudiante.html#horario', icon: 'clock' },

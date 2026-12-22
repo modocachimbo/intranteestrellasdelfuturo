@@ -113,8 +113,10 @@ export function reviewView(c: ReviewCtx): string {
     : saved?.state === 'graded' || (!saved && sub.grade != null) ? '<span class="chip blue">Nota publicada</span>'
     : saved && saved.grade !== null ? '<span class="chip gray">Borrador · el estudiante no lo ve</span>' : sent ? '<span class="chip gray">Por calificar</span>' : '';
 
-  const enPapel = ES_PROFESOR && !sub.file && sub.status !== 'missing';
-  const viewer = enPapel ? `<div class="viewer empty"><div class="empty-work">${ico('page', 'ico-lg')}<h3>Sin archivo</h3><p>Si te lo entregó en clase, ponle la nota aquí al lado.</p></div></div>`
+  const enPapel = ES_PROFESOR && !sub.file && !sub.texto;
+  const nota = sub.texto ? `<p class="rv-texto">${ico('chat', 'ico-sm')}<span>${esc(sub.texto)}</span></p>` : '';
+  const viewer = sub.adjuntos || sub.texto ? `${nota}${sub.adjuntos && sub.adjuntos.length > 1 ? `<div class="rv-arch" role="group" aria-label="Archivos">${sub.adjuntos.map((x, i) => `<button class="filter" type="button" data-rv-archivo="${i}" aria-pressed="${i === 0}">${esc(x.name)}</button>`).join('')}</div>` : ''}${sub.adjuntos?.length ? '<div class="pdf-host" id="pdf-host"></div>' : ''}`
+    : enPapel ? `<div class="viewer empty"><div class="empty-work">${ico('page', 'ico-lg')}<h3>Sin archivo</h3><p>Si te lo entregó en clase, ponle la nota aquí al lado.</p></div></div>`
     : sent ? `<div class="pdf-host" id="pdf-host"></div>
     <p class="viewer-hint">${ico('pen', 'ico-sm')} Escribe sobre el PDF con el lápiz de tu tablet, el mouse o el dedo. El estudiante verá tus marcas cuando publiques la nota.</p>`
     : `<div class="viewer empty"><div class="empty-work">${ico('folder', 'ico-lg')}<h3>${sub.status === 'missing' ? 'No entregó este trabajo' : 'Todavía no entrega'}</h3>
@@ -159,7 +161,7 @@ export function reviewView(c: ReviewCtx): string {
             <label for="rv-grade"><b>Nota final</b><small>${sugg !== null ? `Rúbrica: ${sugg}/20` : 'Completa la rúbrica o escribe la nota'}${rv.manual && sugg !== null ? ` · <button type="button" class="link-btn" data-use-rubric>Usar nota de la rúbrica</button>` : ''}</small></label>
             <input id="rv-grade" class="grade-big ${gradeClass(rv.grade)}" type="number" min="0" max="20" inputmode="numeric" value="${rv.grade ?? ''}" ${sent || enPapel || sub.status === 'missing' ? '' : 'disabled'} aria-describedby="rv-grade-help">
           </div>
-          <p class="muted small" id="rv-grade-help">${c.a.competency ? `Va al registro en <b>${esc(c.a.competency)}</b> cuando lo envíes. ` : ''}${sub.status === 'late' ? 'Entregó tarde: puedes descontar puntos si así lo indican las normas del aula.' : ''}</p>
+          <p class="muted small" id="rv-grade-help">${c.a.competency ? `Va al registro en <b>${esc(c.a.competency)}</b> ${ES_PROFESOR ? '' : ' cuando lo envíes'}. ` : ''}${sub.status === 'late' ? 'Entregó tarde: puedes descontar puntos si así lo indican las normas del aula.' : ''}</p>
         </section>
         <section class="rv-sec"><h3>${ico('chat', 'ico-sm')}Retroalimentación <small>la verá el estudiante</small></h3>
           <textarea id="rv-feedback" placeholder="Escribe un comentario para el estudiante…" ${sent || enPapel ? '' : 'disabled'}>${esc(rv.feedback)}</textarea>

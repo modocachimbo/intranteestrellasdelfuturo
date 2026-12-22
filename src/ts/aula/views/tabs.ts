@@ -5,11 +5,15 @@ import { BANK } from '../data/extras';
 import { STUDENTS, rng, shortName, submissionsFor, summary } from '../data/students';
 import { esc } from '../render';
 import { getReview } from '../reviews';
+import { ES_PROFESOR } from '../../core/intranet';
 import type { Activity, BankQuestion, Course, Period, Student, Week } from '../types';
 
 const gradeClass = (g: number) => (g >= 18 ? 'g-ad' : g >= 14 ? 'g-a' : g >= 11 ? 'g-b' : 'g-c');
 const tones = ['#E7EEFF', '#FFF1C7', '#DDF5F1', '#FCE7EF', '#EFE7FF'];
 const avatar = (s: Student, i: number) => { const [ap, no] = s.name.split(', '); return `<span class="avatar sm" style="background:${tones[i % 5]}">${no[0]}${ap[0]}</span>`; };
+
+/** En la intranet del profesor se elige el bimestre. */
+const bimestres = (c: Course, p: Period) => (ES_PROFESOR ? `<div class="filters" role="group" aria-label="Bimestre">${c.periods.map((x) => `<button class="filter" type="button" aria-pressed="${x === p}" data-bim="${x.id}">${x.name}</button>`).join('')}</div>` : '');
 
 function tabHead(icon: string, title: string, sub: string, actions = ''): string {
   return `<div class="tab-head"><span class="ico-tile">${ico(icon)}</span><div class="grow"><h2>${title}</h2><p>${sub}</p></div><div class="tab-actions">${actions}</div></div>`;
@@ -24,7 +28,7 @@ export function participantsView(c: Course): string {
       <td>${s.code}</td><td><span class="chip ${s.group === 'A' ? 'blue' : 'yellow'}">Grupo ${s.group}</span></td>
       <td>${s.lastAccess}</td>
       <td style="min-width:150px"><div class="progress-row"><span>${avance} %</span></div><div class="progress"><span style="width:${avance}%"></span></div></td>
-      <td><div class="row-actions"><a class="btn btn-ghost" style="min-height:36px" href="#" data-toast="Abriendo mensaje para ${esc(shortName(s))}…">${ico('chat', 'ico-sm')}Mensaje</a></div></td></tr>`;
+      <td><div class="row-actions">${ES_PROFESOR ? '' : `<a class="btn btn-ghost" style="min-height:36px" href="#" data-toast="Abriendo mensaje para ${esc(shortName(s))}…">${ico('chat', 'ico-sm')}Mensaje</a>`}</div></td></tr>`;
   }).join('');
   return `<section class="tab-view">
     ${tabHead('users', 'Participantes', `${c.grade} ${c.section} · ${c.level} · ${STUDENTS.length} estudiantes y 1 docente`,
@@ -45,7 +49,7 @@ export function gradedColumns(p: Period, now: Date): GradeCol[] {
   for (const u of p.units) for (const w of u.weeks) for (const a of w.activities) {
     if (!TYPES[a.type].graded || !a.competency || a.hidden) continue;
     const end = a.due ?? a.close;
-    if (end && end < now) cols.push({ a, week: w, comp: a.competency });
+    if (end && (end < now || (ES_PROFESOR && submissionsFor(a, now).some((s) => s.grade !== undefined)))) cols.push({ a, week: w, comp: a.competency });
   }
   return cols;
 }
@@ -68,8 +72,9 @@ export function gradebookView(c: Course, p: Period, now: Date): string {
   }).join('');
   const pending = subsBy.reduce((n, subs) => n + summary(subs).toGrade, 0);
   return `<section class="tab-view">
-    ${tabHead('grade', `Calificaciones · ${p.name}`, `Notas de las actividades del aula (0–20). Pasan al Registro de notas oficial solo cuando las envías.`,
-      `<button class="btn btn-ghost" type="button" data-csv="calificaciones">${ico('download', 'ico-sm')}Exportar Excel (CSV)</button><button class="btn btn-star" type="button" data-send-registry="${comps.join(', ')}">${ico('arrow', 'ico-sm')}Enviar al registro</button>`)}
+    ${tabHead('grade', `Calificaciones · ${p.name}`, ES_PROFESOR ? 'Notas de las actividades del aula, de 0 a 20.' : `Notas de las actividades del aula (0–20). Pasan al Registro de notas oficial solo cuando las envías.`,
+      `<button class="btn btn-ghost" type="button" data-csv="calificaciones">${ico('download', 'ico-sm')}Exportar Excel (CSV)</button>${ES_PROFESOR ? '' : `<button class="btn btn-star" type="button" data-send-registry="${comps.join(', ')}">${ico('arrow', 'ico-sm')}Enviar al registro</button>`}`)}
+    ${bimestres(c, p)}
     ${pending ? `<div class="bridge-strip" style="margin:0">${'<span class="ico-tile">' + ico('tasks') + '</span>'}<p><b>${pending} entregas por calificar.</b> Las celdas con “…” todavía no tienen nota; “NE” = no entregó (cuenta como 0 en el promedio).</p></div>` : ''}
     <section class="card table-wrap gradebook-wrap"><table class="data gradebook">
       <thead><tr><th class="sticky">Estudiante</th>
@@ -161,10 +166,11 @@ export function reportsView(c: Course, p: Period, now: Date): string {
   return `<section class="tab-view">
     ${tabHead('survey', `Informes · ${p.name}`, `Semanas ${weeks[0]?.number ?? '—'} a ${weeks[weeks.length - 1]?.number ?? '—'} ya dictadas · datos de ejemplo`,
       `<button class="btn btn-ghost" type="button" data-print>${ico('print', 'ico-sm')}Imprimir</button>`)}
+    ${bimestres(c, p)}
     <div class="kpis">
       ${kpi('checkc', 'Entregas a tiempo', `${Math.round((T.on / Math.max(1, T.tot)) * 100)} %`, `${T.on} de ${T.tot} entregas`, 'g')}
       ${kpi('grade', 'Promedio del aula', String(classAvg).replace('.', ','), 'Escala 0 a 20', 'y')}
-      ${kpi('video', 'Asistencia a clases en vivo', `${attendance} %`, 'Promedio del bimestre')}
+      ${ES_PROFESOR ? kpi('tasks', 'Actividades con nota', String(cols.length), 'En este bimestre') : kpi('video', 'Asistencia a clases en vivo', `${attendance} %`, 'Promedio del bimestre')}
       ${kpi('bell', 'Estudiantes en riesgo', String(risk.length), 'Promedio < 11 o 2+ sin entregar', 'r')}
     </div>
     <div class="report-grid">
@@ -174,7 +180,7 @@ export function reportsView(c: Course, p: Period, now: Date): string {
           <line x1="20" x2="${chartW - 20}" y1="${H + 30}" y2="${H + 30}" class="axis"/>${bars}</svg></div>
         <p class="muted small">El porcentaje sobre cada barra es la proporción de entregas a tiempo.</p></section>
       <section class="card card-pad"><h2 class="sec-t">${ico('bell', 'ico-sm')}Estudiantes en riesgo</h2>
-        ${risk.length ? `<ul class="risk-list">${risk.map((x) => `<li><div class="person">${avatar(x.s, STUDENTS.indexOf(x.s))}<span><b>${esc(shortName(x.s))}</b><small>Promedio ${String(x.avg).replace('.', ',')} · ${x.missing} sin entregar</small></span></div><button class="btn btn-ghost" type="button" data-toast="Mensaje enviado al apoderado de ${esc(shortName(x.s))}">${ico('chat', 'ico-sm')}Avisar al apoderado</button></li>`).join('')}</ul>` : '<p class="muted">Nadie en riesgo por ahora.</p>'}
+        ${risk.length ? `<ul class="risk-list">${risk.map((x) => `<li><div class="person">${avatar(x.s, STUDENTS.indexOf(x.s))}<span><b>${esc(shortName(x.s))}</b><small>Promedio ${String(x.avg).replace('.', ',')} · ${x.missing} sin entregar</small></span></div>${ES_PROFESOR ? `<button class="btn btn-ghost" type="button" data-copy="${esc(`Buenos días. Le escribo por ${shortName(x.s)}: en ${c.name} lleva un promedio de ${String(x.avg).replace('.', ',')}${x.missing ? ` y le ${x.missing === 1 ? 'falta 1 trabajo' : `faltan ${x.missing} trabajos`}` : ''}. ¿Podemos conversar? ${c.teacher}`)}" data-copiado="Mensaje copiado: pégalo en WhatsApp">${ico('copy', 'ico-sm')}Copiar mensaje</button>` : `<button class="btn btn-ghost" type="button" data-toast="Mensaje enviado al apoderado de ${esc(shortName(x.s))}">${ico('chat', 'ico-sm')}Avisar al apoderado</button>`}</li>`).join('')}</ul>` : '<p class="muted">Nadie en riesgo por ahora.</p>'}
       </section>
     </div>
   </section>`;

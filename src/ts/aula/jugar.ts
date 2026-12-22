@@ -13,18 +13,22 @@ export const JUEGOS: Record<Juego, [string, string]> = {
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode) => r.querySelector(s) as T | null;
 let reloj = 0;
+/** Avisa el resultado (0 a 20; sin nota en las tarjetas) y los minutos. Vacío cuando solo se prueba o practica. */
+export type Fin = (nota: number | undefined, min: number) => void;
+let alFin: Fin | undefined, empezo = 0, contado = false;
+const listo = (n?: number) => { if (!contado) { contado = true; alFin?.(n, Math.max(1, Math.round((Date.now() - empezo) / 60000))); } };
 const nota20 = (x: number) => Math.round(x * 20);
-const cierre = (n: number, texto: string) => `<div class="ex-fin" role="status" tabindex="-1"><b class="grade ${n >= 18 ? 'g-ad' : n >= 14 ? 'g-a' : n >= 11 ? 'g-b' : 'g-c'}">${n}</b><div><h2>${n >= 14 ? '¡Muy bien!' : n >= 11 ? 'Vas en camino' : 'Hay que repasar'}</h2><p>${texto}</p></div><button class="btn btn-ghost" type="button" data-otra>${ico('undo', 'ico-sm')}Intentar otra vez</button></div>`;
+const cierre = (n: number, texto: string) => `<div class="ex-fin" role="status" tabindex="-1"><b class="grade ${n >= 18 ? 'g-ad' : n >= 14 ? 'g-a' : n >= 11 ? 'g-b' : 'g-c'}">${n}</b><div><h2>${n >= 14 ? '¡Muy bien!' : n >= 11 ? 'Vas en camino' : 'Hay que repasar'}</h2><p>${texto}</p></div><button class="btn btn-ghost" type="button" ${alFin ? 'data-seguir' : 'data-otra'}>${alFin ? 'Continuar' : `${ico('undo', 'ico-sm')}Intentar otra vez`}</button></div>`;
 
 /** Pone la actividad en la página y la deja lista para usarse. */
-export function iniciar(caja: HTMLElement, a: Activity, preguntas: BankQuestion[]): void {
-  clearInterval(reloj);
+export function iniciar(caja: HTMLElement, a: Activity, preguntas: BankQuestion[], fin?: Fin): void {
+  clearInterval(reloj); alFin = fin; empezo = Date.now(); contado = false;
   caja.hidden = false;
   if (a.type === 'quiz') examen(caja, a, preguntas);
   else if (a.juego === 'crucigrama') crucigrama(caja, a.pares ?? []);
   else if (a.juego === 'tarjetas') tarjetas(caja, a.pares ?? []);
   else relacionar(caja, a.pares ?? []);
-  caja.onclick = (e) => { if ((e.target as HTMLElement).closest('[data-otra]')) iniciar(caja, a, preguntas); };
+  caja.onclick = (e) => { if ((e.target as HTMLElement).closest('[data-otra]')) iniciar(caja, a, preguntas, fin); };
   caja.scrollIntoView({ block: 'nearest' });
 }
 
@@ -45,6 +49,7 @@ function examen(caja: HTMLElement, a: Activity, qs: BankQuestion[]): void {
     f.querySelectorAll('input,select').forEach((x) => { (x as HTMLInputElement).disabled = true; });
     $('[type=submit]', f)!.remove(); $('.ex-barra', f)!.remove();
     caja.insertAdjacentHTML('afterbegin', cierre(nota20(qs.length ? bien / qs.length : 0), `${todas} de ${qs.length} correctas.`));
+    listo(nota20(qs.length ? bien / qs.length : 0));
     $('.ex-fin', caja)!.focus(); caja.scrollIntoView({ block: 'start' }); window.scrollBy(0, -140);
   };
   f.addEventListener('input', () => { const d = new FormData(f); $('.ex-hechas', f)!.textContent = `${qs.filter((q, i) => corregir(q, i, d).marcada).length} respondidas`; });
@@ -69,7 +74,7 @@ function relacionar(caja: HTMLElement, pares: Par[]): void {
     par.forEach((x) => { x.setAttribute('aria-pressed', 'false'); x.classList.add(ok ? 'bien' : 'mal'); });
     if (ok) bien++; else { mal++; setTimeout(() => par.forEach((x) => x.classList.remove('mal')), 700); }
     est.textContent = ok ? 'Correcto' : 'No es su pareja';
-    if (bien === pares.length) { $('.ju-ayuda', caja)!.remove(); caja.insertAdjacentHTML('afterbegin', cierre(nota20(bien / (bien + mal)), mal ? `Las uniste todas con ${mal} ${mal === 1 ? 'error' : 'errores'}.` : 'Las uniste todas sin errores.')); $('.ex-fin', caja)!.focus(); }
+    if (bien === pares.length) { listo(nota20(bien / (bien + mal))); $('.ju-ayuda', caja)!.remove(); caja.insertAdjacentHTML('afterbegin', cierre(nota20(bien / (bien + mal)), mal ? `Las uniste todas con ${mal} ${mal === 1 ? 'error' : 'errores'}.` : 'Las uniste todas sin errores.')); $('.ex-fin', caja)!.focus(); }
   });
 }
 
@@ -77,6 +82,7 @@ function relacionar(caja: HTMLElement, pares: Par[]): void {
 function tarjetas(caja: HTMLElement, pares: Par[]): void {
   let i = 0, vuelta = false;
   const pinta = (foco = '') => {
+    if (i === pares.length - 1) listo();
     caja.innerHTML = `<section class="card card-pad ju"><button class="ju-tarjeta${vuelta ? ' vuelta' : ''}" type="button" aria-live="polite"><small>${vuelta ? 'Significado' : 'Término'}</small><b>${esc(pares[i][vuelta ? 1 : 0])}</b><span>Toca para ${vuelta ? 'ver el término' : 'ver el significado'}</span></button>
       <div class="ju-pie"><button class="btn btn-ghost" type="button" data-ir="-1"${i ? '' : ' disabled'}>Anterior</button><b>${i + 1} de ${pares.length}</b><button class="btn btn-primary" type="button" data-ir="1"${i < pares.length - 1 ? '' : ' disabled'}>Siguiente</button></div></section>`;
     $('.ju-tarjeta', caja)!.onclick = () => { vuelta = !vuelta; pinta('.ju-tarjeta'); };
@@ -156,7 +162,8 @@ function crucigrama(caja: HTMLElement, pares: Par[]): void {
   $('[data-revisar]', caja)!.addEventListener('click', () => {
     casillas.forEach((x, s) => { const i = $<HTMLInputElement>(`[data-s="${s}"]`, caja)!; i.classList.toggle('bien', i.value === x.l); i.classList.toggle('mal', !!i.value && i.value !== x.l); });
     const ok = ps.filter((p) => [...p.w].every((l, i) => casilla(p, i)!.value === l)).length;
+    contado = false; listo(nota20(ok / ps.length));   // se puede corregir y volver a comprobar: vale la mejor
     $('.ex-fin', caja)?.remove();
-    caja.insertAdjacentHTML('afterbegin', cierre(nota20(ok / ps.length), `${ok} de ${ps.length} palabras correctas.${ok < ps.length ? ' Corrige las casillas en rojo y vuelve a comprobar.' : ''}`)); $('.ex-fin', caja)!.focus();
+    caja.insertAdjacentHTML('afterbegin', cierre(nota20(ok / ps.length), `${ok} de ${ps.length} palabras correctas.${ok < ps.length ? ' Corrige las casillas en rojo.' : ''}`)); $('.ex-fin', caja)!.focus();
   });
 }

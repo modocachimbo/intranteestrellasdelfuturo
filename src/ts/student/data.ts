@@ -66,7 +66,7 @@ export const promedio = (xs: (number | null)[]) => { const v = xs.filter((x): x 
 
 // ---------- Tareas ----------
 export type EstadoTarea = 'pendiente' | 'entregada' | 'calificada' | 'devuelta' | 'vencida';
-export interface Tarea { id: string; curso: Curso; name: string; tipo: 'Tarea' | 'Examen virtual'; due?: Date; estado: EstadoTarea; nota?: number; when?: string; href?: string; semana?: number }
+export interface Tarea { id: string; curso: Curso; name: string; tipo: 'Tarea' | 'Examen virtual' | 'Actividad interactiva'; due?: Date; estado: EstadoTarea; nota?: number; when?: string; href?: string; semana?: number }
 
 function estadoDe(a: Activity, sub: Submission): { estado: EstadoTarea; nota?: number } {
   const saved = getReview(a.id, ME.id);
@@ -86,11 +86,11 @@ export function tareas(): Tarea[] {
   const qui = CURSOS.find((c) => c.id === 'qui')!;
   const out: Tarea[] = [];
   for (const w of allWeeks(QUIMICA_3A)) for (const a of w.activities) {
-    if (ME_INDEX < 0 || (a.type !== 'assign' && a.type !== 'quiz') || !(a.due ?? a.close) || (w.number < 28 && !esPropia(a)) || (ES_PROFESOR && a.hidden)) continue;
+    if (ME_INDEX < 0 || (a.type !== 'assign' && a.type !== 'quiz' && !(ES_PROFESOR && a.type === 'h5p' && a.pares && a.juego !== 'tarjetas')) || !(a.due ?? a.close) || (w.number < 28 && !esPropia(a) && !a.id.startsWith('u1-')) || (ES_PROFESOR && a.hidden)) continue;
     const sub = submissionsFor(a, NOW)[ME_INDEX];
     const e = estadoDe(a, sub);
-    out.push({ id: a.id, curso: qui, name: a.name, tipo: a.type === 'quiz' ? 'Examen virtual' : 'Tarea', due: a.due ?? a.close, ...e, when: sub.when,
-      href: a.type === 'assign' ? `curso.html#e-${a.id}-${ME_INDEX}` : undefined, semana: w.number });
+    out.push({ id: a.id, curso: qui, name: a.name, tipo: a.type === 'assign' ? 'Tarea' : a.type === 'quiz' ? 'Examen virtual' : 'Actividad interactiva', due: a.due ?? a.close, ...e, when: sub.when,
+      href: ES_PROFESOR ? `curso.html#a-${a.id}` : a.type === 'assign' ? `curso.html#e-${a.id}-${ME_INDEX}` : undefined, semana: w.number });
   }
   // Otras materias (ejemplo, todavía sin aula virtual)
   const d = (days: number, h = 23, m = 59) => { const x = new Date(NOW); x.setDate(x.getDate() + days); x.setHours(h, m, 0, 0); return x; };

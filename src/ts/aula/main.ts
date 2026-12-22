@@ -12,12 +12,14 @@ import {
 } from './render';
 import { cabecera, cuerpo } from './vista-profesor';
 import { cabeceraEstudiante, entrega, visibles } from './vista-estudiante';
+import type { MiEstado, Yo } from './vista-estudiante';
+import { conectarEntrega } from './entregar';
+import { marcarVisto } from './entregas';
+import { clase, urlDe } from './archivos';
 import { abrirClases, abrirCopiar, abrirTema, ajustarClases, arrastrar, copiar, elegirTipo, escucharFormulario, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
 import type { Pendiente } from './vista-profesor';
 import { clicContenido, envioContenido, hidratar, plataforma, preguntasDe, resumen, soltarVisor } from './views/contenido';
 import type { Mano } from './views/contenido';
-import { bancoProfesor, ventanaPregunta } from './views/banco';
-import { editorPregunta, leerPregunta } from './preguntas';
 import { activityView } from './views/activity';
 import { effectiveReview, reviewView } from './views/review';
 import { PDF_EJEMPLO, getReview, pdfUrl, rubricTotal, saveReview } from './reviews';
@@ -31,7 +33,7 @@ import { Store, allWeeks } from './store';
 import type { Modo } from './store';
 import { MIS_SECCIONES, label, linksRow, loadShares, saveShares, shareDialog } from './views/share';
 import type { ShareMode } from './views/share';
-import type { Activity, ActivityType, BankQuestion, Course, Week } from './types';
+import type { Activity, ActivityType, Adjunto, BankQuestion, Course, Week } from './types';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
@@ -97,13 +99,20 @@ const state = {
   indexOpen: ls.get('ef-indice') ? ls.get('ef-indice') === '1' : window.innerWidth >= 1500,
   bridge: ls.get('ef-bridge-off') !== '1',
   route: 'curso' as string,
-  ojo: false,   // el profesor está mirando el aula como estudiante
+  ojo: false,   // vista del estudiante: la usa el estudiante con su cuenta o el profesor con el ojito
+  libro: '',    // bimestre elegido en Calificaciones e Informes
   semana: currentWeek,   // la única a la vista en la intranet del profesor
 };
 const nextOfCurrent = WEEKS[WEEKS.indexOf(currentWeek) + 1];
 if (nextOfCurrent) state.open.add(nextOfCurrent.id);
 
 const root = $('#aula-root') as HTMLElement;
+/** En la intranet del profesor, el estudiante (o su familia, que solo mira) usa el aula con su cuenta. */
+const rolCuenta = currentAccount()?.role ?? '';
+const yo: Yo | undefined = ES_PROFESOR && ME_INDEX >= 0 && ['estudiante', 'apoderado'].includes(rolCuenta) ? { s: STUDENTS[ME_INDEX], i: ME_INDEX, mira: rolCuenta === 'apoderado' } : undefined;
+if (yo) { state.ojo = true; state.editing = false; }
+const miEstado = (a: Activity): MiEstado => ({ sub: submissionsFor({ ...a, due: a.due ?? a.close }, NOW)[yo!.i], rv: getReview(a.id, yo!.s.id) });
+const libro = () => course.periods.find((p) => p.id === state.libro) ?? currentPeriodObj();
 document.body.style.setProperty('--curso', course.color);
 
 // ---------- Render del curso ----------
@@ -144,7 +153,7 @@ function pendientes(): Pendiente[] {
 function courseShell(): string {
   if (ES_PROFESOR) {
     const i = WEEKS.indexOf(state.semana);
-    return cuerpo({ est: state.ojo ? visibles(state.semana) : undefined, course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: (w) => (w.number === 0 ? 'future' : weekState(w, TODAY, teaching)),
+    return cuerpo({ est: state.ojo ? visibles(state.semana, NOW, yo && miEstado) : undefined, course, sel: state.semana, actual: currentWeek, view: state.view, periodo: CURRENT_PERIOD, estado: (w) => (w.number === 0 ? 'future' : weekState(w, TODAY, teaching)),
       prev: WEEKS[i - 1] ?? null, next: WEEKS[i + 1] ?? null, pendientes: pendientes() });
   }
   return `${toolbar(course, state.view, CURRENT_PERIOD, state.indexOpen)}
@@ -166,11 +175,12 @@ function renderOjo(): void {
   const r = state.route, visto = flatActivities().filter((x) => !x.a.hidden), k = r.startsWith('a-') ? visto.findIndex((x) => x.a.id === r.slice(2)) : -1;
   let body = '';
   if (k >= 0) {
-    const { a, week: w } = visto[k], est = ['assign', 'quiz', 'h5p'].includes(a.type) ? entrega(a, NOW) : '';
-    body = `<div class="page-pad">${activityView({ a, week: w, prev: visto[k - 1] ?? null, next: visto[k + 1] ?? null, now: NOW, est })}</div>`;
+    const { a, week: w } = visto[k], est = ['assign', 'quiz', 'h5p'].includes(a.type) ? entrega(a, NOW, yo, yo && miEstado(a)) : '';
+    if (yo && !yo.mira) marcarVisto(a.id, yo.s.id);
+    body = `<div class="page-pad">${activityView({ a, week: w, prev: visto[k - 1] ?? null, next: visto[k + 1] ?? null, now: NOW, est, yo: yo && !yo.mira ? yo.s : undefined })}</div>`;
   } else { state.route = 'curso'; body = courseShell(); }
-  root.innerHTML = cabeceraEstudiante(course) + body;
-  if (k >= 0) hidratar(root, visto[k].a);
+  root.innerHTML = cabeceraEstudiante(course, yo) + body;
+  if (k >= 0) { hidratar(root, visto[k].a); if (yo && !yo.mira) conectarEntrega(visto[k].a, yo.s, NOW, () => { render(); window.scrollTo(0, 0); }, toast); }
   document.body.classList.remove('editing');
 }
 function mirar(ojo: boolean): void {
@@ -180,7 +190,7 @@ function mirar(ojo: boolean): void {
 }
 
 function render(): void {
-  if (state.ojo) { renderOjo(); return; }
+  if (state.ojo && !state.route.startsWith('e-')) { renderOjo(); return; }
   const r = state.route;
   let body = '';
   let tab = 'curso';
@@ -196,9 +206,9 @@ function render(): void {
     if (i < 0) { state.route = 'curso'; render(); return; }
     body = `<div class="page-pad">${activityView({ a: list[i].a, week: list[i].week, prev: list[i - 1] ?? null, next: list[i + 1] ?? null, now: NOW })}</div>`;
   } else if (r === 'participantes') { tab = r; body = `<div class="page-pad">${participantsView(course)}</div>`; }
-  else if (r === 'calificaciones') { tab = r; body = `<div class="page-pad">${gradebookView(course, currentPeriodObj(), NOW)}</div>`; }
-  else if (r === 'banco') { tab = r; body = `<div class="page-pad">${ES_PROFESOR ? bancoProfesor(course, BANK) : bankView()}</div>`; }
-  else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, currentPeriodObj(), NOW)}</div>`; }
+  else if (r === 'calificaciones') { tab = r; body = `<div class="page-pad">${gradebookView(course, ES_PROFESOR ? libro() : currentPeriodObj(), NOW)}</div>`; }
+  else if (r === 'banco') { tab = r; body = `<div class="page-pad">${bankView()}</div>`; }
+  else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, ES_PROFESOR ? libro() : currentPeriodObj(), NOW)}</div>`; }
   else body = courseShell();
   root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo)) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
@@ -226,9 +236,9 @@ const OWN_RE = ME_INDEX < 0 ? /^(?!)/ : new RegExp(`^#?e-.+-${ME_INDEX}$`);   //
 function route(smooth: boolean): void {
   const h = decodeURIComponent(location.hash.slice(1));
   // El estudiante solo ve sus propias entregas (por ahora, desde su portal)
-  if (IS_STUDENT && !OWN_RE.test(h)) { location.replace('estudiante.html#tareas'); return; }
+  if (IS_STUDENT && !OWN_RE.test(h) && !(yo && !/^(r-|e-|participantes|calificaciones|informes)/.test(h))) { location.replace('estudiante.html#tareas'); return; }
   if (h.startsWith('r-') || h.startsWith('e-')) { openReviewRoute(h); return; }
-  if (h.startsWith('a-') || ['participantes', 'calificaciones', 'banco', 'informes'].includes(h)) {
+  if (h.startsWith('a-') || ['participantes', 'calificaciones', ...(ES_PROFESOR ? [] : ['banco']), 'informes'].includes(h)) {
     state.route = h; render();
     window.scrollTo({ top: 0, behavior: 'auto' });
     return;
@@ -296,7 +306,7 @@ function download(name: string, content: string, type = 'text/csv;charset=utf-8'
 }
 
 // ---------- Ventanas ----------
-document.body.insertAdjacentHTML('beforeend', (ES_PROFESOR ? elegirTipo() + formulario() + ventanas(course) + ventanaCopiar(course) : chooserDialog() + formDialog() + shareDialog(course)) + (ES_PROFESOR ? ventanaPregunta(course) : questionDialog()) +
+document.body.insertAdjacentHTML('beforeend', (ES_PROFESOR ? elegirTipo() + formulario() + ventanas(course) + ventanaCopiar(course) : chooserDialog() + formDialog() + shareDialog(course)) + (ES_PROFESOR ? '' : questionDialog()) +
   `<dialog class="win small" id="win-confirm" aria-labelledby="win-confirm-t"><div class="win-head"><span class="ico-tile" style="background:var(--amarillo-100);color:#6B4A00"><svg class="ico" aria-hidden="true"><use href="#i-grade"></use></svg></span><div class="grow"><h2 id="win-confirm-t">Enviar al Registro de notas</h2><p id="win-confirm-sub"></p></div><button class="win-close" type="button" data-close aria-label="Cerrar"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
    <div class="win-body" id="win-confirm-body"></div>
    <div class="win-foot"><button class="btn btn-ghost" type="button" data-close>Cancelar</button><button class="btn btn-star" type="button" id="confirm-send">Sí, enviar al registro</button></div></dialog>` +
@@ -409,31 +419,15 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
   if (state.route !== 'curso') go(w.id); else { rerenderView(); scrollTo(w.id); }
 });
 
-/** Agrega una pregunta al banco del profesor, o cambia la que ya estaba. */
+/** Guarda una pregunta del profesor para usarla en otros exámenes. */
 function guardarPregunta(q: BankQuestion): void {
   const i = BANK.findIndex((x) => x.id === q.id);
   if (i < 0) BANK.unshift(q); else BANK[i] = q;
   store.setBank(BANK);
 }
-let preguntaAbierta: BankQuestion | undefined;
-function abrirPregunta(q?: BankQuestion): void {
-  preguntaAbierta = q;
-  $('#win-question-t')!.textContent = q ? 'Editar pregunta' : 'Nueva pregunta';
-  $('#q-editor')!.innerHTML = editorPregunta(q);
-  ($('#q-unit') as HTMLSelectElement).value = String(q?.unit ?? unidadDe(state.semana)?.number ?? 1);
-  ($('#q-diff') as HTMLSelectElement).value = q?.difficulty ?? 'Media';
-  ($('#win-question') as HTMLDialogElement).showModal();
-}
 // Nueva pregunta del banco
-($('#q-form') as HTMLFormElement).addEventListener('submit', (e) => {
+($('#q-form') as HTMLFormElement | null)?.addEventListener('submit', (e) => {
   e.preventDefault();
-  if (ES_PROFESOR) {
-    const q = leerPregunta($('#q-editor')!, preguntaAbierta);
-    if (!q) return;
-    q.unit = Number(($('#q-unit') as HTMLSelectElement).value); q.difficulty = ($('#q-diff') as HTMLSelectElement).value as BankQuestion['difficulty'];
-    guardarPregunta(q); ($('#win-question') as HTMLDialogElement).close(); render(); toast('Pregunta guardada en tu banco');
-    return;
-  }
   const q: BankQuestion = {
     id: `q${Date.now()}`, unit: Number(($('#q-unit') as HTMLSelectElement).value),
     type: ($('#q-type') as HTMLSelectElement).value as BankQuestion['type'],
@@ -466,7 +460,7 @@ function guardarOrden(w: Week, ids: string[], foco: string): void {
 /** La actividad abierta y cómo guardar lo que se hace en ella. */
 function mano(): Mano | null {
   const f = ES_PROFESOR && state.route.startsWith('a-') ? findActivity(state.route.slice(2)) : null;
-  return f && { a: f.a, est: state.ojo, aviso: toast, guardar: (c, t) => { const y = scrollY; Object.assign(f.a, c); store.edit(f.a.id, c); derive(f.a); render(); window.scrollTo(0, y); toast(t); } };
+  return f && { a: f.a, est: state.ojo, yo: yo && !yo.mira ? yo.s : undefined, familia: yo?.mira, ahora: NOW, dibujar: () => { render(); window.scrollTo(0, 0); }, aviso: toast, guardar: (c, t) => { const y = scrollY; Object.assign(f.a, c); store.edit(f.a.id, c); derive(f.a); render(); window.scrollTo(0, y); toast(t); } };
 }
 if (ES_PROFESOR) {
   escucharFormulario();
@@ -583,7 +577,7 @@ if (!ES_PROFESOR) ($('#share-form') as HTMLFormElement).addEventListener('submit
 
 // ---------- Revisión de tareas ----------
 const rvState = {
-  aid: '', index: 0, work: null as Review | null, dirty: false,
+  aid: '', index: 0, archivo: 0, work: null as Review | null, dirty: false,
   onlyPending: ls.get('ef-rv-pending') !== '0',
 };
 
@@ -597,9 +591,11 @@ function mountViewer(): void {
   if (!host || !ctx || !rvState.work) { dropViewer(); return; }
   const sub = ctx.subs[rvState.index];
   const ro = state.route.startsWith('e-');
-  const key = `${state.route.slice(0, 1)}:${ctx.f.a.id}:${sub.student.id}`;
+  const propio = sub.adjuntos?.[rvState.archivo];   // lo que entregó con su cuenta
+  const key = `${state.route.slice(0, 1)}:${ctx.f.a.id}:${sub.student.id}:${propio?.id ?? ''}`;
   if (viewer && viewerKey === key) { host.appendChild(viewer.el); return; }
   dropViewer();
+  if (propio) { void montarEntregado(host, propio, key, ro); return; }
   if (!rvState.work.ink) rvState.work.ink = [];
   viewer = new InkViewer({
     url: pdfUrl(ctx.f.a.id, sub.student.id), fallbackUrl: PDF_EJEMPLO, fileName: sub.file,
@@ -611,6 +607,20 @@ function mountViewer(): void {
   host.appendChild(viewer.el);
 }
 
+/** Un archivo entregado de verdad: el PDF se puede corregir encima; una foto se ve y lo demás se descarga. */
+async function montarEntregado(host: HTMLElement, x: Adjunto, key: string, ro: boolean): Promise<void> {
+  viewerKey = key; host.innerHTML = '';
+  const u = await urlDe(x), w = rvState.work;
+  if (!host.isConnected || viewerKey !== key || !w) return;
+  if (!u) { host.innerHTML = '<p class="co-aviso">Este archivo se entregó desde otro equipo. Se verá en todos cuando el aula tenga servidor.</p>'; return; }
+  const c = clase(x);
+  if (c === 'pdf') {
+    const uno = rvState.archivo === 0;   // las marcas se guardan sobre el primer archivo
+    if (!w.ink) w.ink = [];
+    viewer = new InkViewer({ url: u, fallbackUrl: u, fileName: x.name, ink: !uno ? [] : ro ? structuredCloneSafe(w.ink) : w.ink, readOnly: ro || !uno, onChange: () => { rvState.dirty = true; }, onInfo: toast });
+    host.appendChild(viewer.el);
+  } else host.innerHTML = c === 'imagen' ? `<div class="co-visor"><img src="${esc(u)}" alt="${esc(x.name)}"></div>` : `<div class="co-visor co-aviso"><a class="btn btn-ghost" href="${esc(u)}" download="${esc(x.name)}">Descargar ${esc(x.name)}</a></div>`;
+}
 function rvContext() {
   const f = findActivity(rvState.aid);
   if (!f) return null;
@@ -622,7 +632,7 @@ function openReviewRoute(h: string): void {
   const m = h.match(/^[re]-(.+)-(\d+)$/);
   if (!m) return;
   if (rvState.dirty) saveWork('keep', true);
-  rvState.aid = m[1]; rvState.index = Number(m[2]); rvState.work = null; rvState.dirty = false;
+  rvState.aid = m[1]; rvState.index = Number(m[2]); rvState.archivo = 0; rvState.work = null; rvState.dirty = false;
   state.route = h;
   render();
   window.scrollTo({ top: 0, behavior: 'auto' });
@@ -804,7 +814,7 @@ function exportCsv(kind: string): void {
   if (kind === 'participantes') {
     download('participantes-quimica-3A.csv', csv([['Apellidos y nombres', 'Código', 'Grupo', 'Último acceso'], ...STUDENTS.map((s) => [s.name, s.code, s.group, s.lastAccess])]));
   } else if (kind === 'calificaciones') {
-    const cols = gradedColumns(currentPeriodObj(), NOW);
+    const cols = gradedColumns(ES_PROFESOR ? libro() : currentPeriodObj(), NOW);
     const subs = cols.map((c) => submissionsFor({ ...c.a, due: c.a.due ?? c.a.close }, NOW).map((x) => { const r = getReview(c.a.id, x.student.id); return r ? { ...x, grade: r.grade ?? undefined } : x; }));
     download('calificaciones-quimica-3A.csv', csv([['Estudiante', ...cols.map((c) => `${c.a.name} (${c.comp})`)], ...STUDENTS.map((s, i) => [s.name, ...subs.map((x) => x[i].grade ?? (x[i].status === 'missing' ? 'NE' : ''))])]));
   } else {
@@ -837,7 +847,11 @@ document.addEventListener('click', (e) => {
   const dl = el.closest<HTMLElement>('[data-fake-download]');
   if (dl) { e.preventDefault(); toast(`Descargando ${dl.dataset.fakeDownload}… (archivo de ejemplo)`); return; }
   const cp = el.closest<HTMLElement>('[data-copy]');
-  if (cp) { navigator.clipboard?.writeText(cp.dataset.copy!).then(() => toast('Enlace copiado'), () => toast('Copia el enlace manualmente')); return; }
+  if (cp) { navigator.clipboard?.writeText(cp.dataset.copy!).then(() => toast(cp.dataset.copiado ?? 'Enlace copiado'), () => toast(cp.dataset.copiado ? 'El navegador no dejó copiar' : 'Copia el enlace manualmente')); return; }
+  const bm = el.closest<HTMLElement>('[data-bim]');
+  if (bm) { state.libro = bm.dataset.bim!; render(); $(`[data-bim="${state.libro}"]`)?.focus(); return; }
+  const ra = el.closest<HTMLElement>('[data-rv-archivo]');
+  if (ra) { rvState.archivo = Number(ra.dataset.rvArchivo); $$('[data-rv-archivo]').forEach((x) => x.setAttribute('aria-pressed', String(x === ra))); mountViewer(); return; }
   const cs = el.closest<HTMLElement>('[data-csv]');
   if (cs) { exportCsv(cs.dataset.csv!); return; }
   if (el.closest('[data-print]')) { window.print(); return; }
@@ -938,10 +952,6 @@ document.addEventListener('click', (e) => {
   if (gf) { $$('[data-group-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === gf))); filterTable(); return; }
   const uf = el.closest<HTMLElement>('[data-unit-filter]');
   if (uf) { $$('[data-unit-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === uf))); filterBank(); return; }
-  const qe = el.closest<HTMLElement>('[data-q-editar]'), qb = el.closest<HTMLElement>('[data-q-borrar]');
-  if (qe) { abrirPregunta(BANK.find((q) => q.id === qe.dataset.qEditar)); return; }
-  if (qb) { BANK.splice(BANK.findIndex((q) => q.id === qb.dataset.qBorrar), 1); store.setBank(BANK); render(); toast('Pregunta eliminada del banco. Los exámenes que la usan no cambian.'); return; }
-  if (ES_PROFESOR && el.closest('[data-new-question]')) { abrirPregunta(); return; }
   if (el.closest('[data-new-question]')) { ($('#win-question') as HTMLDialogElement).showModal(); return; }
   const send = el.closest<HTMLElement>('[data-send-registry]');
   if (send) {
@@ -1006,5 +1016,5 @@ window.addEventListener('hashchange', () => route(true));
 
 // ---------- Inicio ----------
 if (!currentAccount()) location.replace('index.html');
-else if (IS_STUDENT && !OWN_RE.test(location.hash)) location.replace('estudiante.html#tareas');
+else if (IS_STUDENT && !yo && !OWN_RE.test(location.hash)) location.replace('estudiante.html#tareas');
 else { render(); if (location.hash) route(false); }

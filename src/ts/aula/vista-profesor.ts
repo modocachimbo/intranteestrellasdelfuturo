@@ -9,7 +9,6 @@ import { COURSE_TABS, STATE_LABEL, activity, esc } from './render';
 import type { WeekState } from './render';
 import type { Activity, Course, Week } from './types';
 
-const CORTO: Record<string, string> = { banco: 'Preguntas' };
 const seccion = ES_PROFESOR ? misAulas().find((a) => a.lista) : undefined;
 export const color = seccion?.g ?? 'lima';
 export const corto = (c: Course) => seccion?.corto ?? `${parseInt(c.grade, 10) || ''}${c.section}`;
@@ -24,7 +23,7 @@ export function cabecera(c: Course, tab: string, porRevisar: number, modo: strin
       <button class="icon-btn pa-boton" type="button" id="clases-abrir" aria-label="Ajustes del aula" title="Ajustes del aula">${ico('gear')}</button>
       <button class="edit-switch" type="button" role="switch" aria-checked="false" id="edit-switch"><span class="knob"></span>Editar</button>
     </div>
-    <nav class="pa-tabs" aria-label="Secciones del aula">${COURSE_TABS.map(([id, label, icon]) => `<a href="#${id}"${tab === id ? ' aria-current="page"' : ''}>${ico(icon, 'ico-sm')}<span>${CORTO[id] ?? label}</span>${id === 'calificaciones' && porRevisar ? `<em>${porRevisar}</em>` : ''}</a>`).join('')}</nav>
+    <nav class="pa-tabs" aria-label="Secciones del aula">${COURSE_TABS.filter((t) => t[0] !== 'banco').map(([id, label, icon]) => `<a href="#${id}"${tab === id ? ' aria-current="page"' : ''}>${ico(icon, 'ico-sm')}<span>${label}</span>${id === 'calificaciones' && porRevisar ? `<em>${porRevisar}</em>` : ''}</a>`).join('')}</nav>
     <div class="links-row" id="links-row"></div>
   </header>`;
 }

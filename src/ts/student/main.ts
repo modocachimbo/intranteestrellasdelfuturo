@@ -168,7 +168,7 @@ function tareaRow(t: Tarea, now: Date): string {
   const [label, tone] = ESTADO[t.estado];
   const venc = t.due ? (t.estado === 'pendiente' ? `Vence ${relativo(t.due, now)} · ${fechaHora(t.due)}` : `Fecha límite: ${fechaHora(t.due)}`) : '';
   const soon = t.estado === 'pendiente' && t.due && t.due.getTime() - now.getTime() < 36 * 3600_000;
-  const inner = `<span class="tile" style="--c:${t.curso.color}">${ico(t.tipo === 'Examen virtual' ? 'exam' : 'tasks', 'ico-sm')}</span>
+  const inner = `<span class="tile" style="--c:${t.curso.color}">${ico(t.tipo === 'Examen virtual' ? 'exam' : t.tipo === 'Tarea' ? 'tasks' : 'puzzle', 'ico-sm')}</span>
     <span class="t-main"><small>${t.curso.name}${t.semana ? ` · Semana ${t.semana}` : ''} · ${t.tipo}</small><b>${t.name}</b><span class="t-due${soon ? ' soon' : ''}">${venc}</span></span>
     <span class="t-end">${t.nota !== undefined && t.estado === 'calificada' ? nota(t.nota) : ''}<span class="chip ${tone}">${label}</span></span>`;
   return t.href ? `<a class="tarea" href="${t.href}">${inner}${ico('chevron', 'ico-sm chev')}</a>`
@@ -225,7 +225,7 @@ function cursos(): string {
   return `${band('book', 'Mis cursos', `${SEC.corto} · Año escolar 2026`)}
   <main class="content overlap stu">${padreBar()}
     ${ALUMNO?.seccion && moduloActivo('matricula') ? `<div class="stu-ficha-row"><span class="muted small">Tus cursos de este año y sus horas están en tu ficha de matrícula.</span><button type="button" class="btn btn-soft sm" data-ficha="${getMat().cfg.anio - 1}">${ico('file', 'ico-sm')}Ficha de matrícula ${getMat().cfg.anio - 1}</button></div>` : ''}
-    <section class="stu-courses">${CURSOS.map((c: Curso) => { const p = promedio(c.notas); return `<${c.aula ? 'a href="#tareas"' : 'div'} class="card stu-course" style="--c:${c.color}">
+    <section class="stu-courses">${CURSOS.map((c: Curso) => { const p = promedio(c.notas); return `<${c.aula ? `a href="${ES_PROFESOR ? 'curso.html' : '#tareas'}"` : 'div'} class="card stu-course" style="--c:${c.color}">
       <div class="sc-top"><span class="tile">${ico(c.icon)}</span>${c.aula ? '<span class="chip green">Aula virtual</span>' : ''}</div>
       <b>${c.name}</b><small>${c.teacher}</small>
       <div class="sc-foot"><span>Promedio</span>${nota(p)}</div>

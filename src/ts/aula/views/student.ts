@@ -4,6 +4,7 @@ import { ico } from '../../core/icons';
 import { fechaHora } from '../calendar';
 import { shortName } from '../data/students';
 import { esc } from '../render';
+import { ES_PROFESOR } from '../../core/intranet';
 import { RUBRICA, nivel } from '../reviews';
 import { fmtNota } from '../../core/escala';
 import type { Nivel } from '../../core/escala';
@@ -50,7 +51,7 @@ export function studentView(c: StudentCtx): string {
       <div class="st-icon">${ico('upload', '', 'transform:rotate(180deg)')}</div>
       <div class="st-grade-info"><span class="chip yellow">Devuelto para corregir</span><h2>Corrige y vuelve a entregar</h2>
         <p>Lee los comentarios de tu docente y las marcas en tu PDF.</p>
-        <button class="btn btn-primary" type="button" data-toast="Abriría la ventana para subir tu nuevo archivo (demo)">${ico('upload', 'ico-sm')}Volver a entregar</button></div>
+        ${ES_PROFESOR ? (c.asStudent ? `<a class="btn btn-primary" href="#a-${a.id}">${ico('upload', 'ico-sm')}Volver a entregar</a>` : '') : `<button class="btn btn-primary" type="button" data-toast="Abriría la ventana para subir tu nuevo archivo (demo)">${ico('upload', 'ico-sm')}Volver a entregar</button>`}</div>
     </section>`
     : sent ? `
     <section class="card st-result pending">
@@ -68,7 +69,7 @@ export function studentView(c: StudentCtx): string {
   const showRubric = graded && rv.rubric.every((x) => x !== null);
 
   return `<div class="student-view">
-    ${c.asStudent ? `<a class="back-link" href="estudiante.html#tareas">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}Mis tareas</a>` : `<div class="preview-strip" role="note">${ico('eye', 'ico-sm')}<span><b>Vista del estudiante</b> · Así ve <b>${esc(name)}</b> esta tarea${c.published ? '' : '. La nota en borrador no aparece.'}</span>
+    ${c.asStudent ? `<a class="back-link" href="${ES_PROFESOR ? `curso.html#a-${a.id}` : 'estudiante.html#tareas'}">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}${ES_PROFESOR ? 'Volver a la tarea' : 'Mis tareas'}</a>` : `<div class="preview-strip" role="note">${ico('eye', 'ico-sm')}<span><b>Vista del estudiante</b> · Así ve <b>${esc(name)}</b> esta tarea${c.published ? '' : '. La nota en borrador no aparece.'}</span>
       <a class="btn btn-ghost" href="#r-${a.id}-${c.index}">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}Volver a la revisión</a></div>`}
 
     <header class="st-head card">

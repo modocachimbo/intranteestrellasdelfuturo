@@ -3,13 +3,14 @@
    `est` = así lo ve el estudiante. Los colegios siguen usando las vistas de activity.ts. */
 import { ico } from '../../core/icons';
 import { clase, formato, peso, urlDe } from '../archivos';
+import { cuantosVieron, entregaDe, entregasDe, guardarEntrega } from '../entregas';
 import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
-import { esPropia, rng } from '../data/students';
+import { esPropia, rng, shortName } from '../data/students';
 import { JUEGOS, iniciar } from '../jugar';
 import { InkViewer } from '../pdfink';
 import { respuesta } from '../preguntas';
 import { esc } from '../render';
-import type { Activity, Adjunto, BankQuestion, ForumPost } from '../types';
+import type { Activity, Adjunto, BankQuestion, ForumPost, Student } from '../types';
 
 const PROFE = 'Prof. Javier Rojas';
 const caja = (icono: string, titulo: string, h: string, extra = '') => `<section class="card card-pad"><div class="co-cab"><h2 class="sec-t">${ico(icono, 'ico-sm')}${titulo}</h2>${extra}</div>${h}</section>`;
@@ -94,23 +95,25 @@ export function interior(a: Activity, abierta: boolean): string {
 }
 export const tieneJuego = (a: Activity) => (a.type === 'quiz' ? preguntasDe(a).length > 0 : !!a.pares?.length);
 
-function encuesta(a: Activity, est: boolean): string {
+function encuesta(a: Activity, est: boolean, yo?: Student): string {
   const qs = preguntasDe(a);
+  if (yo && entregaDe(a.id, yo.id)) return `<section class="card card-pad co-falta"><p><b>¡Gracias!</b> Ya respondiste esta encuesta.</p></section>`;
   if (!qs.length) return falta(a, est, 'Todavía no tiene preguntas.', 'Agregar preguntas');
-  if (est) return `<form class="card card-pad ex" id="encuesta"><ol class="ex-lista">${qs.map((q, i) => `<li><p>${esc(q.text)}</p>${q.type === 'Opción múltiple' ? `<div class="ex-ops">${q.options!.map((o) => `<label><input type="radio" name="e${i}"><span>${esc(o)}</span></label>`).join('')}</div>` : `<textarea class="ex-texto" rows="2" aria-label="Tu respuesta" placeholder="Escribe tu respuesta"></textarea>`}</li>`).join('')}</ol><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Enviar respuestas</button></form>`;
-  const total = esPropia(a) ? 0 : 29, r = rng(a.id + 'enc');
-  const filas = qs.map((q) => {
-    if (q.type !== 'Opción múltiple') return `<div class="survey-q"><b>${esc(q.text)}</b><p class="muted small">Respuesta libre${total ? ' · Ejemplo: “Los experimentos en grupo”' : ''}</p></div>`;
-    const pesos = q.options!.map(() => 0.3 + r()), suma = pesos.reduce((x, y) => x + y, 0), v = pesos.map((p) => Math.floor((p / suma) * total));
-    if (total) v[v.indexOf(Math.max(...v))] += total - v.reduce((x, y) => x + y, 0);
+  if (est) return `<form class="card card-pad ex" id="encuesta"><ol class="ex-lista">${qs.map((q, i) => `<li><p>${esc(q.text)}</p>${q.type === 'Opción múltiple' ? `<div class="ex-ops">${q.options!.map((o) => `<label><input type="radio" name="e${i}" value="${esc(o)}" required><span>${esc(o)}</span></label>`).join('')}</div>` : `<textarea class="ex-texto" name="e${i}" rows="2" required aria-label="Tu respuesta" placeholder="Escribe tu respuesta"></textarea>`}</li>`).join('')}</ol><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Enviar respuestas</button></form>`;
+  const reales = entregasDe(a.id).map((e) => e.respuestas ?? []), base = esPropia(a) ? 0 : 29, total = base + reales.length, r = rng(a.id + 'enc');
+  const filas = qs.map((q, i) => {
+    if (q.type !== 'Opción múltiple') return `<div class="survey-q"><b>${esc(q.text)}</b>${reales.length || base ? `<ul class="co-libres">${[...reales.map((x) => x[i]).filter(Boolean), ...(base ? ['Los experimentos en grupo'] : [])].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="muted small">Respuesta libre</p>'}</div>`;
+    const pesos = q.options!.map(() => 0.3 + r()), suma = pesos.reduce((x, y) => x + y, 0), v = pesos.map((p) => Math.floor((p / suma) * base));
+    if (base) v[v.indexOf(Math.max(...v))] += base - v.reduce((x, y) => x + y, 0);
+    reales.forEach((x) => { const k = q.options!.indexOf(x[i]); if (k >= 0) v[k]++; });
     return `<div class="survey-q"><b>${esc(q.text)}</b>${q.options!.map((o, k) => `<div class="hit"><span>${esc(o)}</span><div class="progress"><span style="width:${total ? Math.round((v[k] / total) * 100) : 0}%"></span></div><b>${v[k]}</b></div>`).join('')}</div>`;
   }).join('');
-  return caja('survey', total ? `${total} respuestas` : 'Sin respuestas todavía', filas, editar(a, 'Editar preguntas'));
+  return caja('survey', total ? `${total} ${total === 1 ? 'respuesta' : 'respuestas'}` : 'Sin respuestas todavía', filas, editar(a, 'Editar preguntas'));
 }
 
 function glosario(a: Activity, est: boolean): string {
   const xs = terminosDe(a).map((x, i) => ({ ...x, i })).sort((x, y) => x.t.localeCompare(y.t, 'es'));
-  return `<form class="card card-pad co-glos" id="glos-form"><h2 class="sec-t">${ico('plus', 'ico-sm')}${est ? 'Proponer un término' : 'Agregar un término'}</h2><input type="text" id="glos-t" placeholder="Término" aria-label="Término" required><input type="text" id="glos-d" placeholder="Significado" aria-label="Significado" required><button class="btn btn-primary" type="submit">${est ? 'Proponer' : 'Agregar'}</button></form>
+  return `<form class="card card-pad co-glos" id="glos-form"><h2 class="sec-t">${ico('plus', 'ico-sm')}Agregar un término</h2><input type="text" id="glos-t" placeholder="Término" aria-label="Término" required><input type="text" id="glos-d" placeholder="Significado" aria-label="Significado" required><button class="btn btn-primary" type="submit">Agregar</button></form>
     ${xs.length ? caja('book', `${xs.length} ${xs.length === 1 ? 'término' : 'términos'}`, `<dl class="glossary">${xs.map((x) => `<div><dt>${esc(x.t)}${est ? '' : `<button class="icon-btn" type="button" data-glos-quitar="${x.i}" aria-label="Quitar ${esc(x.t)}">${ico('trash', 'ico-sm')}</button>`}</dt><dd>${esc(x.d)}<small>${esc(x.por)}</small></dd></div>`).join('')}</dl>`) : ''}`;
 }
 
@@ -118,21 +121,21 @@ function glosario(a: Activity, est: boolean): string {
 export const soloDocente = (a: Activity) => a.soloDocente ?? (!esPropia(a) && a.name.toLowerCase().includes('aviso'));
 export const hilosDe = (a: Activity): ForumPost[] => a.hilos ?? forumPosts(a);
 const siglas = (n: string) => (n === PROFE ? 'JR' : n.split(' ').map((x) => x[0]).slice(0, 2).join(''));
-function mensaje(p: ForumPost, ruta: string, est: boolean, cerrado: boolean): string {
+function mensaje(p: ForumPost, ruta: string, est: boolean, cerrado: boolean, yo?: Student): string {
   return `<article class="post ${p.role}${ruta.includes('.') ? ' reply' : ''}" data-ruta="${ruta}"><header><span class="avatar sm">${siglas(p.author)}</span><div><b>${esc(p.author)}</b>${p.role === 'docente' ? '<span class="chip blue">Docente</span>' : ''}<small>${esc(p.when)}</small></div></header><p>${esc(p.text)}</p>
-    <div class="post-actions">${ruta.includes('.') || (est && cerrado) ? '' : `<button class="link-btn" type="button" data-foro-responder>${ico('chat', 'ico-sm')}Responder</button>`}${est ? '' : `<button class="link-btn" type="button" data-foro-quitar>${ico('trash', 'ico-sm')}Eliminar</button>`}</div>
-    ${(p.replies ?? []).map((r, i) => mensaje(r, `${ruta}.${i}`, est, cerrado)).join('')}</article>`;
+    <div class="post-actions">${ruta.includes('.') || (est && cerrado) ? '' : `<button class="link-btn" type="button" data-foro-responder>${ico('chat', 'ico-sm')}Responder</button>`}${est && !(yo && p.role === 'estudiante' && p.author === shortName(yo) && !p.replies?.length) ? '' : `<button class="link-btn" type="button" data-foro-quitar>${ico('trash', 'ico-sm')}Eliminar</button>`}</div>
+    ${(p.replies ?? []).map((r, i) => mensaje(r, `${ruta}.${i}`, est, cerrado, yo)).join('')}</article>`;
 }
-export function foro(a: Activity, est: boolean): string {
+export function foro(a: Activity, est: boolean, yo?: Student): string {
   const xs = hilosDe(a), solo = soloDocente(a);
   return `${est && solo ? '' : `<form class="card card-pad composer" id="foro-form"><h2 class="sec-t">${ico('plus', 'ico-sm')}${solo ? 'Nuevo aviso' : 'Nuevo tema'}</h2><textarea id="foro-t" aria-label="Mensaje" placeholder="${solo ? 'Escribe un aviso para el aula…' : 'Escribe tu mensaje…'}" required></textarea><div class="composer-foot"><button class="btn btn-primary" type="submit">${ico('chat', 'ico-sm')}Publicar</button></div></form>`}
-    ${xs.length ? `<div class="posts">${xs.map((p, i) => mensaje(p, String(i), est, solo)).join('')}</div>` : `<section class="card card-pad co-falta"><p>${solo ? 'Todavía no hay avisos.' : 'Todavía nadie escribe. El primer mensaje anima a los demás.'}</p></section>`}`;
+    ${xs.length ? `<div class="posts">${xs.map((p, i) => mensaje(p, String(i), est, solo, yo)).join('')}</div>` : `<section class="card card-pad co-falta"><p>${solo ? 'Todavía no hay avisos.' : 'Todavía nadie escribe. El primer mensaje anima a los demás.'}</p></section>`}`;
 }
 
 // ---------- Recurso según su tipo ----------
-export function recurso(a: Activity, est: boolean): string {
+export function recurso(a: Activity, est: boolean, yo?: Student): string {
   const url = https(a.url);
-  if (a.type === 'survey') return encuesta(a, est);
+  if (a.type === 'survey') return encuesta(a, est, yo);
   if (a.type === 'glossary') return glosario(a, est);
   if (a.type === 'page') return a.body?.length || a.adjuntos?.length ? `<article class="card card-pad reading">${texto(a.body ?? [])}${(a.adjuntos ?? []).map((x) => `<img data-adj="${x.id}" alt="${esc(x.name.replace(/\.[^.]+$/, ''))}">`).join('')}</article>` : falta(a, est, 'La página está en blanco.', 'Escribir');
   if (a.type === 'video') return a.adjuntos?.length ? `<section class="card card-pad"><div class="co-visor" data-abre="${a.adjuntos[0].id}"></div></section>` : url && !/youtube\.com\/?$/.test(url) ? `<section class="card card-pad">${video(url, a.name)}</section>` : falta(a, est, 'Todavía no tiene video.', 'Poner video');
@@ -140,6 +143,8 @@ export function recurso(a: Activity, est: boolean): string {
   return archivos(a, est);
 }
 /** Los archivos de ejemplo de otras semanas solo tienen nombre: siguen con su vista de muestra. */
+/** Cuántos lo vieron: los de ejemplo tienen un número inventado. */
+export const vistoPor = (a: Activity) => `Visto por ${esPropia(a) ? cuantosVieron(a.id) : Math.max(cuantosVieron(a.id), 18 + Math.floor(rng(a.id)() * 13))}`;
 export const deMuestraFija = (a: Activity) => !esPropia(a) && !a.adjuntos && !https(a.url) && (a.type === 'file' || a.type === 'folder');
 
 export function grabacion(a: Activity, est: boolean): string {
@@ -164,15 +169,28 @@ export function resumen(a: Activity): string | undefined {
 }
 
 // ---------- Acciones ----------
-export interface Mano { a: Activity; est: boolean; guardar: (c: Partial<Activity>, aviso: string) => void; aviso: (t: string) => void }
+/** `yo`: el estudiante que usa su cuenta. Con `est` y sin `yo`, es la vista previa del profesor o la de la familia. */
+export interface Mano { a: Activity; est: boolean; yo?: Student; familia?: boolean; ahora: Date; dibujar: () => void; guardar: (c: Partial<Activity>, aviso: string) => void; aviso: (t: string) => void }
 const PREVIA = 'Es una vista previa: el estudiante lo hace desde su cuenta.';
-const ahora = () => new Date().toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const ahora = (d: Date) => d.toLocaleString('es-PE', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const copia = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 /** Botones de estas vistas. Devuelve true si atendió el toque. */
 export function clicContenido(el: HTMLElement, m: Mano): boolean {
   const { a } = m, b = (s: string) => el.closest<HTMLElement>(`[data-${s}]`);
-  if (b('jugar')) { const j = document.getElementById('jugar'); if (j) { iniciar(j, a, preguntasDe(a)); j.scrollIntoView({ block: 'center' }); if (m.est) b('jugar')!.closest('.st-result')?.remove(); } return true; }
+  if (b('seguir')) { m.dibujar(); return true; }
+  if (b('jugar')) {
+    const j = document.getElementById('jugar'), yo = m.yo, cuenta = yo && b('jugar')!.dataset.jugar !== 'practica';
+    if (j) {
+      iniciar(j, a, preguntasDe(a), cuenta ? (nota, min) => {
+        const e = entregaDe(a.id, yo.id), mejor = nota === undefined ? undefined : Math.max(nota, e?.nota ?? 0);
+        const ok = guardarEntrega(a.id, yo.id, { at: e && mejor === e.nota ? e.at : m.ahora.toISOString(), nota: mejor, min, intentos: (e?.intentos ?? 0) + 1 });
+        m.aviso(!ok ? 'No se pudo guardar: el navegador no tiene espacio.' : nota === undefined ? 'Repaso completado' : 'Tu nota quedó guardada');
+      } : undefined);
+      j.scrollIntoView({ block: 'center' }); if (m.est) b('jugar')!.closest('.st-result')?.remove();
+    }
+    return true;
+  }
   const bajar = b('bajar'), ver = b('ver'), de = (id?: string) => a.adjuntos?.find((x) => x.id === id);
   if (bajar) { const x = de(bajar.dataset.bajar); if (x) void urlDe(x).then((u) => { if (!u) { m.aviso('Este archivo se subió en otro equipo.'); return; } const l = Object.assign(document.createElement('a'), { href: u, download: x.name }); document.body.append(l); l.click(); l.remove(); }); return true; }
   if (ver) { const x = de(ver.dataset.ver), v = ver.closest('.co-adj')?.querySelector<HTMLElement>('.co-visor'); if (x && v) void mostrar(v, x).then(() => v.scrollIntoView({ block: 'nearest' })); return true; }
@@ -193,14 +211,20 @@ export function clicContenido(el: HTMLElement, m: Mano): boolean {
   return false;
 }
 export function envioContenido(f: HTMLFormElement, m: Mano): boolean {
-  if (!['encuesta', 'glos-form', 'foro-form', 'foro-resp'].includes(f.id)) return false;
-  if (m.est) { if (f.id === 'encuesta') f.outerHTML = `<section class="card card-pad co-falta"><p><b>¡Gracias!</b> Así termina la encuesta para el estudiante.</p></section>`; m.aviso(PREVIA); return true; }
-  const v = (s: string) => f.querySelector<HTMLInputElement>(s)!.value.trim(), a = m.a, yo = (text: string): ForumPost => ({ author: PROFE, role: 'docente', when: ahora(), text });
+  if (!['encuesta', 'glos-form', 'foro-form', 'foro-resp', 'entrega-form'].includes(f.id)) return false;
+  if (m.yo && f.id === 'entrega-form') return true;   // lo guarda entregar.ts
+  if (m.yo && f.id === 'encuesta') {
+    const d = new FormData(f), ok = guardarEntrega(m.a.id, m.yo.id, { at: m.ahora.toISOString(), respuestas: preguntasDe(m.a).map((_, i) => String(d.get(`e${i}`) ?? '').trim()) });
+    m.dibujar(); m.aviso(ok ? 'Respuestas enviadas' : 'No se pudo guardar: el navegador no tiene espacio.'); return true;
+  }
+  if (m.est && !m.yo) { if (f.id === 'encuesta') f.outerHTML = `<section class="card card-pad co-falta"><p><b>¡Gracias!</b> Así termina la encuesta para el estudiante.</p></section>`; m.aviso(m.familia ? 'Aquí solo puedes mirar: escribe tu hijo o hija desde su cuenta.' : PREVIA); return true; }
+  const quien = m.yo ? shortName(m.yo) : PROFE;
+  const v = (s: string) => f.querySelector<HTMLInputElement>(s)!.value.trim(), a = m.a, yo = (text: string): ForumPost => ({ author: quien, role: m.yo ? 'estudiante' : 'docente', when: ahora(m.ahora), text });
   if (f.id === 'glos-form') {
     const t = v('#glos-t'), d = v('#glos-d'), xs = terminosDe(a);
     if (!t || !d) return true;
     if (xs.some((x) => x.t.toLowerCase() === t.toLowerCase())) { m.aviso(`“${t}” ya está en el glosario`); return true; }
-    m.guardar({ terminos: [...xs, { t, d, por: PROFE }] }, `Término agregado: ${t}`); document.getElementById('glos-t')?.focus();
+    m.guardar({ terminos: [...xs, { t, d, por: quien }] }, `Término agregado: ${t}`); document.getElementById('glos-t')?.focus();
   } else {
     const t = v('textarea'); if (!t) return true;
     const hs = copia(hilosDe(a));
