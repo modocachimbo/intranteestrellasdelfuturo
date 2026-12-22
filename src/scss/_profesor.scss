@@ -107,9 +107,30 @@ html:root[data-diseno='profesor'] {
   .pf-nada { margin: 0 0 14px; padding: 16px 18px; border: 1px dashed var(--n-borde-2); border-radius: 8px; color: var(--n-texto-2); }
   .pf-volver { align-self: flex-start; .ico { transform: none; } }
   .pf-hoy small { display: block; &.col { color: var(--n-principal); font-weight: 700; } }
-  .pf-aulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-  .pf-aula { display: flex; align-items: center; gap: 18px; padding: 16px; .pf-elem { width: 92px; flex: none; b { font-size: 46px; margin-top: 2px; } } h3 { font-size: 24px; } p { margin: 2px 0 10px; color: var(--n-texto-3); font-weight: 600; font-size: 14px; } .rev { color: var(--n-texto); } }
-  .pf-acc { display: flex; flex-wrap: wrap; gap: 4px 16px; a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 800; font-size: 14px; } }
+  // Tarjetas de cursos: el profesor elige entre "etiquetas" y "bloque" (profesor/apariencia.ts)
+  .pf-aulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+  .pf-aula { position: relative; overflow: hidden; background: var(--n-sup); border: 1px solid var(--n-borde); border-radius: 14px; text-align: left; transition: transform .15s, border-color .15s;
+    &:hover { transform: translateY(-3px); border-color: var(--g); } &:focus-within { border-color: var(--g); }
+    h3 { margin: 0; font-size: 25px; a { color: var(--n-texto); text-decoration: none; &::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 13px; } &:focus-visible { outline: none; &::after { outline: 3px solid var(--g); outline-offset: -3px; } } } }
+    p { margin: 0; color: var(--n-texto-3); font-weight: 600; font-size: 14px; } }
+  .pf-acc { position: relative; z-index: 2; display: flex; gap: 6px; margin-left: auto; a { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: var(--g); background: color-mix(in srgb, var(--g) 14%, var(--n-sup)); &:hover { background: var(--g); color: var(--n-sobre); } } }
+  .pf-datos { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; span { padding: 4px 9px; border-radius: 7px; background: var(--n-alto); color: var(--n-texto-2); font-weight: 800; font-size: 12.5px; white-space: nowrap; }
+    .h { background: color-mix(in srgb, var(--g) 20%, var(--n-sup)); color: var(--g); } .v { background: color-mix(in srgb, var(--g-rojo) 24%, var(--n-sup)); color: #FF9A9A; } .ok { background: #143A2C; color: #5BE3A4; } }
+  .pf-aula.etiquetas { padding: 16px 18px 16px 24px; &::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; background: var(--g); }
+    .pf-sup { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-bottom: 8px; > .ico { color: var(--g); margin-left: auto; } .pf-acc + .ico { margin-left: 0; } }
+    .sec { padding: 3px 10px; border-radius: 6px; background: var(--g); color: var(--n-sobre); font-weight: 900; font-size: 13px; letter-spacing: .03em; text-transform: uppercase; } }
+  .pf-aula.bloque { display: grid; grid-template-columns: minmax(0, 1fr) 112px; min-height: 176px; .pf-izq { display: flex; flex-direction: column; padding: 16px 0 16px 18px; > .pf-acc { position: absolute; top: 16px; right: 118px; } }
+    .pf-av { margin-top: auto; padding-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--n-texto-2); i { display: block; height: 7px; margin-top: 5px; border-radius: 4px; background: var(--n-alto); overflow: hidden; } u { display: block; height: 100%; background: var(--g); } }
+    .pf-blo { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; padding: 12px 14px; background: var(--g); color: var(--n-sobre); clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); b { font: italic 900 54px/1 var(--f-titulo); } small { font-weight: 900; font-size: 12.5px; white-space: nowrap; } } }
+
+  // Elegir la vista
+  .pf-der { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .pf-vistas { display: flex; border: 2px solid var(--n-borde); border-radius: 8px; overflow: hidden; background: var(--n-sup); button { display: grid; place-items: center; width: 46px; height: 44px; border: 0; background: none; color: var(--n-texto-3); cursor: pointer; .ico { width: 22px; height: 22px; } &:hover { color: var(--n-texto); } &:focus-visible { outline-offset: -3px; } &[aria-pressed='true'] { background: var(--n-principal); color: var(--n-sobre); } } }
+  .pf-elige { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; > button { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 2px solid var(--n-borde); border-radius: 12px; background: var(--n-fondo); color: var(--n-texto); font: inherit; text-align: left; cursor: pointer; &:hover { border-color: var(--n-borde-2); } &[aria-pressed='true'] { border-color: var(--n-principal); em { background: var(--n-principal); color: var(--n-sobre); } }
+      small { color: var(--n-texto-2); font-size: 14px; } .pf-aula small { color: inherit; font-size: 12.5px; } } }
+  .pf-elige-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; b { font: italic 800 26px/1 var(--f-titulo); text-transform: uppercase; } em { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 7px; background: var(--n-alto); font-style: normal; font-weight: 800; font-size: 13px; } }
+  .pf-muestra { display: block; margin-top: auto; padding-top: 12px; pointer-events: none; max-width: 420px; width: 100%; }
+  .pf-nota { margin: 16px 0 0; color: var(--n-texto-3); font-weight: 600; }
 
   // Iconos de línea con relleno suave (core/iconos-profesor.ts): en el menú, cada parte tiene su color
   .sidebar .nav a { min-height: 45px; gap: 15px; color: var(--n-texto-2); .ico { width: 25px; height: 25px; color: var(--parte, var(--n-texto-3)); } &:hover { color: var(--n-texto); }

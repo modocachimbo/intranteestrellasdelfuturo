@@ -13,7 +13,7 @@ En línea: https://modocachimbo.github.io/intranteestrellasdelfuturo/
 | `panel.html` | Inicio del docente: bienvenida, aviso de cierre de notas, indicadores, estadística académica por rangos de nota, estrella del bimestre, mis cursos, semana y horario de hoy, comunicados y cumpleaños. |
 | `horario.html` | Horario semanal con recreos; cada clase abre su aula virtual. |
 | `cursos.html` | Mis cursos (académico): registrar notas, asistencia, estudiantes y sílabo por curso, filtrado por sede. En la intranet del profesor está unida con `aula-virtual.html`. |
-| `aula-virtual.html` | Aula virtual: una portada por curso y sección (botón destacado en el menú). |
+| `aula-virtual.html` | Aula virtual: una portada por curso y sección (botón destacado en el menú). En la intranet del profesor las tarjetas tienen dos vistas (Etiquetas y Bloque), que se eligen ahí mismo o en Ajustes → Apariencia (`src/ts/profesor/apariencia.ts`). |
 | `curso.html` | Aula virtual del curso (se dibuja con TypeScript desde los datos): Semana 0, bimestres, unidades y semanas; índice plegable, navegación entre semanas y periodos, modo edición y ventanas para añadir actividades. |
 | `notas.html` | Registro de notas numéricas (0–20) por competencias, con promedios automáticos y conclusión descriptiva. |
 | `movil.html` | Vista previa de la intranet dentro de un celular. |

@@ -33,6 +33,7 @@ import { BLOQUES, canEdit, canSee, findModule } from './modules';
 import { escalaView } from './views/escala';
 import { inicioView } from './views/inicio';
 import { inicioSimple } from './views/inicio-simple';
+import { aparienciaView, escucharVista } from '../profesor/apariencia';
 import { moduloView, sinPermisoView } from './views/modulo';
 
 injectSprite();
@@ -71,6 +72,7 @@ function start(): void {
       id: b.id, title: ES_PROFESOR && b.id === 'base' ? 'Mis colegios' : b.name,
       items: b.modulos.filter((m) => canSee(m, me.role)).map((m) => ({ id: m.id, label: ES_PROFESOR && m.id === 'institucion' ? 'Colegios y secciones' : ES_PROFESOR && m.id === 'usuarios' ? 'Estudiantes' : m.name, href: m.listo ? `#${m.id}` : `#m-${m.id}`, icon: m.icon, soon: !m.listo })),
     })).filter((g) => g.items.length),
+    ...(ES_PROFESOR ? [{ title: 'Personalizar', items: [{ id: 'apariencia', label: 'Apariencia', href: '#apariencia', icon: 'sliders' as const }] }] : []),
   ];
   const sedeSelect = vozHtml(`<label class="sede-pick">${ico('pin', 'ico-sm')}<span class="sr-only">Sede</span>
     <select id="sede-select"><option value="todas"${sede === 'todas' ? ' selected' : ''}>Todas las sedes</option>${getInst().sedes.map((s) => `<option value="${s.id}"${sede === s.id ? ' selected' : ''}>${s.name}</option>`).join('')}</select></label>`);
@@ -98,6 +100,7 @@ function start(): void {
     let html: string;
     refreshSedeNames();
     if (route === 'inicio' && INTRANET.id !== 'estrellas') html = inicioSimple(me, !!currentSession()?.samePassword);
+    else if (route === 'apariencia') html = aparienciaView();
     else if (route === 'inicio') {
       html = inicioView(me, sede === 'todas' || hasData(sede) ? sede : 'todas', new Date(), !!currentSession()?.samePassword);
       if (sede !== 'todas' && !hasData(sede)) html = html.replace('<main class="content overlap adm">', `<main class="content overlap adm"><section class="sec-alert info" role="note">${ico('pin')}<div><b>Esta sede todavía no tiene estudiantes ni pagos registrados.</b> Mientras tanto se muestran los datos de todas las sedes.</div></section>`);
@@ -153,7 +156,7 @@ function start(): void {
     const h = decodeURIComponent(location.hash.slice(1)) || 'inicio';
     if (route === 'escala' && h !== 'escala' && escalaDirty()) toast('Dejaste cambios sin guardar en la escala de notas. Se descartaron.');
     if (h !== 'escala') draft = null;
-    route = h === 'inicio' || h === 'escala' || h.startsWith('m-') || h.startsWith('institucion') || h.startsWith('usuarios') || h.startsWith('admision') || h.startsWith('carnes') || h.startsWith('matricula') || h.startsWith('traslados') || h.startsWith('tramites') || h.startsWith('expediente') ? h : 'inicio';
+    route = h === 'inicio' || (ES_PROFESOR && h === 'apariencia') || h === 'escala' || h.startsWith('m-') || h.startsWith('institucion') || h.startsWith('usuarios') || h.startsWith('admision') || h.startsWith('carnes') || h.startsWith('matricula') || h.startsWith('traslados') || h.startsWith('tramites') || h.startsWith('expediente') ? h : 'inicio';
     if (route.startsWith('matricula')) { const tab = route.split('-')[1]; mat.tab = (MAT_TABS.some((t) => t.id === tab) ? tab : 'resumen') as MatTab; }
     if (route.startsWith('traslados')) { const tab = route.split('-')[1]; tra.tab = (TRA_TABS.some((t) => t.id === tab) ? tab : 'resumen') as TraTab; }
     if (route.startsWith('tramites')) { const tab = route.split('-')[1]; const nt = (TRAM_TABS.some((t) => t.id === tab) ? tab : 'bandeja') as TramTab; if (nt !== tram.tab) { tram.q = ''; tram.tipo = 'todos'; } tram.tab = nt; }
@@ -258,6 +261,7 @@ function start(): void {
   const usrCtl = usrController({ me, dialog, render, state: usr, isAdmin: me.role === 'admin' });
 
   // ---------- Eventos ----------
+  if (ES_PROFESOR) escucharVista(() => { render(); toast('Listo. Tus cursos ya se ven así en Aula virtual.'); });
   document.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
     if (route.startsWith('institucion') && inst.change(t)) return;

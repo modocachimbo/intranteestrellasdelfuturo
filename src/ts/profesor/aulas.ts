@@ -7,26 +7,28 @@ import type { Sede } from '../core/institucion';
 import { INTRANET, db } from '../core/intranet';
 import { cambiarCuenta } from '../core/session';
 import { getUsuarios } from '../core/usuarios';
+import { botonesVista, escucharVista, vistaCursos } from './apariencia';
+import type { Vista } from './apariencia';
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export type Grupo = 'lima' | 'oro' | 'cielo' | 'uva';
-export interface AulaProf { id: string; sede: Sede; corto: string; grado: string; largo: string; n: number; revisar: number; notas: number; g: Grupo; lista: boolean }
+export interface AulaProf { id: string; sede: Sede; corto: string; seccion: string; anio: string; grado: string; largo: string; n: number; revisar: number; notas: number; hora: string; g: Grupo; lista: boolean }
 
-/** Avance de ejemplo hasta conectar las notas: por revisar y % de notas registradas. */
-const EJEMPLO: Record<string, [number, number]> = { 'mazo-s1-A': [2, 82], 'mazo-s2-A': [4, 74], 'mazo-s2-B': [0, 90], 'mazo-s3-A': [3, 61], 'mazo-s4-A': [1, 55], 'mazo-s5-A': [2, 48], 'sanmartin-s3-A': [5, 66], 'sanmartin-s4-B': [0, 71] };
+/** Datos de ejemplo hasta conectar las notas y el horario: por revisar, % de notas registradas y primera clase de la semana. */
+const EJEMPLO: Record<string, [number, number, string]> = { 'mazo-s1-A': [2, 82, 'Lun 09:35'], 'mazo-s2-A': [4, 74, 'Mar 09:35'], 'mazo-s2-B': [0, 90, 'Mié 11:20'], 'mazo-s3-A': [3, 61, 'Lun 07:50'], 'mazo-s4-A': [1, 55, 'Mar 13:00'], 'mazo-s5-A': [2, 48, 'Lun 11:20'], 'sanmartin-s3-A': [5, 66, 'Lun 14:15'], 'sanmartin-s4-B': [0, 71, ''] };
 /** Única sección que ya tiene su aula virtual armada. */
 const CON_AULA = 'mazo-s3-A';
 const GRUPOS: Grupo[] = ['lima', 'lima', 'oro', 'cielo', 'uva', 'oro'];
 
 export function misAulas(): AulaProf[] {
   const inst = getInst(), us = getUsuarios().users.filter((u) => u.tipo === 'estudiante' && u.estado === 'activo');
-  const grados = inst.niveles.flatMap((n) => n.grados.map((g, i) => ({ ...g, i })));
+  const grados = inst.niveles.flatMap((n) => n.grados.map((g, i) => ({ ...g, i, nivel: n.name })));
   return inst.sedes.flatMap((sede) => inst.secciones.filter((s) => s.sede === sede.id)
     .sort((a, b) => grados.findIndex((g) => g.id === a.grado) - grados.findIndex((g) => g.id === b.grado) || a.name.localeCompare(b.name))
     .map((s): AulaProf => {
       const g = grados.find((x) => x.id === s.grado), num = /^\d+/.exec(g?.name ?? '')?.[0] ?? (g?.name ?? '').slice(0, 1);
-      const [revisar, notas] = EJEMPLO[s.id] ?? [0, 0];
-      return { id: s.id, sede, corto: `${num}${s.name}`, grado: `${/^\d/.test(g?.name ?? '') ? `${num}.º` : g?.name ?? ''} ${s.name}`, largo: seccionLabel(inst, s), n: us.filter((u) => u.seccion === s.id).length, revisar, notas, g: GRUPOS[(g?.i ?? 0) % GRUPOS.length], lista: s.id === CON_AULA };
+      const [revisar, notas, hora] = EJEMPLO[s.id] ?? [0, 0, ''];
+      return { id: s.id, sede, corto: `${num}${s.name}`, seccion: s.name, anio: `${g?.name ?? ''} · ${g?.nivel ?? ''}`, grado: `${/^\d/.test(g?.name ?? '') ? `${num}.º` : g?.name ?? ''} ${s.name}`, largo: seccionLabel(inst, s), n: us.filter((u) => u.seccion === s.id).length, revisar, notas, hora, g: GRUPOS[(g?.i ?? 0) % GRUPOS.length], lista: s.id === CON_AULA };
     }));
 }
 export const enlaceAula = (a: AulaProf) => (a.lista ? 'curso.html' : `aula-virtual.html#${a.id}`);
@@ -62,9 +64,17 @@ const grupos = (pinta: (a: AulaProf) => string, clase: string) => {
 };
 const agregar = `<a class="btn btn-ghost" href="admin.html#institucion-sedes" data-ajustes>${ico('plus', 'ico-sm')}Agregar colegio</a>`;
 
-const tarjeta = (a: AulaProf) => `<article class="card pf-aula g-${a.g}"><a class="pf-elem g-${a.g}" href="${enlaceAula(a)}" aria-label="${a.lista ? 'Entrar al aula virtual' : 'Estudiantes'} de ${esc(a.grado)}"><span class="n">${a.n}</span><b>${esc(a.corto)}</b></a>
-  <div><h3>${esc(INTRANET.lugar)} ${esc(a.grado)}</h3><p>${a.revisar ? `<b class="rev">${a.revisar} por revisar</b>` : 'Al día'} · notas ${a.notas} %</p>
-  <div class="pf-acc">${a.lista ? `<a href="curso.html">${ico('aula', 'ico-sm')}Entrar</a>` : ''}<a href="#${a.id}">${ico('users', 'ico-sm')}Estudiantes</a>${a.lista ? `<a href="notas.html">${ico('grade', 'ico-sm')}Notas</a>` : ''}</div></div></article>`;
+/** Tarjeta de un curso. Toda la tarjeta abre el curso; los iconos son atajos cuando la sección ya tiene aula virtual. */
+export function tarjeta(a: AulaProf, vista: Vista): string {
+  const nombre = `<h3><a href="${enlaceAula(a)}" aria-label="${a.lista ? 'Entrar al aula virtual' : 'Estudiantes'} de ${esc(`${INTRANET.lugar} ${a.grado}, ${a.sede.name}`)}">${esc(INTRANET.lugar)}</a></h3><p>${esc(a.anio)}</p>`;
+  const atajo = (href: string, icon: string, t: string) => `<a href="${href}" aria-label="${t} de ${esc(a.grado)}" title="${t}">${ico(icon, 'ico-sm')}</a>`;
+  const acc = a.lista ? `<span class="pf-acc">${atajo(`#${a.id}`, 'users', 'Estudiantes')}${atajo('notas.html', 'grade', 'Notas')}</span>` : '';
+  const hora = a.hora ? `<span class="h">${a.hora}</span>` : '', rev = a.revisar ? `<span class="v">${a.revisar} por revisar</span>` : '<span class="ok">Al día</span>';
+  const n = `${a.n} ${a.n === 1 ? 'alumno' : 'alumnos'}`;
+  return vista === 'etiquetas'
+    ? `<article class="pf-aula etiquetas g-${a.g}"><div class="pf-sup"><span class="sec">Sección ${esc(a.seccion)}</span>${acc}${ico('arrow')}</div>${nombre}<div class="pf-datos">${hora}<span>${n}</span>${rev}</div></article>`
+    : `<article class="pf-aula bloque g-${a.g}"><div class="pf-izq">${acc}${nombre}<div class="pf-datos">${hora}${rev}</div><div class="pf-av">Notas ${a.notas} %<i><u style="width:${a.notas}%"></u></i></div></div><div class="pf-blo"><b>${esc(a.corto)}</b><small>${n}</small></div></article>`;
+}
 
 function detalle(a: AulaProf): string {
   const us = getUsuarios().users.filter((u) => u.tipo === 'estudiante' && u.seccion === a.id && u.estado === 'activo').sort((x, y) => x.apellidos.localeCompare(y.apellidos, 'es'));
@@ -83,9 +93,9 @@ export function aulaVirtualProfesor(): void {
   const pintar = () => {
     const a = misAulas().find((x) => x.id === decodeURIComponent(location.hash.slice(1)));
     if (sub) sub.textContent = `${getInst().sedes.length} colegios · ${misAulas().length} secciones a tu cargo`;
-    main.innerHTML = a ? detalle(a) : `<div class="pf-barra-col">${filtroColegios()}${agregar}</div>` + grupos(tarjeta, 'pf-aulas');
+    main.innerHTML = a ? detalle(a) : `<div class="pf-barra-col">${filtroColegios()}<div class="pf-der">${botonesVista()}${agregar}</div></div>` + grupos((x) => tarjeta(x, vistaCursos()), 'pf-aulas');
   };
-  escucharColegios(pintar);
+  escucharColegios(pintar); escucharVista(pintar);
   window.addEventListener('hashchange', () => { pintar(); window.scrollTo(0, 0); });
   pintar();
 }
