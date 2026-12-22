@@ -55,15 +55,17 @@ export function curso(d: Datos): string {
         ${d.est ? '' : `<div class="li-pie">${agregar(w)}</div>`}</div></details>`;
   };
   const p = periods.find((x) => x.id === d.view), u = us.find((x) => x.id === d.view), mostradas = p ? p.units.flatMap((x) => x.weeks) : u ? u.weeks : [intro];
-  const cortes = porBimestre ? periods.map((x) => boton(x.id, x.name, cuantas(x.units.flatMap((y) => y.weeks).length))) : us.map((x, i) => boton(x.id, `${corte().uno} ${i + 1}`, x.name));
+  const cortes = porBimestre ? periods.map((x) => boton(x.id, x.name, conFecha ? rangeShort(x.start, x.end) : cuantas(x.units.flatMap((y) => y.weeks).length))) : us.map((x, i) => boton(x.id, `${corte().uno} ${i + 1}`, x.name));
   const nuevoTema = (x: Unit) => (d.est || conFecha ? '' : `<button class="li-mas edit-only" type="button" data-nuevo-tema="${x.id}">${ico('plus', 'ico-sm')}${parte().nuevo}</button>`);
   const nuevoCorte = d.est ? '' : `<button class="li-mas edit-only" type="button" data-nuevo-corte>${ico('plus', 'ico-sm')}${corte().nuevo}</button>`;
   const cerrada = mostradas.some((w) => !d.abiertas.has(w.id)), enVista = mostradas.includes(d.actual);
-  const cabeza = p || u ? `<header class="li-barra"><div><h2>${esc((p ?? u)!.name)}${d.est ? '' : mini(`data-cambia-corte="${(p ?? u)!.id}"`, 'edit', 'Cambiar nombre')}</h2><p>${[p || conFecha ? rangeShort(mostradas[0]?.start ?? p!.start, mostradas[mostradas.length - 1]?.end ?? p!.end) : '', cuantas(mostradas.length)].filter(Boolean).join(' · ')}</p></div>
+  const titulo = (x: Unit) => `<h2${p ? ` id="${x.id}"` : ''}>${esc(x.name)}${d.est ? '' : mini(`data-cambia-corte="${x.id}"`, 'edit', `Cambiar: ${x.name}`)}<small>${cuantas(x.weeks.length)}</small></h2>`;
+  const primera = u ?? p?.units[0];   // el bimestre ya se lee en su botón: aquí va directo la unidad
+  const cabeza = p || u ? `<header class="li-barra">${primera ? titulo(primera) : '<h2></h2>'}
       ${d.actual.number && conFecha && (!enVista || mostradas.indexOf(d.actual) > 2) ? `<button class="btn btn-ghost" type="button" id="go-now">Ir a la semana ${d.actual.number}</button>` : ''}
       ${mostradas.length > 1 ? `<button class="btn btn-ghost" type="button" data-lista-todo="${cerrada ? 'abrir' : 'cerrar'}">${cerrada ? 'Abrir todo' : 'Cerrar todo'}</button>` : ''}
-      ${d.est ? '' : `<button class="btn btn-ghost edit-only" type="button" id="organizar">${ico('gear', 'ico-sm')}Organizar</button>`}</header>` : '';
-  const cuerpo = p ? p.units.map((x) => `<h3 class="li-uni" id="${x.id}">${esc(x.name)}${d.est ? '' : mini(`data-cambia-corte="${x.id}"`, 'edit', 'Cambiar nombre de la unidad')}</h3>${x.weeks.map(fila).join('')}${nuevoTema(x)}`).join('') + nuevoCorte
+      ${d.est ? '' : `${p ? `<button class="btn btn-ghost edit-only" type="button" data-cambia-corte="${p.id}">${ico('edit', 'ico-sm')}Nombre del bimestre</button>` : ''}<button class="btn btn-ghost edit-only" type="button" id="organizar">${ico('gear', 'ico-sm')}Organizar</button>`}</header>` : '';
+  const cuerpo = p ? p.units.map((x, i) => `${i ? `<header class="li-barra">${titulo(x)}</header>` : ''}${x.weeks.map(fila).join('')}${nuevoTema(x)}`).join('') + nuevoCorte
     : u ? (u.weeks.length ? u.weeks.map(fila).join('') : '<p class="li-nada">Todavía no tiene nada.</p>') + nuevoTema(u) + nuevoCorte : fila(intro);
   return `<div class="pa-lista g-${color}"><nav class="pa-cortes${porBimestre ? '' : ' muchos'}" aria-label="Partes del curso">${boton('s0', 'Inicio', 'Presentación')}${cortes.join('')}</nav>
     <main class="li-cuerpo" id="aula-content">${cabeza}${cuerpo}</main></div>`;
