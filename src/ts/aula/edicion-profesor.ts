@@ -3,7 +3,7 @@
 import { ico } from '../core/icons';
 import { misAulas } from '../profesor/aulas';
 import type { AulaProf } from '../profesor/aulas';
-import { COMPETENCIAS } from './catalog';
+import { COMPETENCIAS, TYPES } from './catalog';
 import { MEET } from './data/quimica-3a';
 import { esc } from './render';
 import { Store, allWeeks } from './store';
@@ -18,6 +18,14 @@ const CON_ENLACE: ActivityType[] = ['file', 'folder', 'url', 'video', 'live'];
 const CON_ENTREGA: ActivityType[] = ['assign', 'quiz', 'h5p'];
 const cabeza = (id: string, icono: string, titulo: string, sub: string, idIcono = '') => `<div class="win-head"><span class="ico-tile"${idIcono ? ` id="${idIcono}"` : ''}>${ico(icono)}</span>
   <div class="grow"><h2 id="${id}-t">${titulo}</h2><p id="${id}-sub">${sub}</p></div><button class="win-close" type="button" data-close aria-label="Cerrar">${ico('close')}</button></div>`;
+
+/** Todo lo que se puede agregar, a la vista: lo que hace el estudiante y lo que solo consulta. */
+const ELEGIR: [string, [ActivityType, string][]][] = [
+  ['Actividades', [['assign', 'Suben un trabajo y lo calificas'], ['quiz', 'Preguntas con nota automática'], ['h5p', 'Crucigramas y videos'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
+  ['Recursos', [['file', 'PDF, Word, PowerPoint, imagen'], ['video', 'De YouTube o Drive'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
+];
+export const elegirTipo = (): string => `<dialog class="win" id="win-chooser" aria-labelledby="win-chooser-t">${cabeza('win-chooser', 'plus', '¿Qué quieres agregar?', '')}
+  <div class="win-body pa-elegir">${ELEGIR.map(([t, xs]) => `<section><h3>${t}</h3><div>${xs.map(([id, d]) => `<button class="chooser-item cat-${TYPES[id].cat}" type="button" data-type="${id}"><span class="ic">${ico(TYPES[id].icon)}</span><span><b>${TYPES[id].name}</b><small>${d}</small></span></button>`).join('')}</div></section>`).join('')}</div></dialog>`;
 
 export function formulario(): string {
   return `<dialog class="win corta" id="win-form" aria-labelledby="win-form-t"><form id="act-form" class="win-form">

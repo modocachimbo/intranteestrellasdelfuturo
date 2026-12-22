@@ -15,7 +15,7 @@ export interface ActivityCtx {
   prev: { a: Activity; week: Week } | null;
   next: { a: Activity; week: Week } | null;
   now: Date;
-  /** Vista del estudiante: su contenido propio (examen o tarea) o '' si la página es la misma sin los datos del docente. */
+  /** Vista del estudiante: lo que hace ahí (tarea o examen) o '' si la página es la misma sin los datos del docente. */
   est?: string;
 }
 
@@ -197,7 +197,7 @@ function forumView(c: ActivityCtx): string {
       <div class="posts" id="posts">${posts.map((p, i) => post(p, i)).join('')}</div>
     </div>
     <aside class="act-side">
-      ${statCard('Participación', [['Temas', posts.length], ['Respuestas', posts.reduce((n, p) => n + (p.replies?.length ?? 0), 0)], ['Estudiantes que participaron', `${Math.max(0, people - 1)} de ${STUDENTS.length}`]])}
+      ${est ? '' : statCard('Participación', [['Temas', posts.length], ['Respuestas', posts.reduce((n, p) => n + (p.replies?.length ?? 0), 0)], ['Estudiantes que participaron', `${Math.max(0, people - 1)} de ${STUDENTS.length}`]])}
       <section class="card card-pad side-card"><h2 class="sec-t">${ico('bell', 'ico-sm')}Suscripción</h2><p class="muted">Recibe una notificación cuando alguien escriba.</p><button class="btn btn-soft" type="button" data-toggle-sub aria-pressed="true">${ico('bell', 'ico-sm')}Suscrito</button></section>
     </aside>
   </div>`;
@@ -284,7 +284,7 @@ function resourceView(c: ActivityCtx): string {
 // ---------- Entrada ----------
 export function activityView(c: ActivityCtx): string {
   const t = TYPES[c.a.type];
-  const body = c.est ? (c.a.type === 'assign' ? c.est : `${hero(c, '')}${description(c.a)}${c.est}`)
+  const body = c.est ? `${hero(c, '')}${description(c.a)}${c.est}`
     : c.a.type === 'assign' ? assignView(c)
     : c.a.type === 'quiz' || c.a.type === 'h5p' ? quizView(c)
     : c.a.type === 'forum' ? forumView(c)
