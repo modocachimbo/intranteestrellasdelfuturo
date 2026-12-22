@@ -4,6 +4,7 @@
    - Los permisos de cada rol del personal se definen módulo por módulo (ver / editar).
    - Siempre debe quedar al menos un Administrador del sistema activo.
    Al conectar la base de datos, esto se guarda en el servidor (aquí, en el navegador). */
+import { ES_PROFESOR, INTRANET, VACIA, claveDb, correoEjemplo, db } from './intranet';
 import { BLOQUES } from '../admin/modules';
 import { STUDENTS, rng } from '../aula/data/students';
 
@@ -68,7 +69,7 @@ function semilla(): UsuariosStore {
   const cel = () => `9${String(Math.floor(r() * 99999999)).padStart(8, '0')}`;
   const accesos = ['Hoy, 7:52 a. m.', 'Hoy, 10:15 a. m.', 'Ayer, 6:40 p. m.', 'Hace 2 días', 'Hace 5 días', 'Hace 2 semanas'];
   const acc = () => accesos[Math.floor(r() * accesos.length)];
-  const mail = (n: string, a: string) => `${n.split(' ')[0]}.${a.split(' ')[0]}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() + '@estrellasdelfuturo.edu.pe';
+  const mail = (n: string, a: string) => `${n.split(' ')[0]}.${a.split(' ')[0]}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase() + `@${correoEjemplo()}`;
   const FIJOS = new Set(['11111111', '22222222', '33333333', '44444444', '55555555', '66666666', '77777777', '88888888', '99999999']);
   const dniLibre = () => { let x = dni(); while (FIJOS.has(x) || users.some((u) => u.dni === x)) x = dni(); return x; };
   const add = (u: Omit<Usuario, 'id' | 'creado' | 'estado' | 'dni' | 'phone' | 'email'> & Partial<Usuario>) =>
@@ -110,6 +111,20 @@ function semilla(): UsuariosStore {
   return { version: 1, known: BLOQUES.flatMap((b) => b.modulos.map((m) => m.id)), users, roles, historial: [{ at: '2026-03-02T08:00:00', by: 'Luis Paredes Vega · Administrador del sistema', summary: 'Carga inicial de cuentas del año 2026.' }] };
 }
 
+/** Con qué arranca cada intranet: las de ejemplo con sus cuentas; las nuevas solo con su administrador. */
+function inicial(): UsuariosStore {
+  const d = semilla();
+  if (INTRANET.id === 'estrellas') return d;
+  const at = `${INTRANET.creado}T08:00:00`;
+  const historial = [{ at, by: 'Plataforma', summary: 'Intranet creada con su cuenta de administración.' }];
+  const cuenta = (code: string, x: Partial<Usuario>): Usuario => ({ id: code.toLowerCase(), code, tipo: 'personal', role: 'admin', nombres: INTRANET.admin.nombres, apellidos: INTRANET.admin.apellidos, dni: INTRANET.admin.dni, email: '', phone: '', sede: '', estado: 'activo', creado: at, ...x });
+  const admin = cuenta('ADM001', { cargo: ES_PROFESOR ? 'Administración de mi aula' : 'Administrador del sistema' });
+  // Un profesor tiene dos cuentas con su mismo DNI: al entrar elige dar clases o administrar su aula
+  const propias = ES_PROFESOR ? [cuenta('DOC001', { tipo: 'docente', role: 'docente', especialidad: INTRANET.lugar }), admin] : [admin];
+  const alumnos = ES_PROFESOR && !VACIA ? d.users.filter((u) => u.tipo === 'estudiante' || (u.tipo === 'apoderado' && u.code !== 'APO032')) : [];
+  return { ...d, users: [...propias, ...alumnos], historial };
+}
+
 const KEY = 'ef-usuarios-v2';   // v2: el usuario para entrar es el DNI
 export const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 let cache: UsuariosStore | null = null;
@@ -117,10 +132,10 @@ let cache: UsuariosStore | null = null;
 export function getUsuarios(): UsuariosStore {
   if (cache) return cache;
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = db.getItem(KEY);
     if (raw) { const d = JSON.parse(raw) as UsuariosStore; if (d?.version === 1 && d.users?.length && d.roles?.length) return (cache = conModulosNuevos(d)); }
   } catch { /* dato dañado o sin almacenamiento */ }
-  return (cache = semilla());
+  return (cache = inicial());
 }
 /** Cuando el sistema agrega módulos nuevos, los roles guardados reciben sus permisos recomendados. */
 function conModulosNuevos(d: UsuariosStore): UsuariosStore {
@@ -132,16 +147,16 @@ function conModulosNuevos(d: UsuariosStore): UsuariosStore {
   const aux = d.roles.find((r) => r.id === 'auxiliar');
   if (aux && nuevos.includes('carnes')) aux.perms.carnes = 'editar';
   d.known = ids;
-  try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* sin almacenamiento */ }
+  try { db.setItem(KEY, JSON.stringify(d)); } catch { /* sin almacenamiento */ }
   return d;
 }
 export function saveUsuarios(d: UsuariosStore): boolean {
   cache = d;
-  try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; }
+  try { db.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; }
 }
-export const resetUsuarios = () => semilla();
+export const resetUsuarios = () => inicial();
 // Si otra pestaña cambia los usuarios, se vuelve a leer
-try { window.addEventListener('storage', (e) => { if (e.key === KEY) cache = null; }); } catch { /* sin ventana */ }
+try { window.addEventListener('storage', (e) => { if (e.key === claveDb(KEY)) cache = null; }); } catch { /* sin ventana */ }
 
 // ---------- Ayudas ----------
 export const fullName = (u: Usuario) => `${u.nombres} ${u.apellidos}`.trim();

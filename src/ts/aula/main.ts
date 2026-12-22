@@ -1,4 +1,5 @@
 /* Aula virtual: estado, rutas (#b4, #s30, #a-12, #participantes…), modo edición y ventanas. */
+import { VACIA, db } from '../core/intranet';
 import { TYPES } from './catalog';
 import { fechaHora, hora, now as nowFn, today } from './calendar';
 import { QUIMICA_3A } from './data/quimica-3a';
@@ -25,11 +26,12 @@ import type { Activity, ActivityType, BankQuestion, Course, Week } from './types
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
 const ls = {
-  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignorar */ } },
+  get: (k: string) => { try { return db.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { db.setItem(k, v); } catch { /* ignorar */ } },
 };
 
 // ---------- Datos ----------
+if (VACIA) location.replace('panel.html');   // el aula todavía es de ejemplo
 const course: Course = QUIMICA_3A;      // ← para otro curso, cambiar este import
 const store = new Store(course.id);
 store.apply(course);

@@ -1,4 +1,5 @@
 /* Portal del estudiante (estudiante.html): inicio, cursos, tareas, calificaciones, horario y comunicados. */
+import { ES_PROFESOR, INTRANET, VACIA, db, moduloActivo } from '../core/intranet';
 import { fechaHora, now as nowFn, relativo } from '../aula/calendar';
 import { fmtNota, getEscala } from '../core/escala';
 import { ico, injectSprite } from '../core/icons';
@@ -194,8 +195,8 @@ function inicio(now: Date): string {
       </div>
       <div class="stu-avg">${promIV !== null ? nota(promIV, true) : ''}<span>Promedio del IV bimestre<br><small>parcial</small></span></div>
     </section>
-    ${llegada()}
-    ${matriculaCard()}${tramAviso()}
+    ${moduloActivo('carnes') ? llegada() : ''}
+    ${moduloActivo('matricula') ? matriculaCard() : ''}${moduloActivo('tramites') ? tramAviso() : ''}
     <section class="kpis" aria-label="Resumen">
       <a class="card kpi" href="#tareas"><span class="ico-tile y">${ico('tasks')}</span><span><span class="lbl">Por entregar</span><br><span class="num">${pend.length}</span><br><span class="sub">${pend[0]?.due ? `Próxima: ${relativo(pend[0].due, now)}` : 'Nada pendiente'}</span></span></a>
       <a class="card kpi" href="#tareas"><span class="ico-tile g">${ico('checkc')}</span><span><span class="lbl">Calificadas</span><br><span class="num">${ts.filter((t) => t.estado === 'calificada').length}</span><br><span class="sub">este bimestre</span></span></a>
@@ -223,13 +224,13 @@ function inicio(now: Date): string {
 function cursos(): string {
   return `${band('book', 'Mis cursos', `${SEC.corto} · Año escolar 2026`)}
   <main class="content overlap stu">${padreBar()}
-    ${ALUMNO?.seccion ? `<div class="stu-ficha-row"><span class="muted small">Tus cursos de este año y sus horas están en tu ficha de matrícula.</span><button type="button" class="btn btn-soft sm" data-ficha="${getMat().cfg.anio - 1}">${ico('file', 'ico-sm')}Ficha de matrícula ${getMat().cfg.anio - 1}</button></div>` : ''}
+    ${ALUMNO?.seccion && moduloActivo('matricula') ? `<div class="stu-ficha-row"><span class="muted small">Tus cursos de este año y sus horas están en tu ficha de matrícula.</span><button type="button" class="btn btn-soft sm" data-ficha="${getMat().cfg.anio - 1}">${ico('file', 'ico-sm')}Ficha de matrícula ${getMat().cfg.anio - 1}</button></div>` : ''}
     <section class="stu-courses">${CURSOS.map((c: Curso) => { const p = promedio(c.notas); return `<${c.aula ? 'a href="#tareas"' : 'div'} class="card stu-course" style="--c:${c.color}">
       <div class="sc-top"><span class="tile">${ico(c.icon)}</span>${c.aula ? '<span class="chip green">Aula virtual</span>' : ''}</div>
       <b>${c.name}</b><small>${c.teacher}</small>
       <div class="sc-foot"><span>Promedio</span>${nota(p)}</div>
     </${c.aula ? 'a' : 'div'}>`; }).join('')}</section>
-    <p class="muted small center">Por ahora solo Química tiene aula virtual. Los demás cursos se irán activando.</p>
+    ${ES_PROFESOR ? '' : '<p class="muted small center">Por ahora solo Química tiene aula virtual. Los demás cursos se irán activando.</p>'}
   </main>`;
 }
 
@@ -280,7 +281,7 @@ function horarioView(now: Date): string {
     <section class="card card-pad"><div class="table-wrap"><table class="stu-horario">
       <thead><tr><th>Hora</th>${DIAS.map((x, i) => `<th${i === d ? ' class="today"' : ''}>${x}</th>`).join('')}</tr></thead>
       <tbody>${HORARIO.map((h) => h.dias.every((x) => !x) ? `<tr class="recreo"><th>${h.hora}</th><td colspan="5">Recreo</td></tr>`
-        : `<tr><th>${h.hora}</th>${h.dias.map((id, i) => { const c = curso(id!); return `<td${i === d ? ' class="today"' : ''}><span class="hc" style="--c:${c.color}">${c.name}</span></td>`; }).join('')}</tr>`).join('')}</tbody>
+        : `<tr><th>${h.hora}</th>${h.dias.map((id, i) => { if (!id) return `<td${i === d ? ' class="today"' : ''}></td>`; const c = curso(id); return `<td${i === d ? ' class="today"' : ''}><span class="hc" style="--c:${c.color}">${c.name}</span></td>`; }).join('')}</tr>`).join('')}</tbody>
     </table></div></section>
   </main>`;
 }
@@ -311,17 +312,17 @@ function start(): void {
   const go = () => {
     const h = location.hash.slice(1) || 'inicio';
     const [base, sub] = h.split('-');
-    const r = TITLES[base] ? base : 'inicio';
+    const r = TITLES[base] && (base !== 'carne' || moduloActivo('carnes')) && (base !== 'tramites' || moduloActivo('tramites')) ? base : 'inicio';
     const now = nowFn();
     root.innerHTML = r === 'cursos' ? cursos() : r === 'tareas' ? tareasView(now, sub ?? 'pendientes') : r === 'notas' ? notasView()
       : r === 'horario' ? horarioView(now) : r === 'comunicados' ? comunicadosView() : r === 'carne' ? carneView() : r === 'tramites' ? tramitesView() : inicio(now);
     markCurrent(r);
-    document.title = `${TITLES[r]} · Estrellas del Futuro`;
+    document.title = `${TITLES[r]} · ${INTRANET.corto}`;
     if (base !== 'tareas' || !sub) window.scrollTo(0, 0);
   };
   document.addEventListener('click', (e) => {
     const hj = (e.target as HTMLElement).closest<HTMLElement>('[data-hijo]');
-    if (hj) { try { localStorage.setItem('ef-hijo', hj.dataset.hijo!); } catch { /* sin almacenamiento */ } location.reload(); return; }
+    if (hj) { try { db.setItem('ef-hijo', hj.dataset.hijo!); } catch { /* sin almacenamiento */ } location.reload(); return; }
     if ((e.target as HTMLElement).closest('[data-mat-confirm]')) { confirmarMatricula(); return; }
     const aviso = (m: string) => { go(); let el = document.querySelector<HTMLElement>('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); } el.textContent = m; el.classList.add('show'); clearTimeout(Number(el.dataset.timer)); el.dataset.timer = String(window.setTimeout(() => el!.classList.remove('show'), 3500)); };
     if ((e.target as HTMLElement).closest('[data-tram-nueva]') && ALUMNO) { nuevaSolicitud(ALUMNO, aviso); return; }
@@ -338,6 +339,7 @@ function start(): void {
     el.textContent = t.dataset.toast!; el.classList.add('show');
     clearTimeout(Number(el.dataset.timer)); el.dataset.timer = String(window.setTimeout(() => el!.classList.remove('show'), 3000));
   });
+  if (VACIA) { root.innerHTML = `${band('home', `Hola, ${acc!.name.split(' ')[0]}`, INTRANET.corto)}<main class="content overlap stu"><section class="card card-pad empty-state">${ico('book', 'ico-lg')}<h2>Todavía no hay cursos publicados</h2><p class="muted">Aquí verás tus cursos, tareas y notas cuando tu institución los active.</p></section></main>`; return; }
   window.addEventListener('hashchange', go);
   go();
 }

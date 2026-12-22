@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admisión · Las Estrellas del Futuro</title>
 <link rel="icon" href="logo.png">
+<script src="assets/js/marca.js?v=202612221000"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=202611082028">
-<link rel="stylesheet" href="assets/css/postula.css?v=202611082028">
+<link rel="stylesheet" href="assets/css/styles.css?v=202612221000">
+<link rel="stylesheet" href="assets/css/postula.css?v=202612221000">
 </head>
 <body class="postula">
   <header class="po-hero">
-    <img src="logo.png" alt="Logo de IEP Las Estrellas del Futuro">
-    <div><p class="eyebrow">Admisión <span id="p-anio">2027</span></p><h1>Sé parte de Las Estrellas del Futuro</h1><p>Llena esta ficha y te llamaremos para coordinar una visita y los siguientes pasos.</p></div>
+    <img src="logo.png" alt="" data-marca="logo">
+    <div><p class="eyebrow">Admisión <span id="p-anio">2027</span></p><h1>Sé parte de <span data-marca="corto"></span></h1><p>Llena esta ficha y te llamaremos para coordinar una visita y los siguientes pasos.</p></div>
   </header>
   <main class="po-main">
     <p class="po-closed" id="cerrado" hidden>Las inscripciones están cerradas por ahora. Escríbenos para la lista de espera.</p>
@@ -43,7 +44,7 @@
     </form>
     <section class="po-card po-done" id="ok" hidden><h2>¡Gracias! Recibimos la ficha de <span id="ok-name"></span>.</h2><p>Secretaría te escribirá por WhatsApp en las próximas 48 horas para coordinar una visita.</p><a class="btn btn-ghost" href="postula.html">Enviar otra ficha</a></section>
   </main>
-  <p class="login-foot">© 2026 IEP Las Estrellas del Futuro · Mazo, Végueta</p>
-<script src="assets/js/postula.js?v=202611082028"></script>
+  <p class="login-foot" data-marca="pie"></p>
+<script src="assets/js/postula.js?v=202612221000"></script>
 </body>
 </html>

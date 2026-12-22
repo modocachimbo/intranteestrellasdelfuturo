@@ -1,5 +1,6 @@
 /* Registro de ingreso y salida con el carné (QR o código de barras = DNI).
    Cada marca genera el aviso para los apoderados del estudiante ("Camila llegó al colegio a las 7:42"). */
+import { db } from './intranet';
 import { getInst } from './institucion';
 import { fullName, getUsuarios, normDni } from './usuarios';
 import type { Usuario } from './usuarios';
@@ -8,8 +9,8 @@ export interface Marca { id: string; at: string; userId: string; dni: string; ti
 const KEY = 'ef-asistencia';
 const TOLERANCIA_MIN = 10;   // minutos después de la hora de entrada del turno
 
-export function getMarcas(): Marca[] { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Marca[]; } catch { return []; } }
-function saveMarcas(m: Marca[]): void { try { localStorage.setItem(KEY, JSON.stringify(m.slice(-500))); } catch { /* sin almacenamiento */ } }
+export function getMarcas(): Marca[] { try { return JSON.parse(db.getItem(KEY) ?? '[]') as Marca[]; } catch { return []; } }
+function saveMarcas(m: Marca[]): void { try { db.setItem(KEY, JSON.stringify(m.slice(-500))); } catch { /* sin almacenamiento */ } }
 export const hoyISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const marcasDe = (userId: string, dia = hoyISO()) => getMarcas().filter((m) => m.userId === userId && hoyISO(new Date(m.at)) === dia);
 export const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-PE', { hour: 'numeric', minute: '2-digit' });

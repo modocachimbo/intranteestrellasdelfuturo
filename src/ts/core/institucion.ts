@@ -1,6 +1,8 @@
 /* Datos de la institución: sedes, año escolar, niveles y grados, secciones, turnos, aulas y datos para documentos.
    Lo configura Dirección / Administración (admin.html#institucion) y lo usa todo el sistema.
    Reglas: siempre debe quedar al menos una sede, un nivel, un grado por nivel, un turno, un periodo y un aula por sede. */
+import { ES_PROFESOR, INTRANET, VACIA, db } from './intranet';
+
 
 export interface Sede { id: string; name: string; address: string; district: string; codigoModular: string; director: string; phone: string; niveles: string[] }
 export interface Grado { id: string; name: string }
@@ -105,20 +107,40 @@ function semilla(): Institucion {
 const KEY = 'ef-institucion';
 export const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
+/** Con qué arranca cada intranet: Las Estrellas con su ejemplo completo; las demás con lo mínimo y su propio nombre. */
+function inicial(): Institucion {
+  const d = semilla();
+  if (INTRANET.id === 'estrellas') return d;
+  const datos: DatosColegio = { nombre: INTRANET.nombre, ruc: '', ugel: '', resolucion: '', lema: '', frase: d.datos.frase, firma: `${INTRANET.admin.nombres} ${INTRANET.admin.apellidos}`.trim(), cargoFirma: ES_PROFESOR ? 'Docente' : 'Dirección', logo: '' };
+  const historial = [{ at: `${INTRANET.creado}T08:00:00`, by: 'Plataforma', summary: 'Intranet creada.' }];
+  const feriados = d.feriados.filter((f) => f.id !== 'a1');
+  if (ES_PROFESOR && !VACIA) {
+    // Las clases del profesor de ejemplo: secundaria de una sede
+    return { ...d, datos, historial, feriados, niveles: d.niveles.filter((n) => n.id === 'secundaria'), sedes: d.sedes.filter((s) => s.id === 'mazo').map((s) => ({ ...s, niveles: ['secundaria'], director: '', phone: '', codigoModular: '' })),
+      aulas: d.aulas.filter((a) => a.sede === 'mazo'), secciones: d.secciones.filter((s) => s.sede === 'mazo' && s.grado.startsWith('s')).map((s) => ({ ...s, tutor: '' })) };
+  }
+  const niveles = ES_PROFESOR ? d.niveles.filter((n) => n.id === 'secundaria') : d.niveles;
+  const sede: Sede = { id: 'principal', name: 'Sede principal', address: '', district: INTRANET.lugar, codigoModular: '', director: '', phone: '', niveles: niveles.map((n) => n.id) };
+  const grados = niveles.flatMap((n) => n.grados);
+  const aulas: Aula[] = grados.map((_, i) => ({ id: `principal-a${i + 1}`, sede: 'principal', name: `Aula ${101 + i}`, tipo: 'aula', capacidad: 30, piso: '1.º' }));
+  const secciones: Seccion[] = grados.map((g, i) => ({ id: `principal-${g.id}-A`, sede: 'principal', grado: g.id, name: 'A', turno: 'm', aula: aulas[i].id, vacantes: 30, tutor: '' }));
+  return { ...d, datos, historial, feriados, niveles, sedes: [sede], aulas, secciones };
+}
+
 export function getInst(): Institucion {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = db.getItem(KEY);
     if (raw) {
       const d = JSON.parse(raw) as Institucion;
       if (d?.version === 1 && d.sedes?.length && d.niveles?.length && d.turnos?.length && d.periodos?.length) return d;
     }
   } catch { /* dato dañado o sin almacenamiento: se usan los datos de ejemplo */ }
-  return semilla();
+  return inicial();
 }
 export function saveInst(d: Institucion): boolean {
-  try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; }
+  try { db.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; }
 }
-export const resetInst = (): Institucion => semilla();
+export const resetInst = (): Institucion => inicial();
 
 // ---------- Ayudas ----------
 export const norm = (s: string) => s.trim().replace(/\s+/g, ' ');

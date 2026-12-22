@@ -1,5 +1,6 @@
 /* Trámites y documentos: mesa de partes virtual (solicitudes de padres con seguimiento) y documentos oficiales
    (constancias y certificados) con plantilla, numeración y código de verificación por QR. */
+import { INTRANET, VACIA, db } from './intranet';
 import { rng } from '../aula/data/students';
 import type { Institucion } from './institucion';
 import { getInst, hoyISO } from './institucion';
@@ -55,7 +56,7 @@ export interface Voucher { img: string; medio: string; operacion: string; monto:
 export interface Banco { banco: string; cuenta: string; cci: string }
 export interface Cuentas { titular: string; yape: string; plin: string; yapeQr?: string; bancos: Banco[]; nota: string; ejemplo?: boolean }
 export const MEDIOS_PORTAL = ['Yape', 'Plin', 'Transferencia', 'Depósito en agente'];
-const CUENTAS_BASE: Cuentas = { titular: 'IEP Las Estrellas del Futuro', yape: '952712898', plin: '952712898', bancos: [{ banco: 'BCP', cuenta: '000-0000000-0-00', cci: '002-000-000000000000-00' }], nota: 'En el mensaje del Yape o la transferencia escribe el nombre del estudiante.', ejemplo: true };
+const CUENTAS_BASE: Cuentas = { titular: INTRANET.id === 'estrellas' ? 'IEP Las Estrellas del Futuro' : INTRANET.corto, yape: INTRANET.id === 'estrellas' ? '952712898' : '', plin: INTRANET.id === 'estrellas' ? '952712898' : '', bancos: INTRANET.id !== 'estrellas' ? [] : [{ banco: 'BCP', cuenta: '000-0000000-0-00', cci: '002-000-000000000000-00' }], nota: 'En el mensaje del Yape o la transferencia escribe el nombre del estudiante.', ejemplo: true };
 
 export interface Evento { at: string; by: string; texto: string; estado?: EstadoTram; padre?: boolean }
 export interface Solicitud {
@@ -117,6 +118,7 @@ function semilla(): TramStore {
       solicitante: { nombre: a ? `${a.nombres} ${a.apellidos}` : 'Apoderado', dni: a?.dni ?? '', parentesco: a?.parentesco ?? 'Apoderado', celular: a?.phone ?? '', userId: a?.id },
       detalle, at, vence: at.slice(0, 10), eventos: ev, ...(p.costo && estado !== 'observado' && estado !== 'recibido' ? { pago: { monto: p.costo, medio: 'Yape', recibo: `B001-00${4100 + s.seq.EXP}`, fecha: at.slice(0, 10) } } : {}), ...extra });
   };
+  if (INTRANET.id !== 'estrellas') return s;
   add('EST001', 'estudio', 'listo', '2026-11-03T09:10:00', 'Portal', 'Para el seguro de salud de mi trabajo.');
   add('EST001', 'conducta', 'revision', '2026-11-06T18:40:00', 'Portal', 'Me lo piden para una beca de inglés.');
   add('EST004', 'certificado', 'revision', '2026-11-02T11:00:00', 'Presencial', 'Certificado de 1.º y 2.º de secundaria para traslado.');
@@ -141,14 +143,14 @@ function semilla(): TramStore {
 
 export function getTram(): TramStore {
   let d: TramStore | null = null;
-  try { const raw = localStorage.getItem(KEY); if (raw) { const x = JSON.parse(raw) as TramStore; if (x?.version === 1 && Array.isArray(x.solicitudes)) d = x; } } catch { /* dato dañado */ }
+  try { const raw = db.getItem(KEY); if (raw) { const x = JSON.parse(raw) as TramStore; if (x?.version === 1 && Array.isArray(x.solicitudes)) d = x; } } catch { /* dato dañado */ }
   d ??= semilla();
   for (const k of Object.keys(BASE) as TipoTram[]) d.plantillas[k] ??= JSON.parse(JSON.stringify(BASE[k])) as Plantilla;
   d.firma ??= {};
   d.cuentas ??= JSON.parse(JSON.stringify(CUENTAS_BASE)) as Cuentas;
   return d;
 }
-export function saveTram(d: TramStore): boolean { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
+export function saveTram(d: TramStore): boolean { try { db.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
 export const resetTram = () => semilla();
 export const plantillaBase = (t: TipoTram) => JSON.parse(JSON.stringify(BASE[t])) as Plantilla;
 
@@ -168,4 +170,4 @@ export function nuevoNumero(d: TramStore, tipo: TipoTram, anio: number): string 
   return `${p}-${String(d.seq[p]).padStart(4, '0')}-${anio}`;
 }
 /** Conducta de ejemplo hasta conectar Convivencia. */
-export const conductaDe = (id: string) => { const r = rng(`cond-${id}`)(); return r < 0.25 ? 'AD (logro destacado)' : r < 0.85 ? 'A (logro esperado)' : 'B (en proceso)'; };
+export const conductaDe = (id: string) => { if (VACIA) return 'Sin registrar'; const r = rng(`cond-${id}`)(); return r < 0.25 ? 'AD (logro destacado)' : r < 0.85 ? 'A (logro esperado)' : 'B (en proceso)'; };

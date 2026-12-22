@@ -1,9 +1,10 @@
 /* Panel de administración (admin.html): sesión, menú por rol, rutas y acciones. */
+import { ES_PROFESOR, INTRANET, claveDb, db } from '../core/intranet';
 import { ESCALA_BASE, MODOS, NIVELES, getEscala, saveEscala, validarRangos } from '../core/escala';
 import type { Escala } from '../core/escala';
 import { ico, injectSprite } from '../core/icons';
 import { ROLE_NAME, changePassword, currentAccount, currentSession, passwordProblem } from '../core/session';
-import { markCurrent, mountShell } from '../core/shell';
+import { NAV_CLASES, markCurrent, mountShell } from '../core/shell';
 import type { NavGroup } from '../core/shell';
 import { hasData, refreshSedeNames } from './data';
 import { getInst } from '../core/institucion';
@@ -30,6 +31,7 @@ import type { SedeFiltro } from './data';
 import { BLOQUES, canEdit, canSee, findModule } from './modules';
 import { escalaView } from './views/escala';
 import { inicioView } from './views/inicio';
+import { inicioSimple } from './views/inicio-simple';
 import { moduloView, sinPermisoView } from './views/modulo';
 
 injectSprite();
@@ -44,8 +46,8 @@ else start();
 function start(): void {
   const me = acc!;
   const ls = {
-    get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
-    set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } },
+    get: (k: string) => { try { return db.getItem(k); } catch { return null; } },
+    set: (k: string, v: string) => { try { db.setItem(k, v); } catch { /* sin almacenamiento */ } },
   };
   let sede = (ls.get('ef-sede') as SedeFiltro | null) ?? 'todas';
   if (sede !== 'todas' && !getInst().sedes.some((s) => s.id === sede)) sede = 'todas';
@@ -63,8 +65,9 @@ function start(): void {
   // Menú: solo los módulos que el rol puede ver
   const nav: NavGroup[] = [
     { title: '', items: [{ id: 'inicio', label: 'Inicio', href: '#inicio', icon: 'home' }] },
+    ...(ES_PROFESOR ? [NAV_CLASES] : []),
     ...BLOQUES.map((b) => ({
-      id: b.id, title: b.name,
+      id: b.id, title: ES_PROFESOR && b.id === 'base' ? 'Mi aula' : b.name,
       items: b.modulos.filter((m) => canSee(m, me.role)).map((m) => ({ id: m.id, label: m.name, href: m.listo ? `#${m.id}` : `#m-${m.id}`, icon: m.icon, soon: !m.listo })),
     })).filter((g) => g.items.length),
   ];
@@ -93,7 +96,8 @@ function start(): void {
     const keySel = keep?.dataset.rango ? `[data-rango="${keep.dataset.rango}"][data-k="${keep.dataset.k}"]` : keep?.dataset.regla ? `[data-regla="${keep.dataset.regla}"]` : '';
     let html: string;
     refreshSedeNames();
-    if (route === 'inicio') {
+    if (route === 'inicio' && INTRANET.id !== 'estrellas') html = inicioSimple(me, !!currentSession()?.samePassword);
+    else if (route === 'inicio') {
       html = inicioView(me, sede === 'todas' || hasData(sede) ? sede : 'todas', new Date(), !!currentSession()?.samePassword);
       if (sede !== 'todas' && !hasData(sede)) html = html.replace('<main class="content overlap adm">', `<main class="content overlap adm"><section class="sec-alert info" role="note">${ico('pin')}<div><b>Esta sede todavía no tiene estudiantes ni pagos registrados.</b> Mientras tanto se muestran los datos de todas las sedes.</div></section>`);
     } else if (route.startsWith('matricula')) {
@@ -165,7 +169,7 @@ function start(): void {
     const id = route.startsWith('institucion') ? 'institucion' : route.startsWith('usuarios') ? 'usuarios' : route.startsWith('admision') ? 'admision' : route.startsWith('carnes') ? 'carnes' : route.startsWith('matricula') ? 'matricula' : route.startsWith('traslados') ? 'traslados' : route.startsWith('tramites') ? 'tramites' : route.startsWith('expediente') ? 'expediente' : route.replace(/^m-/, '');
     markCurrent(id);
     const m = findModule(id);
-    document.title = `${route === 'inicio' ? 'Inicio' : m?.name ?? 'Panel'} · Administración · Estrellas del Futuro`;
+    document.title = `${route === 'inicio' ? 'Inicio' : m?.name ?? 'Panel'} · Administración · ${INTRANET.corto}`;
     render();
     if (!(route.startsWith('institucion') && h.split('-')[2])) window.scrollTo(0, 0);
   }
@@ -321,6 +325,6 @@ function start(): void {
     e.preventDefault(); const i = e.target as HTMLInputElement; expCtl.buscar(i.value); i.value = ''; i.blur();
   });
   window.addEventListener('hashchange', go);
-  window.addEventListener('storage', (e) => { if (e.key === 'ef-sesion' && !currentAccount()) location.replace('index.html?salir=1'); });
+  window.addEventListener('storage', (e) => { if (e.key === claveDb('ef-sesion') && !currentAccount()) location.replace('index.html?salir=1'); });
   go();
 }

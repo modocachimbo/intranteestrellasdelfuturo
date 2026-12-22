@@ -1,5 +1,6 @@
 /* Usar el aula en otras secciones: copiar (independiente) o vincular (los cambios se sincronizan).
    Lo que NUNCA se comparte: entregas, notas, mensajes de foro ni asistencia (son de cada sección). */
+import { db } from '../../core/intranet';
 import { ico } from '../../core/icons';
 import { esc } from '../render';
 import type { Course } from '../types';
@@ -29,10 +30,10 @@ export interface ShareRecord { to: string; mode: ShareMode; scope: string; when:
 
 const KEY = (c: Course) => `ef-aula-compartir-${c.id}`;
 export function loadShares(c: Course): ShareRecord[] {
-  try { return JSON.parse(localStorage.getItem(KEY(c)) ?? '[]'); } catch { return []; }
+  try { return JSON.parse(db.getItem(KEY(c)) ?? '[]'); } catch { return []; }
 }
 export function saveShares(c: Course, list: ShareRecord[]): void {
-  try { localStorage.setItem(KEY(c), JSON.stringify(list)); } catch { /* ignorar */ }
+  try { db.setItem(KEY(c), JSON.stringify(list)); } catch { /* ignorar */ }
 }
 
 export const label = (s: SectionRef) => `${s.course} ${s.grade} ${s.section} · ${s.campus}`;

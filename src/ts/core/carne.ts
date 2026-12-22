@@ -1,6 +1,7 @@
 /* Carné (credencial con foto) para estudiantes, docentes y personal.
    Dos diseños distintos —horizontal y vertical— con el MISMO código: el DNI de la persona.
    Tamaño tarjeta de crédito (CR80: 85,6 × 54 mm) para imprimir en PVC o en cartulina. */
+import { INTRANET, LOGO } from './intranet';
 import { barcodeSvg, qrSvg } from './barcode';
 import { gradoInfo } from './institucion';
 import type { Institucion } from './institucion';
@@ -31,7 +32,7 @@ function foto(u: Usuario): string {
 export function carneHtml(u: Usuario, inst: Institucion, o: CarneOpts): string {
   const i = carneInfo(u, inst);
   const anio = o.anio ?? new Date().getFullYear();
-  const logo = inst.datos.logo || 'logo.png';
+  const logo = inst.datos.logo || LOGO;
   const bar = barcodeSvg(i.codigo, { h: 40 });
   const qr = qrSvg(i.codigo);
   const showBar = o.code !== 'qr', showQr = o.code !== 'barras';
@@ -66,7 +67,7 @@ export function carneHtml(u: Usuario, inst: Institucion, o: CarneOpts): string {
         ${foto(u)}
       </div>
       <div class="cn-main">
-        <header class="cn-head"><b>Las Estrellas del Futuro</b><span>Carné ${i.tipo.toLowerCase()} ${anio}</span></header>
+        <header class="cn-head"><b>${esc(INTRANET.corto)}</b><span>Carné ${i.tipo.toLowerCase()} ${anio}</span></header>
         <div class="cn-name"><b>${esc(apell)}</b><span>${esc(nombres)}</span></div>
         <div class="cn-data">
           <span class="cn-chip">${esc(i.tipo)}</span>
@@ -82,7 +83,7 @@ export function carneHtml(u: Usuario, inst: Institucion, o: CarneOpts): string {
   }
 
   return `<article class="${cls}" aria-label="Carné de ${esc(fullName(u))}">
-    <header class="cn-top"><img class="cn-logo" src="${logo}" alt=""><div><b>Las Estrellas del Futuro</b><span>${esc(i.sede)}</span></div></header>
+    <header class="cn-top"><img class="cn-logo" src="${logo}" alt=""><div><b>${esc(INTRANET.corto)}</b><span>${esc(i.sede)}</span></div></header>
     <div class="cn-photo-wrap">${foto(u)}<span class="cn-chip">${esc(i.tipo)}</span></div>
     <div class="cn-name"><b>${esc(nombres)}</b><span>${esc(apell)}</span></div>
     <p class="cn-det">${esc(i.detalle)}</p>

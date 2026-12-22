@@ -1,6 +1,7 @@
 /* Documentos oficiales de Trámites (mismo estilo que la ficha de matrícula):
    constancias desde plantilla, certificado de estudios e informe de notas, con firma y sello escaneados
    y QR que lleva a la página de verificación. */
+import { LOGO, enlace } from './intranet';
 import { qrSvg } from './barcode';
 import { fmtNota } from './escala';
 import type { Nivel } from './escala';
@@ -16,7 +17,7 @@ const dia = (iso: string) => (iso.length > 10 ? hoyISO(new Date(iso)) : iso);
 const larga = (iso: string) => new Date(`${dia(iso)}T12:00`).toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' });
 const corta = (iso: string) => new Date(`${dia(iso)}T12:00`).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-export const urlVerificacion = (codigo: string) => { try { return new URL(`verifica.html?c=${encodeURIComponent(codigo)}`, location.href).href; } catch { return `verifica.html?c=${codigo}`; } };
+export const urlVerificacion = (codigo: string) => enlace('verifica.html', { c: codigo });
 
 /** Reemplaza {campo} por su valor en negrita. Los campos sin dato quedan como "—". */
 export function rellenar(cuerpo: string, datos: Record<string, string>): string {
@@ -67,7 +68,7 @@ export function documentoHtml(inst: Institucion, doc: DocEmitido, p: Plantilla, 
   const gi = gradoInfo(inst, doc.grado);
   const sec = inst.secciones.find((s) => s.id === doc.seccion);
   const sede = inst.sedes.find((s) => s.id === doc.sede);
-  const logo = inst.datos.logo || 'logo.png';
+  const logo = inst.datos.logo || LOGO;
   const url = urlVerificacion(doc.codigo);
   const tabla = doc.tipo === 'certificado' ? tablaCertificado(inst, doc) : doc.tipo === 'notas' ? tablaNotas(inst, doc) : '';
   const cuerpo = rellenar(p.cuerpo, doc.datos);

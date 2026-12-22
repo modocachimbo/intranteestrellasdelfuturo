@@ -2,6 +2,7 @@
    - El PDF se dibuja en el navegador con PDF.js (copia local en assets/vendor/pdfjs): no se descarga.
    - Encima de cada página hay una capa SVG con los trazos del docente.
    - Las coordenadas se guardan relativas a la página (ancho = 1000), así sirven con cualquier zoom o pantalla. */
+import { db } from '../core/intranet';
 import { ico } from '../core/icons';
 
 export type InkTool = 'hand' | 'pen' | 'hl' | 'erase' | 'ok' | 'bad' | 'text';
@@ -128,7 +129,7 @@ export class InkViewer {
 
   constructor(o: InkOptions) {
     this.o = o;
-    try { this.penOnly = localStorage.getItem('ef-solo-lapiz') === '1'; } catch { /* ignorar */ }
+    try { this.penOnly = db.getItem('ef-solo-lapiz') === '1'; } catch { /* ignorar */ }
     if (o.readOnly) this.tool = 'hand';
     this.el = document.createElement('div');
     this.el.className = `pdfv${o.readOnly ? ' ro' : ''}`;
@@ -397,7 +398,7 @@ export class InkViewer {
         this.info(`Se borraron las marcas de la página ${pg}. Puedes deshacerlo.`);
       } else if (k === 'penonly') {
         this.penOnly = !this.penOnly;
-        try { localStorage.setItem('ef-solo-lapiz', this.penOnly ? '1' : '0'); } catch { /* ignorar */ }
+        try { db.setItem('ef-solo-lapiz', this.penOnly ? '1' : '0'); } catch { /* ignorar */ }
         this.renderTools();
         this.info(this.penOnly ? 'Solo lápiz: con el dedo desplazas la hoja; solo el lápiz escribe.' : 'Ahora también puedes escribir con el dedo.');
       } else if (k === 'full') this.toggleFull();
@@ -470,7 +471,7 @@ export class InkViewer {
       if ((e.target as HTMLElement).closest('.ink-note') && this.tool !== 'erase') return;
       if (e.pointerType === 'pen' && !this.penOnly) {
         this.penOnly = true;
-        try { localStorage.setItem('ef-solo-lapiz', '1'); } catch { /* ignorar */ }
+        try { db.setItem('ef-solo-lapiz', '1'); } catch { /* ignorar */ }
         this.renderTools();
         this.info('Lápiz detectado: activé «Solo lápiz». Con el dedo desplazas la hoja y la palma no raya.');
       }

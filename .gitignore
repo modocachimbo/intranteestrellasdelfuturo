@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+# Respaldos con datos personales
+respaldo-*.json
+datos/

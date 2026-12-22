@@ -1,4 +1,5 @@
 /* Cambios del docente guardados en este navegador (hasta conectar la base de datos). */
+import { db } from '../core/intranet';
 import type { Activity, Course, Week } from './types';
 
 interface Changes {
@@ -18,13 +19,13 @@ export class Store {
     this.key = `ef-aula-${courseId}`;
     this.ch = empty();
     try {
-      const raw = localStorage.getItem(this.key);
+      const raw = db.getItem(this.key);
       if (raw) this.ch = { ...empty(), ...JSON.parse(raw) };
     } catch { /* sin almacenamiento disponible */ }
   }
 
   private save(): void {
-    try { localStorage.setItem(this.key, JSON.stringify(this.ch)); } catch { /* ignorar */ }
+    try { db.setItem(this.key, JSON.stringify(this.ch)); } catch { /* ignorar */ }
   }
 
   /** Aplica los cambios guardados sobre los datos del curso. */

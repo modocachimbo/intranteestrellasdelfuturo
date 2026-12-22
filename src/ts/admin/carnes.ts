@@ -1,6 +1,7 @@
 /* Carnés y lector (Asistencia y convivencia):
    - Diseñar e imprimir: carné horizontal y vertical (mismo código: DNI), foto, reverso, tamaño tarjeta.
    - Lector: la puerta escanea el carné (lector USB, cámara o escribiendo el DNI), registra la hora y avisa al apoderado. */
+import { db } from '../core/intranet';
 import { avisoTexto, getMarcas, hora, registrar } from '../core/asistencia';
 import { carneHtml, carneInfo } from '../core/carne';
 import type { CodeKind, Orient } from '../core/carne';
@@ -22,8 +23,8 @@ export interface CarState { tab: CarTab; tipo: Tipo; sede: string; seccion: stri
 interface Cfg { orient: Orient; code: CodeKind; back: boolean }
 
 const CFG_KEY = 'ef-carne-cfg';
-export function getCfg(): Cfg { try { return { orient: 'h', code: 'ambos', back: false, ...JSON.parse(localStorage.getItem(CFG_KEY) ?? '{}') } as Cfg; } catch { return { orient: 'h', code: 'ambos', back: false }; } }
-const saveCfg = (c: Cfg) => { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch { /* sin almacenamiento */ } };
+export function getCfg(): Cfg { try { return { orient: 'h', code: 'ambos', back: false, ...JSON.parse(db.getItem(CFG_KEY) ?? '{}') } as Cfg; } catch { return { orient: 'h', code: 'ambos', back: false }; } }
+const saveCfg = (c: Cfg) => { try { db.setItem(CFG_KEY, JSON.stringify(c)); } catch { /* sin almacenamiento */ } };
 
 function lista(st: CarState): Usuario[] {
   const q = st.q.trim().toLowerCase();

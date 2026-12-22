@@ -1,6 +1,7 @@
 /* Expediente (Secretaría y Coordinación): todo sobre un estudiante en una sola ficha.
    Datos personales y foto, salud, familia y contactos de emergencia, historial (matrículas, notas, conducta,
    asistencia, traslados y trámites), documentos escaneados y anotaciones internas. */
+import { LOGO } from '../core/intranet';
 import { getAdm } from '../core/admision';
 import { fmtNota } from '../core/escala';
 import type { Nivel } from '../core/escala';
@@ -254,7 +255,7 @@ function expedienteDoc(inst: Institucion, u: Usuario, f: Ficha): string {
   const req = docsReq(inst, u); const p = f.personal, s = f.salud;
   const row = (k: string, x: string) => `<div class="fd-f"><dt>${k}</dt><dd>${x || '—'}</dd></div>`;
   return `<article class="ficha-doc exp-doc">
-    <header class="fd-head"><span class="fd-stars" aria-hidden="true">${STAR}${STAR}${STAR}</span><span class="fd-logo"><img src="${inst.datos.logo || 'logo.png'}" alt=""></span>
+    <header class="fd-head"><span class="fd-stars" aria-hidden="true">${STAR}${STAR}${STAR}</span><span class="fd-logo"><img src="${inst.datos.logo || LOGO}" alt=""></span>
       <div class="fd-tt"><small>${esc(inst.datos.nombre)}</small><h1>Expediente del estudiante</h1><p>${esc(inst.datos.resolucion)} · ${esc(inst.datos.ugel)} · ${esc(sede?.name ?? '')}</p></div>
       <div class="fd-anio"><small>Año escolar</small><b>${inst.anio.start.slice(0, 4)}</b></div></header>
     <section class="fd-est"><div class="fd-foto">${u.foto ? `<img src="${u.foto}" alt="">` : `<span>${ini(u)}</span>`}</div>

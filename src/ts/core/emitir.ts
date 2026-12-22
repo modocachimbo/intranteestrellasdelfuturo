@@ -1,4 +1,5 @@
 /* Emitir un documento oficial: revisa requisitos, arma los datos de la plantilla, numera y crea el código de verificación. */
+import { VACIA } from './intranet';
 import { getAdm } from './admision';
 import { datosDoc } from './documento';
 import { hoyISO } from './institucion';
@@ -12,6 +13,7 @@ import type { Usuario } from './usuarios';
 export function impedimento(inst: Institucion, u: Usuario, tipo: TipoTram): string {
   const sec = inst.secciones.find((s) => s.id === u.seccion);
   if (!sec) return 'No tiene sección registrada.';
+  if (VACIA && ['conducta', 'no_adeudo', 'certificado', 'notas'].includes(tipo)) return 'Este documento necesita los módulos de notas, convivencia o tesorería, que todavía están en diseño.';
   if ((tipo === 'estudio' || tipo === 'matricula' || tipo === 'conducta') && u.estado !== 'activo') return 'Ya no estudia en el colegio: solo se emite certificado de estudios o informe de notas.';
   if (tipo === 'no_adeudo') { const d = deudaAl(u.id, hoyISO()); if (d.monto) return `Debe S/ ${d.monto} (${d.meses.join(', ')}). Regularice en Tesorería.`; }
   return '';

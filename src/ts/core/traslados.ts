@@ -3,6 +3,7 @@
      de los bimestres cerrados al certificado. Al completar, la cuenta del estudiante se desactiva y deja su vacante.
    - Entrada: los traslados que llegan se registran en Admisión ("empieza este año"); aquí se siguen sus pasos.
    - Cambio de sección o de sede: inmediato, sin perder notas (mismo grado). */
+import { INTRANET, VACIA, db } from './intranet';
 import { rng } from '../aula/data/students';
 import type { Institucion } from './institucion';
 import { cursosDe } from './plan';
@@ -82,6 +83,7 @@ let n = 0;
 export const mid = () => `mv${Date.now().toString(36)}${(n++).toString(36)}`;
 
 function semilla(): TrasStore {
+  if (INTRANET.id !== 'estrellas') return { version: 1, movs: [] };
   const S = (id: string, tipo: TipoMov, est: EstSnap, grado: string, desde: Lugar, extra: Partial<Movimiento>): Movimiento => ({
     id, tipo, estado: 'completado', est, grado, desde, motivo: 'Otro', fecha: '2026-04-20', pasos: tipo === 'salida' || tipo === 'retiro' ? PASOS[tipo].map((p) => p.id) : [],
     por: 'Lucía Torres · Secretaría', at: '2026-04-20T10:00:00', cerradoPor: 'Lucía Torres · Secretaría', cerradoAt: '2026-04-28T12:00:00', ...extra,
@@ -97,10 +99,10 @@ function semilla(): TrasStore {
 }
 
 export function getTras(): TrasStore {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const x = JSON.parse(raw) as TrasStore; if (x?.version === 1 && Array.isArray(x.movs)) return x; } } catch { /* dato dañado */ }
+  try { const raw = db.getItem(KEY); if (raw) { const x = JSON.parse(raw) as TrasStore; if (x?.version === 1 && Array.isArray(x.movs)) return x; } } catch { /* dato dañado */ }
   return semilla();
 }
-export function saveTras(d: TrasStore): boolean { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
+export function saveTras(d: TrasStore): boolean { try { db.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
 export const resetTras = () => semilla();
 
 export const tipoMov = (t: TipoMov) => TIPOS_MOV.find((x) => x.id === t)!;
@@ -119,6 +121,7 @@ export function periodoAl(inst: Institucion, fecha: string) {
 export interface FilaNotas { cod: string; name: string; notas: number[]; prom: number | null }
 /** Notas por curso de los bimestres cerrados (ejemplo estable hasta conectar el registro de notas). */
 export function notasDe(inst: Institucion, key: string, grado: string, cerrados: number): FilaNotas[] {
+  if (VACIA) cerrados = 0;   // en una intranet real no se inventan notas
   return cursosDe(inst, grado).map((c) => {
     const base = 11 + rng(`nb-${key}-${c.cod}`)() * 7;
     const notas = Array.from({ length: cerrados }, (_, i) => Math.max(5, Math.min(20, Math.round(base + (rng(`nt-${key}-${c.cod}-${i}`)() - 0.4) * 4))));
@@ -128,6 +131,7 @@ export function notasDe(inst: Institucion, key: string, grado: string, cerrados:
 
 /** Pensiones pendientes hasta el mes de salida (ejemplo estable hasta conectar Tesorería). */
 export function deudaAl(key: string, fecha: string): { meses: string[]; monto: number } {
+  if (VACIA) return { meses: [], monto: 0 };
   const MES = ['marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
   const hasta = Math.max(0, Math.min(9, new Date(`${fecha}T12:00`).getMonth() - 2));
   const r = rng(`deu-${key}`)();

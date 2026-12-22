@@ -1,4 +1,5 @@
 /* Usuarios y roles: personas, roles y permisos, credenciales para imprimir e importación desde Excel (CSV). */
+import { INTRANET, LOGO, enlace } from '../../core/intranet';
 import { ico } from '../../core/icons';
 import { gradoInfo } from '../../core/institucion';
 import type { Institucion } from '../../core/institucion';
@@ -143,7 +144,7 @@ function credenciales(d: UsuariosStore, st: UsrState, inst: Institucion): string
   const list = d.users.filter((u) => u.tipo === st.credTipo && u.estado === 'activo' && (st.credSede === 'todas' || u.sede === st.credSede || !u.sede)
     && (!st.credSeccion || u.seccion === st.credSeccion || (u.tipo === 'apoderado' && (u.hijos ?? []).some((h) => d.users.find((x) => x.id === h)?.seccion === st.credSeccion)))
     && (!st.credSolo || !hasOwnPassword(u.code))).sort((a, b) => a.apellidos.localeCompare(b.apellidos, 'es'));
-  const url = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}`;
+  const url = enlace();
   return `<section class="card card-pad no-print">
     <div class="card-head"><h2>Credenciales para entregar</h2><button type="button" class="btn btn-primary sm" data-usr="print"${list.length ? '' : ' disabled'}>${ico('print', 'ico-sm', '--ico-fill:#fff')}Imprimir ${list.length}</button></div>
     <p class="card-sub">Cada tarjeta trae el usuario (DNI) y la contraseña inicial (el mismo DNI). Recórtalas y entrégalas en un sobre o en reunión de padres.</p>
@@ -160,7 +161,7 @@ function credenciales(d: UsuariosStore, st: UsrState, inst: Institucion): string
 export function credCard(d: UsuariosStore, u: Usuario, inst: Institucion, url: string): string {
   const extra = u.tipo === 'estudiante' ? seccionName(inst, u.seccion) : u.tipo === 'apoderado' ? `${u.parentesco ?? 'Apoderado'} de ${(u.hijos ?? []).map((h) => d.users.find((x) => x.id === h)?.nombres.split(' ')[0]).filter(Boolean).join(' y ')}` : u.tipo === 'docente' ? `Docente${u.especialidad ? ` · ${u.especialidad}` : ''}` : rolDe(d, u.role)?.name ?? '';
   return `<article class="cred">
-    <header><img src="${inst.datos.logo || 'logo.png'}" alt=""><div><b>Las Estrellas del Futuro</b><small>Intranet ${new Date().getFullYear()}</small></div></header>
+    <header><img src="${inst.datos.logo || LOGO}" alt=""><div><b>${esc(INTRANET.corto)}</b><small>Intranet ${new Date().getFullYear()}</small></div></header>
     <p class="cred-name">${esc(fullName(u))}</p><p class="cred-extra">${esc(extra)}</p>
     <dl><div><dt>Usuario (DNI)</dt><dd>${esc(u.dni)}</dd></div><div><dt>Contraseña inicial</dt><dd>${esc(u.dni)}</dd></div></dl>
     <p class="cred-url">Ingresa en <b>${esc(url.replace(/^https?:\/\//, ''))}</b> · Al entrar podrás cambiar tu contraseña.</p>

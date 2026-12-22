@@ -1,4 +1,5 @@
 /* Institución: sedes, calendario, niveles y grados, secciones, turnos, aulas y datos del colegio. */
+import { LOGO } from '../../core/intranet';
 import { ico } from '../../core/icons';
 import { TIPOS_AULA, dias, fechaCorta, gradoInfo, problemasCalendario } from '../../core/institucion';
 import type { Institucion, Sede } from '../../core/institucion';
@@ -176,12 +177,12 @@ function datos(d: Institucion, o: Opts): string {
     </section>
     <section class="card card-pad logo-card">
       <div class="card-head"><h2>Logo</h2></div>
-      <div class="logo-prev"><img src="${x.logo || 'logo.png'}" alt="Logo del colegio"></div>
+      <div class="logo-prev"><img src="${x.logo || LOGO}" alt="Logo del colegio"></div>
       ${o.canEdit ? `<div class="logo-actions"><label class="btn btn-soft sm">${ico('upload', 'ico-sm')}Cambiar logo<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-logo hidden></label>
         ${x.logo ? `<button type="button" class="btn btn-ghost sm" data-inst="logo-reset">Usar el logo original</button>` : ''}</div>
         <p class="muted small">PNG, JPG, SVG o WEBP de hasta 300 KB. Se usa en libretas, constancias y certificados.</p>` : ''}
       <div class="doc-prev" aria-label="Vista previa del encabezado de documentos">
-        <img src="${x.logo || 'logo.png'}" alt=""><div><b>${esc(x.nombre)}</b><small>${esc(x.resolucion)} · ${esc(x.ugel)}</small><small><i>"${esc(x.frase)}"</i></small></div>
+        <img src="${x.logo || LOGO}" alt=""><div><b>${esc(x.nombre)}</b><small>${esc(x.resolucion)} · ${esc(x.ugel)}</small><small><i>"${esc(x.frase)}"</i></small></div>
       </div>
     </section>
   </div>`;

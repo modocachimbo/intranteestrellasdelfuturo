@@ -1,5 +1,6 @@
 /* Expediente del estudiante: datos personales, salud, contactos de emergencia, documentos escaneados y anotaciones.
    La foto, la sección y los apoderados vienen de Usuarios; el historial se arma con Matrícula, Admisión, Traslados y Trámites. */
+import { VACIA, db } from './intranet';
 import { rng } from '../aula/data/students';
 import { getInst } from './institucion';
 import type { Institucion } from './institucion';
@@ -38,6 +39,8 @@ export const xid = (p = 'x') => `${p}${Date.now().toString(36)}${(n++).toString(
 
 /** Datos de ejemplo estables por estudiante (hasta que Secretaría los complete). */
 function base(u: Usuario, inst: Institucion): Ficha {
+  if (VACIA) return { personal: { nacimiento: '', sexo: '', lugarNac: '', direccion: '', distrito: '', lengua: '', codigoSiagie: '', ingreso: '', procedencia: '' },
+    salud: { sangre: '', seguro: '', alergias: '', condiciones: '', medicacion: '', nee: '' }, contactos: [], docs: [], notas: [] };
   const r = rng(`exp-${u.id}`);
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   const sec = inst.secciones.find((s) => s.id === u.seccion);
@@ -58,10 +61,10 @@ function base(u: Usuario, inst: Institucion): Ficha {
 }
 
 export function getExp(): ExpStore {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const x = JSON.parse(raw) as ExpStore; if (x?.version === 1 && x.fichas) return x; } } catch { /* dato dañado */ }
+  try { const raw = db.getItem(KEY); if (raw) { const x = JSON.parse(raw) as ExpStore; if (x?.version === 1 && x.fichas) return x; } } catch { /* dato dañado */ }
   return { version: 1, fichas: {} };
 }
-export function saveExp(d: ExpStore): boolean { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
+export function saveExp(d: ExpStore): boolean { try { db.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
 /** Ficha del estudiante (si aún no tiene, se arma con datos de ejemplo). */
 export function fichaDe(d: ExpStore, u: Usuario, inst = getInst()): Ficha {
   const f = d.fichas[u.id] ?? base(u, inst);
@@ -98,6 +101,7 @@ export function edad(nac: string, hoy = new Date()): number | null {
 }
 /** Asistencia del año (ejemplo estable hasta conectar Asistencia). */
 export function asistenciaDe(id: string): { pct: number; faltas: number; tardanzas: number; justificadas: number } {
+  if (VACIA) return { pct: 0, faltas: 0, tardanzas: 0, justificadas: 0 };
   const r = rng(`asis-${id}`);
   const faltas = Math.floor(r() * 9), tardanzas = Math.floor(r() * 14), justificadas = Math.min(faltas, Math.floor(r() * 5));
   return { pct: Math.round((1 - faltas / 150) * 1000) / 10, faltas, tardanzas, justificadas };

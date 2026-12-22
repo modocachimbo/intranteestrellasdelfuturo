@@ -1,5 +1,6 @@
 /* Matrícula 2027 (Secretaría): ratificación de antiguos, nuevos desde Admisión, secciones del próximo año
    (mantener, balancear o sortear), documentos firmados, pagos y exportación de la nómina para el SIAGIE. */
+import { VACIA } from '../core/intranet';
 import { getAdm, pNombre } from '../core/admision';
 import { ico } from '../core/icons';
 import { clone, getInst, hoyISO, seccionLabel } from '../core/institucion';
@@ -335,7 +336,7 @@ export function matriculaController(ctx: { me: Account; dialog: DialogFn; render
           for (const r of regs) { const u = us.find((z) => z.id === r.userId); const letra = inst.secciones.find((s) => s.id === u?.seccion)?.name; r.seccion = secs.find((s) => s.name === letra)?.id ?? secs[0].id; }
         } else {
           // Promedio de ejemplo hasta conectar el registro de notas
-          const score = (id: string) => 11 + rng(`prom-${id}`)() * 8;
+          const score = (id: string) => VACIA ? 0 : 11 + rng(`prom-${id}`)() * 8;
           const orden = v.modo === 'sorteo' ? [...regs].map((r) => ({ r, k: Math.random() })).sort((a, b) => a.k - b.k).map((o) => o.r) : [...regs].sort((a, b) => score(b.userId) - score(a.userId));
           // Reparto en zigzag (A B C C B A…) para que cada sección quede pareja
           orden.forEach((r, i) => { const vuelta = Math.floor(i / secs.length); const pos = i % secs.length; r.seccion = secs[vuelta % 2 ? secs.length - 1 - pos : pos].id; });

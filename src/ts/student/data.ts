@@ -1,5 +1,6 @@
 /* Datos del portal del estudiante (Camila Alvarado, 3.º A Secundaria, Sede Mazo).
    Química sale del aula virtual real (tareas, entregas y notas publicadas por el docente); el resto es de ejemplo. */
+import { ES_PROFESOR, db } from '../core/intranet';
 import { now as nowFn } from '../aula/calendar';
 import { QUIMICA_3A } from '../aula/data/quimica-3a';
 import { STUDENTS, rng, submissionsFor } from '../aula/data/students';
@@ -19,7 +20,7 @@ function elegirEstudiante(): { user: Usuario | undefined; hijos: Usuario[] } {
     const p = findByCode(acc.code);
     const hijos = (p?.hijos ?? []).map((h) => d.users.find((u) => u.id === h)).filter((u): u is Usuario => !!u);
     let sel = '';
-    try { sel = localStorage.getItem('ef-hijo') ?? ''; } catch { /* sin almacenamiento */ }
+    try { sel = db.getItem('ef-hijo') ?? ''; } catch { /* sin almacenamiento */ }
     return { user: hijos.find((h) => h.id === sel) ?? hijos[0], hijos };
   }
   return { user: acc ? findByCode(acc.code) : undefined, hijos: [] };
@@ -36,7 +37,7 @@ export const NIVEL = 'secundaria' as const;
 
 export interface Curso { id: string; name: string; teacher: string; color: string; icon: string; notas: (number | null)[]; aula?: boolean }
 
-const CURSOS_BASE: Omit<Curso, 'notas'>[] = [
+const TODOS_CURSOS: Omit<Curso, 'notas'>[] = [
   { id: 'mat', name: 'Matemática', teacher: 'Carlos Medina Ruiz', color: '#1E4FC4', icon: 'grid' },
   { id: 'com', name: 'Comunicación', teacher: 'Ana Lucía Ponce', color: '#E0457B', icon: 'book' },
   { id: 'qui', name: 'Química', teacher: 'Javier Rojas', color: '#6D28D9', icon: 'flask', aula: true },
@@ -50,6 +51,9 @@ const CURSOS_BASE: Omit<Curso, 'notas'>[] = [
   { id: 'cmp', name: 'Computación', teacher: 'Iván Torres Meza', color: '#0891B2', icon: 'grid' },
   { id: 'tut', name: 'Tutoría', teacher: 'Patricia León Ríos', color: '#64748B', icon: 'users' },
 ];
+
+/** En la intranet de un profesor, el estudiante solo ve el curso de ese profesor. */
+const CURSOS_BASE = ES_PROFESOR ? TODOS_CURSOS.filter((c) => c.aula) : TODOS_CURSOS;
 
 /** Notas por bimestre (I a III cerrados; IV parcial). Estables para la demo. */
 export const CURSOS: Curso[] = CURSOS_BASE.map((c) => {
@@ -87,7 +91,7 @@ export function tareas(): Tarea[] {
   // Otras materias (ejemplo, todavía sin aula virtual)
   const d = (days: number, h = 23, m = 59) => { const x = new Date(NOW); x.setDate(x.getDate() + days); x.setHours(h, m, 0, 0); return x; };
   const otro = (id: string, cid: string, name: string, due: Date, estado: EstadoTarea, nota?: number): Tarea => ({ id, curso: CURSOS.find((c) => c.id === cid)!, name, tipo: 'Tarea', due, estado, nota });
-  out.push(
+  if (!ES_PROFESOR) out.push(
     otro('x1', 'mat', 'Ficha de sistemas de ecuaciones', d(2), 'pendiente'),
     otro('x2', 'com', 'Ensayo argumentativo: el uso del celular', d(4), 'pendiente'),
     otro('x3', 'ing', 'Unit 7 · Workbook p. 84–85', d(1, 20, 0), 'pendiente'),
@@ -97,7 +101,7 @@ export function tareas(): Tarea[] {
   return out;
 }
 
-export const HORARIO: { hora: string; dias: (string | null)[] }[] = [
+const HORARIO_BASE: { hora: string; dias: (string | null)[] }[] = [
   { hora: '7:45 – 8:30', dias: ['mat', 'com', 'qui', 'mat', 'ing'] },
   { hora: '8:30 – 9:15', dias: ['mat', 'com', 'qui', 'mat', 'ing'] },
   { hora: '9:15 – 10:00', dias: ['soc', 'fis', 'bio', 'com', 'art'] },
@@ -108,7 +112,13 @@ export const HORARIO: { hora: string; dias: (string | null)[] }[] = [
   { hora: '12:35 – 13:20', dias: ['art', 'soc', 'com', 'bio', 'mat'] },
 ];
 
-export const COMUNICADOS = [
+export const HORARIO = ES_PROFESOR ? HORARIO_BASE.map((h) => ({ ...h, dias: h.dias.map((d) => (d === 'qui' ? d : null)) })).filter((h) => h.dias.some(Boolean)) : HORARIO_BASE;
+
+export interface Comunicado { t: string; from: string; when: string; body: string; nuevo?: boolean }
+export const COMUNICADOS: Comunicado[] = ES_PROFESOR ? [
+  { t: 'Cierre de tareas del IV bimestre', from: 'Prof. Javier Rojas', when: 'Hace 2 días', body: 'Revisa tus tareas pendientes de Química y entrégalas antes del cierre del bimestre.', nuevo: true },
+  { t: 'Material de repaso', from: 'Prof. Javier Rojas', when: 'Hace 4 días', body: 'Ya puedes repasar con las lecturas y diapositivas del aula virtual.' },
+] : [
   { t: 'Clausura del año escolar 2026', from: 'Dirección', when: 'Ayer', body: 'La clausura será el viernes 18 de diciembre a las 9:00 a. m. en la losa de la Sede Mazo. Asistir con uniforme de gala.', nuevo: true },
   { t: 'Simulacro de admisión · 5.º y 4.º de secundaria', from: 'Coordinación académica', when: 'Hace 2 días', body: 'El viernes 20 de noviembre a las 8:00 a. m. Traer lápiz 2B, borrador y DNI. Las aulas se publican el día anterior.', nuevo: true },
   { t: 'Cierre de notas del IV bimestre', from: 'Coordinación académica', when: 'Hace 4 días', body: 'Las tareas pendientes deben entregarse antes del 15 de noviembre.' },

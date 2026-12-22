@@ -1,6 +1,7 @@
 /* Estructura común de la intranet: menú lateral, barra superior y menú en celular. */
+import { ES_PROFESOR, INTRANET, db, logoActual, moduloActivo } from './intranet';
 import { ico } from './icons';
-import { currentAccount, logout } from './session';
+import { cambiarCuenta, currentAccount, logout } from './session';
 
 export interface NavItem {
   id: string;
@@ -45,6 +46,10 @@ export const NAV: NavGroup[] = [
   },
 ];
 
+/** El profesor dueño de su intranet pasa de dar clases a administrarla (y al revés) desde el menú. */
+export const NAV_AJUSTES: NavGroup = { title: 'Mi intranet', items: [{ id: 'cuenta-admin', label: 'Estudiantes y ajustes', href: 'admin.html', icon: 'gear' }] };
+export const NAV_CLASES: NavGroup = { title: '', items: [{ id: 'cuenta-docente', label: 'Volver a mis clases', href: 'panel.html', icon: 'arrow' }] };
+
 /** Menú del estudiante (estudiante.html). */
 export const NAV_ESTUDIANTE: NavGroup[] = [
   { title: '', items: [
@@ -55,7 +60,7 @@ export const NAV_ESTUDIANTE: NavGroup[] = [
     { id: 'horario', label: 'Horario', href: 'estudiante.html#horario', icon: 'clock' },
     { id: 'carne', label: 'Carné', href: 'estudiante.html#carne', icon: 'idcard' },
     { id: 'tramites', label: 'Trámites', href: 'estudiante.html#tramites', icon: 'file' },
-  ] },
+  ].filter((x) => (x.id !== 'carne' || moduloActivo('carnes')) && (x.id !== 'tramites' || moduloActivo('tramites'))) },
   { title: 'Comunicación', items: [
     { id: 'comunicados', label: 'Comunicados', href: 'estudiante.html#comunicados', icon: 'megaphone', count: 2 },
   ] },
@@ -64,12 +69,13 @@ export const NAV_ESTUDIANTE: NavGroup[] = [
 /** Usuario de ejemplo hasta conectar el inicio de sesión real. */
 export const USER: ShellUser = { initials: 'JR', name: 'Javier Rojas', role: 'Docente · Química' };
 
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const OPEN_KEY = 'ef-menu-abierto';
-function openGroups(): string[] { try { return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]') as string[]; } catch { return []; } }
+function openGroups(): string[] { try { return JSON.parse(db.getItem(OPEN_KEY) ?? '[]') as string[]; } catch { return []; } }
 
 function renderSidebar(el: HTMLElement, page: string, nav: NavGroup[], home: string): void {
   const open = openGroups();
-  let h = `<a class="brand" href="${home}"><img src="logo.png" alt=""><span><b>Las Estrellas<br>del Futuro</b><small>Intranet 2026</small></span></a>`;
+  let h = `<a class="brand" href="${home}"><img src="${logoActual()}" alt=""><span><b>${INTRANET.id === 'estrellas' ? 'Las Estrellas<br>del Futuro' : esc(INTRANET.corto)}</b><small>${ES_PROFESOR ? esc(INTRANET.lugar) : 'Intranet 2026'}</small></span></a>`;
   h += '<nav class="nav-groups" aria-label="Menú principal">';
   for (const g of nav) {
     const hasCurrent = g.items.some((n) => n.id === page);
@@ -102,10 +108,12 @@ function renderSidebar(el: HTMLElement, page: string, nav: NavGroup[], home: str
       const id = t.dataset.group!;
       const list = openGroups().filter((x) => x !== id);
       if (show) list.push(id);
-      try { localStorage.setItem(OPEN_KEY, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
+      try { db.setItem(OPEN_KEY, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
       return;
     }
     if ((e.target as HTMLElement).closest('[data-logout]')) logout();
+    const cuenta = (e.target as HTMLElement).closest<HTMLElement>('[data-nav^="cuenta-"]');
+    if (cuenta) cambiarCuenta(cuenta.dataset.nav!.slice(7));
   });
 }
 
@@ -176,7 +184,7 @@ export function mountShell(o: ShellOptions = {}): void {
   const acc = currentAccount();
   const student = acc?.role === 'estudiante' || acc?.role === 'apoderado';
   const user = o.user ?? (acc && (acc.role === 'docente' || student) ? { initials: acc.initials, name: acc.name, role: acc.title } : USER);
-  if (sb) renderSidebar(sb, page, o.nav ?? (student ? NAV_ESTUDIANTE : NAV), o.home ?? (student ? 'estudiante.html' : 'panel.html'));
+  if (sb) renderSidebar(sb, page, o.nav ?? (student ? NAV_ESTUDIANTE : ES_PROFESOR ? [...NAV, NAV_AJUSTES] : NAV), o.home ?? (student ? 'estudiante.html' : 'panel.html'));
   if (tb) renderTopbar(tb, user, o.search ?? 'Buscar estudiante, curso o tarea…', o.topActions);
   wireMobileMenu();
   wireSmallBits();

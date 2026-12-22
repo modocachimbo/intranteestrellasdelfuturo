@@ -1,5 +1,6 @@
 /* Trámites y documentos (Secretaría): mesa de partes con seguimiento, emisión de constancias y certificados,
    registro de documentos emitidos (con código de verificación) y plantillas con firma y sello. */
+import { enlace } from '../core/intranet';
 import { documentoHtml, urlVerificacion } from '../core/documento';
 import { emitirDoc, impedimento } from '../core/emitir';
 import { mostrarFicha } from '../core/ficha';
@@ -94,7 +95,7 @@ function emitidos(d: TramStore, st: TramState, inst: Institucion, canEdit: boole
     <div class="usr-filters">
       <label class="search-f">${ico('search', 'ico-sm')}<span class="sr-only">Buscar</span><input type="search" id="tm-q" placeholder="N.º, código, estudiante o DNI" value="${esc(st.q)}" autocomplete="off"></label>
       <select class="input" data-tm-f="tipo" aria-label="Documento"><option value="todos">Todos los documentos</option>${TIPOS_TRAM.filter((t) => t.doc).map((t) => `<option value="${t.id}"${st.tipo === t.id ? ' selected' : ''}>${t.name}</option>`).join('')}</select>
-      <span class="grow"></span><a class="btn btn-ghost sm" href="verifica.html" target="_blank" rel="noopener">${ico('qr', 'ico-sm')}Página de verificación</a>
+      <span class="grow"></span><a class="btn btn-ghost sm" href="${enlace('verifica.html')}" target="_blank" rel="noopener">${ico('qr', 'ico-sm')}Página de verificación</a>
     </div>
     <p class="card-sub">Cada documento lleva un QR y un código único. Quien lo reciba puede comprobar que es auténtico y que no fue anulado.</p>
     ${rows.length ? `<div class="table-wrap"><table class="usr-table tm-table"><thead><tr><th>Documento</th><th>Estudiante</th><th>Fecha</th><th>Código de verificación</th><th>Emitido por</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead>

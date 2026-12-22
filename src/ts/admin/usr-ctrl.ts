@@ -1,6 +1,7 @@
 /* Acciones de Usuarios y roles: crear, editar, bloquear, restablecer contraseña, eliminar, roles y permisos,
    credenciales, importar y exportar. Reglas: siempre queda un administrador activo; nadie se bloquea o elimina a sí mismo;
    Dirección no puede crear ni tocar cuentas de administrador. */
+import { INTRANET, correoEjemplo, enlace } from '../core/intranet';
 import { ico } from '../core/icons';
 import { getInst, hoyISO } from '../core/institucion';
 import type { Institucion } from '../core/institucion';
@@ -59,7 +60,7 @@ export function usrController(ctx: UsrCtx) {
     const sedeF: Field = { k: 'sede', label: 'Sede', type: 'select', options: [['', 'Todas las sedes'], ...inst.sedes.map((s) => [s.id, s.name] as [string, string])], half: true };
     if (tipo === 'personal') {
       const roles = d.roles.filter((r) => r.tipo === 'personal' && (isAdmin || r.id !== 'admin'));
-      return [...base, { k: 'email', label: 'Correo', type: 'text', max: 80, placeholder: 'nombre@estrellasdelfuturo.edu.pe' },
+      return [...base, { k: 'email', label: 'Correo', type: 'text', max: 80, placeholder: `nombre@${correoEjemplo()}` },
         { k: 'role', label: 'Rol', type: 'select', options: roles.map((r) => [r.id, r.name]), half: true, hint: 'Define qué módulos ve y edita.' },
         { k: 'cargo', label: 'Cargo (como aparece en documentos)', type: 'text', max: 60, half: true, placeholder: 'Ej. Secretaria académica' }, sedeF];
     }
@@ -139,7 +140,7 @@ export function usrController(ctx: UsrCtx) {
 
   function createdDialog(us: Usuario[]): void {
     const inst = getInst();
-    const url = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}`;
+    const url = enlace();
     const one = us.length === 1 ? us[0] : null;
     const d = dialog(`<div class="dlg-body">
       <header class="dlg-h">${ico('checkc', '', 'color:#1E9E5A')}<div><h2>${one ? 'Cuenta creada' : `${us.length} cuentas creadas`}</h2><p class="muted small">Entra con su DNI y la contraseña inicial es el mismo DNI. Al entrar se le pedirá cambiarla.</p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico('close')}</button></header>
@@ -148,13 +149,13 @@ export function usrController(ctx: UsrCtx) {
       <footer class="dlg-f">${one ? `<button type="button" class="btn btn-ghost" data-copy-cred>${ico('copy', 'ico-sm')}Copiar datos</button>` : ''}<button type="button" class="btn btn-primary" data-print-created>${ico('print', 'ico-sm', '--ico-fill:#fff')}Imprimir ${one ? 'credencial' : 'credenciales'}</button></footer>
     </div>`);
     d.querySelector('[data-copy-cred]')?.addEventListener('click', async () => {
-      const txt = `Intranet Las Estrellas del Futuro\n${fullName(one!)}\nUsuario (DNI): ${one!.dni}\nContraseña inicial: ${one!.dni}\nIngresa en: ${url}`;
+      const txt = `Intranet ${INTRANET.corto}\n${fullName(one!)}\nUsuario (DNI): ${one!.dni}\nContraseña inicial: ${one!.dni}\nIngresa en: ${url}`;
       try { await navigator.clipboard.writeText(txt); toast('Datos copiados. Pégalos en WhatsApp o en un correo.'); } catch { toast('No se pudo copiar. Selecciona el texto a mano.'); }
     });
     d.querySelector('[data-print-created]')?.addEventListener('click', () => { d.close(); printCards(us, inst, url); });
   }
 
-  function printCards(us: Usuario[], inst: Institucion, url = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}`): void {
+  function printCards(us: Usuario[], inst: Institucion, url = enlace()): void {
     const d = getUsuarios();
     let sheet = document.getElementById('print-sheet');
     if (!sheet) { sheet = document.createElement('div'); sheet.id = 'print-sheet'; document.body.appendChild(sheet); }
@@ -288,8 +289,8 @@ export function usrController(ctx: UsrCtx) {
     const inst = getInst();
     const sede = inst.sedes[0]?.name ?? 'Sede Mazo';
     const ej: Record<Tipo, string[]> = {
-      personal: ['Rocío', 'Mendoza Huerta', '45678912', '987654321', 'rocio.mendoza@estrellasdelfuturo.edu.pe', 'Secretaría', 'Secretaria académica', sede],
-      docente: ['Carlos', 'Medina Ruiz', '41234567', '912345678', 'carlos.medina@estrellasdelfuturo.edu.pe', 'Matemática', sede],
+      personal: ['Rocío', 'Mendoza Huerta', '45678912', '987654321', `rocio.mendoza@${correoEjemplo()}`, 'Secretaría', 'Secretaria académica', sede],
+      docente: ['Carlos', 'Medina Ruiz', '41234567', '912345678', `carlos.medina@${correoEjemplo()}`, 'Matemática', sede],
       estudiante: ['Lucía', 'Castro Huamán', '78945612', '', sede, '3.º año', 'A'],
       apoderado: ['María', 'Huamán Soto', '40123456', '998877665', 'maria.huaman@gmail.com', 'Madre', 'EST003'],
     };

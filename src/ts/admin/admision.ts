@@ -1,5 +1,6 @@
 /* Admisión (Secretaría): resumen, postulantes por etapa, vacantes y proceso. Incluye la ficha de cada postulante
    y la matrícula, que crea las cuentas del estudiante y del apoderado (entran con su DNI). */
+import { enlace } from '../core/intranet';
 import { BIMESTRES, CANALES, DOCS, ETAPAS, aid, anioDe, cupos, cuposActual, docsDe, docsFaltan, edadAl31Marzo, getAdm, gradoLabel, pNombre, resetAdm, saveAdm, vacKey } from '../core/admision';
 import { fichaHtml as fichaDoc, mostrarFicha, numeroMatricula } from '../core/ficha';
 import { getMat, saveMat } from '../core/matricula';
@@ -139,7 +140,7 @@ function vacantes(d: AdmisionStore, st: AdmState, inst: Institucion, o: Opts): s
 
 function proceso(d: AdmisionStore, o: Opts): string {
   const p = d.proceso;
-  const url = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}postula.html`;
+  const url = enlace('postula.html');
   return `<div class="grid-2">
     <section class="card card-pad"><div class="card-head"><h2>Proceso de admisión ${p.anio}</h2>${o.canEdit ? `<button type="button" class="btn btn-ghost sm" data-adm="proceso">${ico('edit', 'ico-sm')}Editar</button>` : ''}</div>
       <dl class="kv wide">

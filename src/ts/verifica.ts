@@ -1,4 +1,5 @@
 /* Verificación de documentos (verifica.html?c=CODIGO): confirma número, estudiante y vigencia de un documento emitido en Trámites. */
+import { enlace } from './core/intranet';
 import { injectSprite, ico } from './core/icons';
 import { getInst, gradoInfo } from './core/institucion';
 import { getTram } from './core/tramites';
@@ -39,6 +40,6 @@ function verificar(raw: string): void {
 }
 
 inp.addEventListener('input', () => { const p = inp.selectionStart === inp.value.length; inp.value = norm(inp.value).slice(0, 9); if (p) inp.setSelectionRange(inp.value.length, inp.value.length); });
-document.getElementById('vform')!.addEventListener('submit', (e) => { e.preventDefault(); history.replaceState(null, '', `?c=${encodeURIComponent(norm(inp.value))}`); verificar(inp.value); });
+document.getElementById('vform')!.addEventListener('submit', (e) => { e.preventDefault(); history.replaceState(null, '', enlace('verifica.html', { c: norm(inp.value) })); verificar(inp.value); });
 const q = new URLSearchParams(location.search).get('c');
 if (q) { inp.value = norm(q); verificar(q); } else inp.focus();

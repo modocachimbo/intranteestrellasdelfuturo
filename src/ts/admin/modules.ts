@@ -1,5 +1,6 @@
 /* Mapa del panel de administración: bloques, módulos, quién los usa y qué incluirá cada uno.
    El menú, los permisos y las páginas "en diseño" salen de esta lista. */
+import { moduloActivo } from '../core/intranet';
 import type { Role } from '../core/session';
 import { permisosDe } from '../core/usuarios';
 
@@ -22,10 +23,10 @@ const ACAD: Role[] = ['admin', 'director', 'coordinador'];
 const SEC: Role[] = ['admin', 'director', 'secretaria'];
 const TES: Role[] = ['admin', 'director', 'tesoreria'];
 
-export const BLOQUES: Bloque[] = [
+const TODOS_LOS_BLOQUES: Bloque[] = [
   { id: 'base', name: 'Base del colegio', modulos: [
     { id: 'institucion', name: 'Institución', icon: 'school', roles: DIR, fase: 1, listo: true, desc: 'Lo que se configura una vez al año y usa todo el sistema.',
-      incluye: ['Sedes Mazo y Huacho: dirección, código modular, director de sede', 'Año escolar y calendario: bimestres, semanas, vacaciones y feriados', 'Niveles, grados, secciones y turnos', 'Aulas y su capacidad (sirve para horarios y simulacros)', 'Logo, datos para libretas y documentos'] },
+      incluye: ['Sedes: dirección, código modular, director de sede', 'Año escolar y calendario: bimestres, semanas, vacaciones y feriados', 'Niveles, grados, secciones y turnos', 'Aulas y su capacidad (sirve para horarios y simulacros)', 'Logo, datos para libretas y documentos'] },
     { id: 'escala', name: 'Escala de notas', icon: 'grade', roles: ACAD, edit: DIR, fase: 1, listo: true, desc: 'Vigesimal, literal o ambas, por nivel.', incluye: [] },
     { id: 'usuarios', name: 'Usuarios y roles', icon: 'users', roles: DIR, fase: 1, listo: true, desc: 'Cuentas de todas las personas y lo que cada una puede ver y hacer.',
       incluye: ['Docentes, estudiantes, padres o apoderados y personal', 'Entran con su DNI (la primera contraseña es el mismo DNI)', 'Restablecer contraseñas y bloquear o activar cuentas', 'Roles y permisos detallados', 'Importar desde Excel y exportar listas'] },
@@ -86,9 +87,11 @@ export const BLOQUES: Bloque[] = [
   ] },
 ];
 
-export const ALL_MODULES = BLOQUES.flatMap((b) => b.modulos.map((m) => ({ ...m, bloque: b })));
+/** Bloques con solo los módulos que tiene contratados esta intranet (se eligen en el panel central). */
+export const BLOQUES: Bloque[] = TODOS_LOS_BLOQUES.map((b) => ({ ...b, modulos: b.modulos.filter((m) => moduloActivo(m.id)) })).filter((b) => b.modulos.length);
+export const ALL_MODULES = TODOS_LOS_BLOQUES.flatMap((b) => b.modulos.map((m) => ({ ...m, bloque: b })));
 export const findModule = (id: string) => ALL_MODULES.find((m) => m.id === id);
 /** Lo que cada rol puede ver o editar sale de Usuarios y roles (permisos por módulo). */
-export const canSee = (m: Modulo, r: Role) => { const p = permisosDe(r); return p ? !!p[m.id] : m.roles.includes(r); };
-export const canEdit = (m: Modulo, r: Role) => { const p = permisosDe(r); return p ? p[m.id] === 'editar' : (m.edit ?? m.roles).includes(r); };
+export const canSee = (m: Modulo, r: Role) => { if (!moduloActivo(m.id)) return false; const p = permisosDe(r); return p ? !!p[m.id] : m.roles.includes(r); };
+export const canEdit = (m: Modulo, r: Role) => { if (!moduloActivo(m.id)) return false; const p = permisosDe(r); return p ? p[m.id] === 'editar' : (m.edit ?? m.roles).includes(r); };
 export const canSeeId = (id: string, r: Role) => { const m = ALL_MODULES.find((x) => x.id === id); return !!m && canSee(m, r); };

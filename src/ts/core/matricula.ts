@@ -2,6 +2,7 @@
    - Antiguos: se ratifican (pasan al grado siguiente). El apoderado puede confirmar en línea; Secretaría registra pago y sección.
    - Nuevos: vienen de Admisión (admitidos).
    - Estados: pendiente → solicitada (el padre confirmó en línea) → reserva (pagó reserva) → matriculado · no continúa · egresa. */
+import { VACIA, db } from './intranet';
 import { rng } from '../aula/data/students';
 import { getInst, gradoInfo } from './institucion';
 import type { Institucion } from './institucion';
@@ -57,6 +58,7 @@ export function gradoSiguiente(inst: Institucion, grado: string): string | null 
 
 /** Deuda de pensiones 2026 (ejemplo estable hasta conectar Tesorería). */
 export function deuda2026(userId: string): number {
+  if (VACIA) return 0;
   const r = rng(`deuda-${userId}`)();
   return r < 0.14 ? 380 * (1 + Math.floor(r * 20)) : 0;
 }
@@ -74,7 +76,7 @@ function semilla(): MatStore {
   const regs: Record<string, RegMat> = {};
   getUsuarios().users.filter((u) => u.tipo === 'estudiante' && u.estado === 'activo').forEach((u, i) => {
     const r = base(u, inst);
-    if (r.estado === 'egresa') { regs[u.id] = r; return; }
+    if (VACIA || r.estado === 'egresa') { regs[u.id] = r; return; }
     const k = rng(`mat-${u.id}`)();
     if (k < 0.32) { r.estado = 'matriculado'; r.docs = DOCS_MAT.map((d) => d.id); r.pago = { fecha: '2026-12-05', monto: 350, medio: i % 2 ? 'Yape' : 'Efectivo', recibo: `B001-${String(3400 + i).padStart(6, '0')}`, tipo: 'matricula' }; }
     else if (k < 0.45) { r.estado = 'solicitada'; r.docs = ['contrato', 'reglamento', 'imagen']; r.enLinea = '2026-12-06T20:14:00'; }
@@ -87,14 +89,14 @@ function semilla(): MatStore {
 
 export function getMat(): MatStore {
   let d: MatStore | null = null;
-  try { const raw = localStorage.getItem(KEY); if (raw) { const x = JSON.parse(raw) as MatStore; if (x?.version === 1 && x.regs) d = x; } } catch { /* dato dañado */ }
+  try { const raw = db.getItem(KEY); if (raw) { const x = JSON.parse(raw) as MatStore; if (x?.version === 1 && x.regs) d = x; } } catch { /* dato dañado */ }
   d ??= semilla();
   // Estudiantes nuevos en el sistema (por ejemplo, creados en Usuarios) reciben su registro
   const inst = getInst();
   for (const u of getUsuarios().users) if (u.tipo === 'estudiante' && u.estado === 'activo' && u.seccion && !d.regs[u.id]) d.regs[u.id] = base(u, inst);
   return d;
 }
-export function saveMat(d: MatStore): boolean { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
+export function saveMat(d: MatStore): boolean { try { db.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
 export const resetMat = () => semilla();
 
 export const gradoTxt = (inst: Institucion, g: string) => { const gi = gradoInfo(inst, g); return gi ? `${gi.grado.name} · ${gi.nivel.name}` : '—'; };

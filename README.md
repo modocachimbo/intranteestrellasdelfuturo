@@ -18,6 +18,26 @@ En línea: https://modocachimbo.github.io/intranteestrellasdelfuturo/
 | `notas.html` | Registro de notas numéricas (0–20) por competencias, con promedios automáticos y conclusión descriptiva. |
 | `movil.html` | Vista previa de la intranet dentro de un celular. |
 
+## Varias intranets en una sola app
+
+La misma app sirve a varias instituciones y profesores. Cada intranet tiene su nombre, logo, colores, dominio, módulos y datos separados.
+
+- **Ingreso**: la persona escribe el código de su institución (`estrellas`, `profesor`, `demo`) y ve su logo. También se puede entrar directo con `index.html?i=codigo` o por el dominio propio, que nunca muestra otra intranet.
+- **Panel central** (`plataforma.html`): crear, configurar, suspender, eliminar y separar intranets. Plantillas: *Institución* y *Profesor*.
+- **Profesor**: con el mismo DNI (`77777777`) da clases o administra su aula, y cambia entre ambas desde el menú.
+- **Intranets nuevas**: empiezan en blanco, solo con su cuenta de administración. No muestran notas, deudas ni clases de ejemplo.
+- **Separar una intranet vendida**: en el panel central, *Separar* descarga su respaldo. Luego:
+
+```bash
+npm run separar -- respaldo-colegio.json ../intranet-colegio
+```
+
+  Crea una carpeta independiente con solo esa intranet, sin panel central. Los datos quedan en `datos/`, fuera de git, y se cargan desde el ingreso.
+
+El código está en `src/ts/core/intranet.ts` (cuál es la intranet, su marca y `db`, que guarda los datos de cada una por separado), `src/ts/plataforma.ts` y `scripts/separar.mjs`. En el código usa siempre `db`, nunca `localStorage`.
+
+**Pendiente (necesita servidor)**: todo se guarda en el navegador, así que el panel central no tiene contraseña y lo que se crea en un equipo no aparece en otro. No usar con datos reales de estudiantes todavía.
+
 ## Ingreso y roles
 
 Cada persona entra con su **DNI** (o carné de extranjería) y la contraseña inicial es el **mismo DNI**; al entrar se le pide cambiarla. Cuentas de prueba:

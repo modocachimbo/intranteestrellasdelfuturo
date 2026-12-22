@@ -2,6 +2,7 @@
    Se guardan en este navegador hasta conectar la base de datos.
    Estados: draft = borrador (el estudiante NO lo ve) · graded = nota publicada (el estudiante ve "Calificado")
             returned = devuelta para corregir (el estudiante ve la retroalimentación y vuelve a entregar). */
+import { db } from '../core/intranet';
 import type { Stroke } from './pdfink';
 import { claseDe, rangoDe } from '../core/escala';
 
@@ -48,7 +49,7 @@ const KEY = 'ef-revisiones';
 let cache: Record<string, Review> | null = null;
 function all(): Record<string, Review> {
   if (cache) return cache;
-  try { cache = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { cache = {}; }
+  try { cache = JSON.parse(db.getItem(KEY) ?? '{}'); } catch { cache = {}; }
   return cache!;
 }
 const k = (aid: string, sid: string) => `${aid}:${sid}`;
@@ -56,7 +57,7 @@ const k = (aid: string, sid: string) => `${aid}:${sid}`;
 export function getReview(aid: string, sid: string): Review | undefined { return all()[k(aid, sid)]; }
 export function saveReview(aid: string, sid: string, r: Review): void {
   all()[k(aid, sid)] = r;
-  try { localStorage.setItem(KEY, JSON.stringify(all())); } catch { /* ignorar */ }
+  try { db.setItem(KEY, JSON.stringify(all())); } catch { /* ignorar */ }
 }
 
 /** Nota sugerida por la rúbrica (suma de puntos), o null si falta algún criterio. */

@@ -1,6 +1,7 @@
 /* Admisión: del interesado al estudiante nuevo, para el próximo año (2027) o durante el año en curso (traslados a mitad de año).
    Etapas: Interesado → Postulante (pagó el derecho y entregó la ficha) → Evaluado (examen y entrevista)
            → Admitido / Lista de espera / No admitido → Matriculado (se crean sus cuentas con su DNI). */
+import { INTRANET, db } from './intranet';
 import { getInst, gradoInfo } from './institucion';
 import type { Institucion } from './institucion';
 
@@ -111,14 +112,14 @@ function semilla(): AdmisionStore {
     p.notas.push({ at: p.creado, by: 'Milagros Torres · Secretaría', text: canal === 'Formulario web' ? 'Llegó por el formulario de la web.' : `Primer contacto: ${canal.toLowerCase()}.` });
     return p;
   });
-  return { version: 1, proceso: { anio: 2027, inicio: '2026-09-01', fin: '2027-02-27', examen: '2026-11-21', costo: 150, minimo: 11, abierto: true }, vacantes, postulantes };
+  return { version: 1, proceso: { anio: 2027, inicio: '2026-09-01', fin: '2027-02-27', examen: '2026-11-21', costo: 150, minimo: 11, abierto: true }, vacantes, postulantes: INTRANET.id === 'estrellas' ? postulantes : [] };
 }
 
 export function getAdm(): AdmisionStore {
-  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw) as AdmisionStore; if (d?.version === 1 && Array.isArray(d.postulantes)) return d; } } catch { /* dato dañado */ }
+  try { const raw = db.getItem(KEY); if (raw) { const d = JSON.parse(raw) as AdmisionStore; if (d?.version === 1 && Array.isArray(d.postulantes)) return d; } } catch { /* dato dañado */ }
   return semilla();
 }
-export function saveAdm(d: AdmisionStore): boolean { try { localStorage.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
+export function saveAdm(d: AdmisionStore): boolean { try { db.setItem(KEY, JSON.stringify(d)); return true; } catch { return false; } }
 export const resetAdm = () => semilla();
 
 export const pNombre = (p: Postulante) => `${p.nombres} ${p.apellidos}`;

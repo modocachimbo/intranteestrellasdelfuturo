@@ -3,6 +3,8 @@
    - vigesimal: notas de 0 a 20
    - literal:   AD, A, B, C
    - ambas:     se registra de 0 a 20 y se muestra también la letra equivalente */
+import { INTRANET, db } from './intranet';
+
 
 export type Nivel = 'inicial' | 'primaria' | 'secundaria';
 export type Modo = 'vigesimal' | 'literal' | 'ambas';
@@ -45,12 +47,12 @@ const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 export function getEscala(): Escala {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = db.getItem(KEY);
     if (raw) { const e = JSON.parse(raw) as Escala; if (e?.rangos?.length && e.modo) return e; }
   } catch { /* sin almacenamiento o dato dañado: se usa la escala base */ }
-  return clone(ESCALA_BASE);
+  return INTRANET.id === 'estrellas' ? clone(ESCALA_BASE) : { ...clone(ESCALA_BASE), historial: [] };
 }
-export function saveEscala(e: Escala): void { try { localStorage.setItem(KEY, JSON.stringify(e)); } catch { /* sin almacenamiento */ } }
+export function saveEscala(e: Escala): void { try { db.setItem(KEY, JSON.stringify(e)); } catch { /* sin almacenamiento */ } }
 
 /** Revisa que los rangos cubran de 0 a 20 sin huecos ni cruces. Devuelve los errores encontrados. */
 export function validarRangos(r: Rango[]): string[] {

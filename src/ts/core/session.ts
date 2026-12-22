@@ -3,6 +3,7 @@
    - Al conectar la base de datos, esta lista se reemplaza por la consulta al servidor (las contraseñas nunca
      se guardan en el navegador: aquí solo se guarda quién inició sesión). */
 
+import { ES_PROFESOR, db } from './intranet';
 import { findByCode, findByDni, fullName, getUsuarios, initialsOf, normDni, roleName, saveUsuarios } from './usuarios';
 import type { Usuario } from './usuarios';
 
@@ -32,9 +33,9 @@ const MAX_TRIES = 5;
 const LOCK_MS = 60_000;
 
 const store = {
-  get(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } },
-  del(k: string): void { try { localStorage.removeItem(k); } catch { /* sin almacenamiento */ } },
+  get(k: string): string | null { try { return db.getItem(k); } catch { return null; } },
+  set(k: string, v: string): void { try { db.setItem(k, v); } catch { /* sin almacenamiento */ } },
+  del(k: string): void { try { db.removeItem(k); } catch { /* sin almacenamiento */ } },
 };
 
 export const normCode = (s: string) => s.trim().toUpperCase().replace(/\s+/g, '');
@@ -84,6 +85,15 @@ export function login(dniRaw: string, password: string, pickCode?: string): Logi
   return { ok: true, account: toAccount(acc) };
 }
 
+/** Pasa a otra cuenta de la misma persona (mismo DNI) sin volver a escribir la contraseña. */
+export function cambiarCuenta(role: Role): boolean {
+  const s = currentSession(); const yo = s && findByCode(s.code);
+  const otra = yo ? findByDni(yo.dni).find((u) => u.role === role && u.estado === 'activo') : undefined;
+  if (!s || !yo || yo.estado !== 'activo' || !otra) return false;
+  store.set(KEY, JSON.stringify({ ...s, code: otra.code } satisfies Session));
+  return true;
+}
+
 export function logout(): void { store.del(KEY); }
 
 // --- Cambio de contraseña (demo) ---
@@ -108,7 +118,9 @@ export function changePassword(pass: string): boolean {
   const s = currentSession();
   if (!s) return false;
   const all = claves();
-  all[s.code] = hash(s.code, pass);
+  // El profesor tiene dos cuentas (clases y administración) y una sola contraseña
+  const codes = ES_PROFESOR ? findByDni(findByCode(s.code)?.dni ?? '').map((u) => u.code) : [];
+  for (const c of new Set([s.code, ...codes])) all[c] = hash(c, pass);
   store.set('ef-claves', JSON.stringify(all));
   store.set(KEY, JSON.stringify({ ...s, samePassword: false }));
   return true;

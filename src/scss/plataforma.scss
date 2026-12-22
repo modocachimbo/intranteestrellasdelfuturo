@@ -1,0 +1,38 @@
+// Panel central (plataforma.html)
+.pl-body { background: var(--fondo); }
+.pl-main { max-width: 1180px; margin: 0 auto; padding: 36px 24px 60px; display: flex; flex-direction: column; gap: 20px; }
+.pl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  h1 { font-size: 30px; } p { margin: 2px 0 0; color: var(--tinta-3); } }
+.pl-nota { padding: 14px 18px; border-radius: var(--r-md); background: var(--alerta-100); color: var(--alerta-700); font-size: 14px; }
+.pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+.pl-card { padding: 20px; display: flex; flex-direction: column; gap: 16px;
+  header { display: flex; align-items: center; gap: 12px; > div { flex: 1; min-width: 0; } p { margin: 0; font-size: 13px; color: var(--tinta-3); } }
+  header img { width: 56px; height: 56px; object-fit: contain; flex: none; }
+  h2 { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+  .chip { align-self: flex-start; }
+  dl { margin: 0; display: grid; gap: 6px; font-size: 14px; div { display: flex; gap: 10px; } dt { width: 72px; flex: none; color: var(--tinta-3); } dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; } }
+  footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .btn-primary { background: var(--c); }
+  &.off header img, &.off dl { opacity: .5; } .btn:disabled { opacity: .45; cursor: not-allowed; } }
+.btn.sm { min-height: 40px; padding: 0 14px; font-size: 13.5px; }
+.pl-dlg { border: 0; padding: 0; border-radius: 24px; width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); color: var(--tinta); box-shadow: 0 30px 80px rgba(7,24,69,.35);
+  &::backdrop { background: rgba(7,24,69,.5); }
+  form > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 0; h2 { font-size: 22px; } }
+  form > footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 24px; background: #fff; border-top: 1px solid var(--borde); }
+  label { font-weight: 600; font-size: 14px; } .input { height: 46px; border-radius: 12px; } .hint { padding: 0; }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; } legend { font-weight: 700; font-size: 14px; margin-bottom: 8px; padding: 0; } }
+.pl-form { display: flex; flex-direction: column; gap: 18px; padding: 18px 24px 22px; p { margin: 0; } }
+.pl-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.pl-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+.pl-tipo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; legend { grid-column: 1 / -1; }
+  label { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1.5px solid var(--borde); border-radius: 14px; cursor: pointer; &:has(:checked) { border-color: var(--azul-600); background: var(--azul-50); } }
+  input { margin-top: 4px; } b, small { display: block; } small { font-weight: 500; color: var(--tinta-3); }
+  &:disabled label { cursor: default; &:not(:has(:checked)) { opacity: .45; } } }
+.pl-marca { display: flex; align-items: center; gap: 20px; > img { width: 96px; height: 96px; object-fit: contain; flex: none; } > div { display: flex; flex-direction: column; gap: 10px; } }
+.pl-colores, .pl-logo { display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.pl-colores label { display: inline-flex; align-items: center; gap: 10px; } .pl-colores input { width: 48px; height: 36px; padding: 2px; border: 1.5px solid var(--borde); border-radius: 10px; background: #fff; cursor: pointer; }
+.pl-mods { display: flex; flex-wrap: wrap; gap: 8px 20px; legend { width: 100%; } label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 500; } }
+.pl-borrar { margin-right: auto; color: var(--peligro-700); }
+.btn.pl-peligro { background: #D92D20; color: #fff; &:disabled { opacity: .4; cursor: not-allowed; } }
+.pl-pasos { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 16px; .btn { margin-top: 8px; } code { display: block; margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: var(--azul-950); color: #fff; font-size: 13px; overflow-wrap: anywhere; } }
+@media (max-width: 640px) { .pl-main { padding: 24px 16px 48px; } .pl-grid, .pl-dos, .pl-tres, .pl-tipo { grid-template-columns: minmax(0, 1fr); } }

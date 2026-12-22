@@ -1,6 +1,7 @@
 /* Constancias de Traslados y retiros, con el mismo estilo que la ficha de matrícula:
    - vacante: para el estudiante que llega de otro colegio.
    - traslado / retiro: con las notas de los bimestres cerrados que pasan al certificado. */
+import { LOGO } from './intranet';
 import { qrSvg } from './barcode';
 import { fmtNota } from './escala';
 import { STAR } from './ficha';
@@ -31,7 +32,7 @@ export function constanciaHtml(inst: Institucion, d: ConstData): string {
   const nombre = `${d.est.nombres} ${d.est.apellidos}`;
   const grado = `${gi?.grado.name ?? '—'} de ${gi?.nivel.name.toLowerCase() ?? ''}`;
   const anio = inst.anio.start.slice(0, 4);
-  const logo = inst.datos.logo || 'logo.png';
+  const logo = inst.datos.logo || LOGO;
   const nivel = (gi?.nivel.id ?? 'primaria') as Nivel;
   const nota = (n: number) => fmtNota(n, nivel).main;
   const texto = d.tipo === 'vacante'

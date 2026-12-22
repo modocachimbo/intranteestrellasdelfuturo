@@ -1,5 +1,6 @@
 /* Ficha de matrícula para imprimir o guardar en PDF: datos del estudiante, grado, sección, turno,
    cursos que llevará con sus horas semanales, apoderado, firmas y un QR para verificarla. */
+import { LOGO } from './intranet';
 import { qrSvg } from './barcode';
 import { gradoInfo } from './institucion';
 import type { Institucion } from './institucion';
@@ -29,7 +30,7 @@ export function fichaHtml(inst: Institucion, d: FichaData): string {
   const sede = inst.sedes.find((s) => s.id === d.sede);
   const cursos = cursosDe(inst, d.grado);
   const total = cursos.reduce((a, c) => a + c.horas, 0);
-  const logo = inst.datos.logo || 'logo.png';
+  const logo = inst.datos.logo || LOGO;
   const ini = `${d.est.nombres[0] ?? ''}${d.est.apellidos[0] ?? ''}`.toUpperCase();
   const grado = gi?.grado.name ?? '—';
   const tono = /traslado/i.test(d.tipo) ? 'y' : /nuevo|ingres/i.test(d.tipo) ? 'b' : 'g';
