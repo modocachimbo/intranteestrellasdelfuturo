@@ -175,7 +175,7 @@ const scrollTo = (id: string, smooth = true) => requestAnimationFrame(() =>
   document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
 
 const IS_STUDENT = ['estudiante', 'apoderado'].includes(currentAccount()?.role ?? '');
-const OWN_RE = new RegExp(`^#?e-.+-${ME_INDEX}$`);
+const OWN_RE = ME_INDEX < 0 ? /^(?!)/ : new RegExp(`^#?e-.+-${ME_INDEX}$`);   // sin aula virtual en su sección: nada que abrir
 function route(smooth: boolean): void {
   const h = decodeURIComponent(location.hash.slice(1));
   // El estudiante solo ve sus propias entregas (por ahora, desde su portal)
@@ -845,5 +845,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenus
 window.addEventListener('hashchange', () => route(true));
 
 // ---------- Inicio ----------
-if (IS_STUDENT && !OWN_RE.test(location.hash)) location.replace('estudiante.html#tareas');
+if (!currentAccount()) location.replace('index.html');
+else if (IS_STUDENT && !OWN_RE.test(location.hash)) location.replace('estudiante.html#tareas');
 else { render(); if (location.hash) route(false); }

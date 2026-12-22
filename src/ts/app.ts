@@ -2,7 +2,9 @@
 import { ico, injectSprite } from './core/icons';
 import { INTRANET, VACIA } from './core/intranet';
 import { mountShell } from './core/shell';
+import { currentAccount } from './core/session';
 import { wireLogin } from './core/login';
+import { aulaVirtualProfesor, cursosProfesor } from './profesor/aulas';
 import { inicioProfesor } from './profesor/inicio';
 
 declare global {
@@ -17,9 +19,19 @@ function sinClases(): void {
   main.innerHTML = `<section class="card card-pad vacio">${ico('book', 'ico-lg')}<h2>Todavía no tienes cursos asignados</h2><p>Aquí verás tus cursos, horario y tareas cuando se active la asignación docente.</p></section>`;
 }
 
-injectSprite();
-if (!VACIA && document.documentElement.dataset.diseno === 'profesor' && document.body.dataset.page === 'inicio') inicioProfesor();
-sinClases();
-mountShell();
-wireLogin();
-window.EFicon = ico;
+/** Las páginas con menú son del docente: un estudiante o su familia va a su portal y quien no ha entrado, al ingreso. */
+const cuenta = currentAccount();
+const conMenu = !!document.querySelector('.app');
+if (conMenu && !cuenta) location.replace('index.html');
+else if (conMenu && (cuenta!.role === 'estudiante' || cuenta!.role === 'apoderado')) location.replace('estudiante.html');
+else arrancar();
+
+function arrancar(): void {
+  injectSprite();
+  const PROFESOR: Record<string, () => void> = { inicio: inicioProfesor, cursos: cursosProfesor, 'aula-virtual': aulaVirtualProfesor };
+  if (!VACIA && document.documentElement.dataset.diseno === 'profesor') PROFESOR[location.pathname.split('/').pop()!.replace('.html', '').replace('panel', 'inicio')]?.();
+  sinClases();
+  mountShell();
+  wireLogin();
+  window.EFicon = ico;
+}

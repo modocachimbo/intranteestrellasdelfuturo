@@ -2,27 +2,21 @@
    arriba el número de estudiantes, al centro el aula y abajo el avance de notas.
    Datos de ejemplo hasta conectar el servidor. */
 import { ico } from '../core/icons';
+import { getInst } from '../core/institucion';
 import { currentAccount } from '../core/session';
+import { colegioElegido, elemento, enlaceAula, esc, escucharColegios, filtroColegios, visibles } from './aulas';
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-type Grupo = 'lima' | 'oro' | 'cielo' | 'uva';
-const CURSOS: { aula: string; nombre: string; grado: string; n: number; revisar: number; notas: number; g: Grupo }[] = [
-  { aula: '1A', nombre: 'Química', grado: '1.º A', n: 30, revisar: 2, notas: 82, g: 'lima' },
-  { aula: '2A', nombre: 'Química', grado: '2.º A', n: 28, revisar: 4, notas: 74, g: 'lima' },
-  { aula: '2B', nombre: 'Química', grado: '2.º B', n: 29, revisar: 0, notas: 90, g: 'lima' },
-  { aula: '3A', nombre: 'Química', grado: '3.º A', n: 31, revisar: 3, notas: 61, g: 'oro' },
-  { aula: '4A', nombre: 'Química', grado: '4.º A', n: 27, revisar: 1, notas: 55, g: 'cielo' },
-  { aula: '5A', nombre: 'Química', grado: '5.º A', n: 26, revisar: 2, notas: 48, g: 'uva' },
-];
 const HOY = [
-  { h: '8:00', t: 'Química · 3.º A', s: 'Aula 302 · Alcanos', e: 'ahora' },
-  { h: '9:30', t: 'Química · 1.º A', s: 'Laboratorio', e: '' },
-  { h: '11:15', t: 'Química · 5.º A', s: 'Clase en vivo · Zoom', e: '' },
-  { h: '23:59', t: 'Vence: ficha de alquenos', s: '4.º A · 19 de 27 entregaron', e: 'vence' },
+  { c: 'mazo', h: '8:00', t: 'Química · 3.º A', s: 'Aula 302 · Alcanos', e: 'ahora' },
+  { c: 'mazo', h: '9:30', t: 'Química · 1.º A', s: 'Laboratorio', e: '' },
+  { c: 'sanmartin', h: '14:15', t: 'Química · 3.º A', s: 'Aula 201 · Alquenos', e: '' },
+  { c: 'mazo', h: '23:59', t: 'Vence: ficha de alquenos', s: '4.º A · 19 de 27 entregaron', e: 'vence' },
 ];
-const LOGRO: [string, string, number, number, string][] = [
-  ['18–20', 'Destacado', 28, 16, 'lima'], ['14–17', 'Esperado', 96, 56, 'cielo'], ['11–13', 'En proceso', 38, 22, 'oro'], ['0–10', 'En inicio', 9, 5, 'rojo'],
-];
+const RANGOS: [string, string, string][] = [['18–20', 'Destacado', 'lima'], ['14–17', 'Esperado', 'cielo'], ['11–13', 'En proceso', 'oro'], ['0–10', 'En inicio', 'rojo']];
+/** Estudiantes por nivel de logro en cada colegio (ejemplo). */
+const LOGRO: Record<string, { n: number[]; prom: number; mejor: [string, number] }> = {
+  mazo: { n: [28, 95, 38, 9], prom: 15.2, mejor: ['Lucía Castro Huamán', 18] }, sanmartin: { n: [7, 24, 12, 3], prom: 14.8, mejor: ['Valeria Campos Nicho', 17] },
+};
 
 /** Red de carbonos del fondo: hexágonos enlazados, como un hidrocarburo. */
 function red(): string {
@@ -42,34 +36,50 @@ export function inicioProfesor(): void {
   const main = document.querySelector<HTMLElement>('main.content'), franja = document.querySelector<HTMLElement>('.page-band');
   if (!main || !franja) return;
   const nombre = (currentAccount()?.name ?? 'Javier').split(' ')[0];
-  const revisar = CURSOS.reduce((t, c) => t + c.revisar, 0), ya = CURSOS.find((c) => c.aula === '3A')!;
   franja.innerHTML = `<div class="inner pf-hola"><h1>¡Hola, <em>${esc(nombre)}</em>!</h1><p>Sábado, 7 de noviembre · Semana 32</p></div>`;
   main.classList.remove('overlap');
-  main.innerHTML = `
+  const pintar = () => { main.innerHTML = contenido(); };
+  escucharColegios(pintar); pintar();
+}
+
+function contenido(): string {
+  const col = colegioElegido(), aulas = visibles(), colegios = getInst().sedes;
+  const nombreDe = (id: string) => colegios.find((c) => c.id === id)?.name ?? '';
+  const hoy = HOY.filter((x) => nombreDe(x.c) && (!col || x.c === col));
+  // La clase destacada es la de ahora o, si en ese colegio no hay, la siguiente
+  const foco = col === 'sanmartin' ? { id: 'sanmartin-s3-A', tema: 'Alquenos', sello: 'Hoy · 14:15', aula: 'Aula 201' } : { id: 'mazo-s3-A', tema: 'Alcanos', sello: 'Ahora · 8:00', aula: 'Aula 302' };
+  const ya = aulas.find((a) => a.id === foco.id);
+  const logros = Object.entries(LOGRO).filter(([id]) => nombreDe(id) && (!col || id === col)).map(([, l]) => l);
+  const suma = RANGOS.map((_, i) => logros.reduce((t, l) => t + l.n[i], 0)), total = suma.reduce((a, b) => a + b, 0);
+  const prom = total ? logros.reduce((t, l) => t + l.prom * l.n.reduce((a, b) => a + b, 0), 0) / total : 0;
+  const mejor = logros.map((l) => l.mejor).sort((a, b) => b[1] - a[1])[0];
+  const conRevisar = aulas.filter((a) => a.revisar), notas = aulas.length ? Math.round(aulas.reduce((t, a) => t + a.notas, 0) / aulas.length) : 0;
+  const falta = ya?.lista ? 1 : 0;
+  return `
+  ${filtroColegios()}
   <div class="pf-arriba">
-    <section class="pf-ahora" aria-label="Clase de ahora">${red()}
-      <a class="pf-elem g-${ya.g} grande" href="curso.html" aria-label="Aula ${ya.grado}"><span class="n">${ya.n}</span><b>${ya.aula}</b><span class="t">${ya.nombre}</span></a>
-      <div class="pf-ahora-t"><span class="pf-vivo">Ahora · 8:00</span><h2>Alcanos</h2><p>${ya.nombre} ${ya.grado} · Aula 302 · ${ya.n} estudiantes</p>
-        <div class="pf-botones"><a class="pf-cta" href="curso.html">Entrar a clase</a><a class="btn btn-ghost" href="cursos.html">${ico('check')}Tomar asistencia</a></div></div>
-    </section>
+    ${ya ? `<section class="pf-ahora" aria-label="Clase de ahora">${red()}
+      <a class="pf-elem g-${ya.g} grande" href="${enlaceAula(ya)}" aria-label="Aula ${ya.grado}"><span class="n">${ya.n}</span><b>${ya.corto}</b><span class="t">Química</span></a>
+      <div class="pf-ahora-t"><span class="pf-vivo">${foco.sello}</span><h2>${foco.tema}</h2><p>Química ${ya.grado} · ${esc(ya.sede.name)} · ${foco.aula}</p>
+        <div class="pf-botones"><a class="pf-cta" href="${enlaceAula(ya)}">Entrar a clase</a><a class="btn btn-ghost" href="cursos.html">${ico('check')}Tomar asistencia</a></div></div>
+    </section>` : `<section class="pf-ahora" aria-label="Clase de ahora">${red()}<div class="pf-ahora-t"><h2>Sin clases hoy</h2><p>Elige otro colegio o revisa tu horario.</p></div></section>`}
     <section class="pf-hoy" aria-label="Clases de hoy"><header><h2>Hoy</h2><a href="horario.html">Ver horario</a></header>
-      <ol>${HOY.map((x) => `<li class="${x.e}"><time>${x.h}</time><div><b>${x.t}</b><small>${x.s}</small></div></li>`).join('')}</ol></section>
+      <ol>${hoy.map((x) => `<li class="${x.e}"><time>${x.h}</time><div><b>${x.t}</b><small>${x.s}</small>${col ? '' : `<small class="col">${esc(nombreDe(x.c))}</small>`}</div></li>`).join('')}</ol>${hoy.length ? '' : '<p class="pf-nada">Hoy no tienes clases aquí.</p>'}</section>
   </div>
   <section class="pf-modos" aria-label="Pendientes">
-    <a class="pf-modo rojo" href="aula-virtual.html"><h3>Revisar</h3><p>tareas de ${CURSOS.filter((c) => c.revisar).length} aulas</p><b>${revisar}</b>${ico('tasks')}</a>
-    <a class="pf-modo ambar" href="notas.html"><h3>Notas</h3><p>cierran el domingo 15</p><b>68 %</b>${ico('grade')}</a>
-    <a class="pf-modo azul" href="cursos.html"><h3>Asistencia</h3><p>falta 3.º A, hoy</p><b>1</b>${ico('check')}</a>
+    <a class="pf-modo rojo" href="aula-virtual.html"><h3>Revisar</h3><p>${conRevisar.length ? `tareas de ${conRevisar.length} ${conRevisar.length === 1 ? 'aula' : 'aulas'}` : 'estás al día'}</p><b>${conRevisar.reduce((t, a) => t + a.revisar, 0)}</b>${ico('tasks')}</a>
+    <a class="pf-modo ambar" href="notas.html"><h3>Notas</h3><p>cierran el domingo 15</p><b>${notas} %</b>${ico('grade')}</a>
+    <a class="pf-modo azul" href="cursos.html"><h3>Asistencia</h3><p>${falta ? 'falta 3.º A, hoy' : 'estás al día'}</p><b>${falta}</b>${ico('check')}</a>
     <a class="pf-modo uva" href="#"><h3>Mensajes</h3><p>2 de familias</p><b>3</b>${ico('chat')}</a>
   </section>
   <section aria-label="Mis cursos"><header class="pf-tit"><h2>Mis cursos</h2><span></span><a href="cursos.html">Ver todos</a></header>
-    <div class="pf-tabla">${CURSOS.map((c) => `<a class="pf-elem g-${c.g}" href="curso.html" aria-label="${c.nombre} ${c.grado}: ${c.n} estudiantes, ${c.revisar} por revisar, ${c.notas} % de notas">
-      <span class="n">${c.n}</span>${c.revisar ? `<span class="r">${c.revisar} por revisar</span>` : '<span class="r ok">al día</span>'}<b>${c.aula}</b><span class="t">${c.nombre}</span><span class="p"><i style="width:${c.notas}%"></i></span><small>Notas ${c.notas} %</small></a>`).join('')}</div></section>
+    <div class="pf-tabla">${aulas.map((a) => elemento(a, !col && colegios.length > 1)).join('')}</div></section>
   <div class="pf-abajo">
     <section class="card card-pad pf-logro"><header class="pf-tit"><h2>Cómo van tus aulas</h2><span></span></header>
-      <p class="pf-cifra"><b>95 %</b> aprobados <small>Promedio 15,2 · 171 estudiantes</small></p>
-      <div class="pf-barra" role="img" aria-label="${LOGRO.map((l) => `${l[1]}: ${l[3]} %`).join(', ')}">${LOGRO.map((l) => `<i class="c-${l[4]}" style="flex:${l[2]}"></i>`).join('')}</div>
-      <ul>${LOGRO.map((l) => `<li><i class="c-${l[4]}"></i><b>${l[1]}</b><small>${l[0]}</small><span>${l[2]}</span></li>`).join('')}</ul>
-      <p class="pf-top">${ico('star')}<span><small>Mejor promedio del bimestre</small><b>Lucía Castro Huamán</b></span><strong>18</strong></p></section>
+      <p class="pf-cifra"><b>${total ? Math.round((1 - suma[3] / total) * 100) : 0} %</b> aprobados <small>Promedio ${prom.toFixed(1).replace('.', ',')} · ${total} estudiantes</small></p>
+      <div class="pf-barra" role="img" aria-label="${RANGOS.map((r, i) => `${r[1]}: ${suma[i]}`).join(', ')}">${RANGOS.map((r, i) => `<i class="c-${r[2]}" style="flex:${suma[i]}"></i>`).join('')}</div>
+      <ul>${RANGOS.map((r, i) => `<li><i class="c-${r[2]}"></i><b>${r[1]}</b><small>${r[0]}</small><span>${suma[i]}</span></li>`).join('')}</ul>
+      ${mejor ? `<p class="pf-top">${ico('star')}<span><small>Mejor promedio del bimestre</small><b>${mejor[0]}</b></span><strong>${mejor[1]}</strong></p>` : ''}</section>
     <section class="card card-pad"><header class="pf-tit"><h2>Novedades</h2><span></span></header>
       <ul class="pf-nov"><li>${ico('megaphone')}<div><b>Cronograma de evaluaciones del IV bimestre</b><small>Dirección académica · hace 2 h</small></div></li>
         <li>${ico('users')}<div><b>Reunión de docentes: jueves 12, 3:30 p. m.</b><small>Coordinación · ayer</small></div></li>

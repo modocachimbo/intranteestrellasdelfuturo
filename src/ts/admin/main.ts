@@ -1,4 +1,5 @@
 /* Panel de administración (admin.html): sesión, menú por rol, rutas y acciones. */
+import { voz, vozHtml } from '../core/voz';
 import { ES_PROFESOR, INTRANET, claveDb, db } from '../core/intranet';
 import { ESCALA_BASE, MODOS, NIVELES, getEscala, saveEscala, validarRangos } from '../core/escala';
 import type { Escala } from '../core/escala';
@@ -67,12 +68,12 @@ function start(): void {
     { title: '', items: [{ id: 'inicio', label: 'Inicio', href: '#inicio', icon: 'home' }] },
     ...(ES_PROFESOR ? [NAV_CLASES] : []),
     ...BLOQUES.map((b) => ({
-      id: b.id, title: ES_PROFESOR && b.id === 'base' ? 'Mi aula' : b.name,
-      items: b.modulos.filter((m) => canSee(m, me.role)).map((m) => ({ id: m.id, label: m.name, href: m.listo ? `#${m.id}` : `#m-${m.id}`, icon: m.icon, soon: !m.listo })),
+      id: b.id, title: ES_PROFESOR && b.id === 'base' ? 'Mis colegios' : b.name,
+      items: b.modulos.filter((m) => canSee(m, me.role)).map((m) => ({ id: m.id, label: ES_PROFESOR && m.id === 'institucion' ? 'Colegios y secciones' : ES_PROFESOR && m.id === 'usuarios' ? 'Estudiantes' : m.name, href: m.listo ? `#${m.id}` : `#m-${m.id}`, icon: m.icon, soon: !m.listo })),
     })).filter((g) => g.items.length),
   ];
-  const sedeSelect = `<label class="sede-pick">${ico('pin', 'ico-sm')}<span class="sr-only">Sede</span>
-    <select id="sede-select"><option value="todas"${sede === 'todas' ? ' selected' : ''}>Todas las sedes</option>${getInst().sedes.map((s) => `<option value="${s.id}"${sede === s.id ? ' selected' : ''}>${s.name}</option>`).join('')}</select></label>`;
+  const sedeSelect = vozHtml(`<label class="sede-pick">${ico('pin', 'ico-sm')}<span class="sr-only">Sede</span>
+    <select id="sede-select"><option value="todas"${sede === 'todas' ? ' selected' : ''}>Todas las sedes</option>${getInst().sedes.map((s) => `<option value="${s.id}"${sede === s.id ? ' selected' : ''}>${s.name}</option>`).join('')}</select></label>`);
   mountShell({ nav, home: 'admin.html', page: 'inicio', search: 'Buscar estudiante, DNI, código o familia…', topActions: sedeSelect,
     user: { initials: me.initials, name: me.name, role: ROLE_NAME[me.role] } });
 
@@ -136,14 +137,14 @@ function start(): void {
       if (!m) { location.hash = '#inicio'; return; }
       html = canSee(m, me.role) ? moduloView(m, m.bloque.modulos.filter((x) => x.id !== m.id && canSee(x, me.role)).map((x) => ({ ...x, bloque: m.bloque }))) : sinPermisoView();
     }
-    root.innerHTML = html;
+    root.innerHTML = vozHtml(html);
     if (keySel) $(keySel)?.focus();
     // La lista de sedes de la barra superior sigue a Institución
     const sel = document.getElementById('sede-select') as HTMLSelectElement | null;
     const sedes = getInst().sedes;
     if (sel && sel.options.length !== sedes.length + 1 || sel && sedes.some((x, i) => sel.options[i + 1]?.value !== x.id || sel.options[i + 1]?.text !== x.name)) {
       if (sede !== 'todas' && !sedes.some((x) => x.id === sede)) { sede = 'todas'; ls.set('ef-sede', sede); }
-      sel!.innerHTML = `<option value="todas">Todas las sedes</option>${sedes.map((x) => `<option value="${x.id}">${x.name}</option>`).join('')}`;
+      sel!.innerHTML = `<option value="todas">${voz('Todas las sedes')}</option>${sedes.map((x) => `<option value="${x.id}">${x.name}</option>`).join('')}`;
       sel!.value = sede;
     }
   }
@@ -178,7 +179,7 @@ function start(): void {
   function dialog(html: string): HTMLDialogElement {
     const d = document.createElement('dialog');
     d.className = 'dlg adm-dlg';
-    d.innerHTML = html;
+    d.innerHTML = vozHtml(html);
     document.body.appendChild(d);
     d.addEventListener('close', () => d.remove());
     d.addEventListener('click', (e) => { if (e.target === d || (e.target as HTMLElement).closest('[data-close]')) d.close(); });

@@ -4,7 +4,7 @@
 import { ES_PROFESOR, INTRANET, VACIA, db } from './intranet';
 
 
-export interface Sede { id: string; name: string; address: string; district: string; codigoModular: string; director: string; phone: string; niveles: string[] }
+export interface Sede { id: string; name: string; address: string; district: string; codigoModular: string; director: string; phone: string; niveles: string[]; logo?: string }   // logo: solo en la intranet de un profesor, donde cada sede es un colegio
 export interface Grado { id: string; name: string }
 export interface Nivel { id: string; name: string; grados: Grado[] }
 export interface Turno { id: string; name: string; start: string; end: string }
@@ -115,9 +115,16 @@ function inicial(): Institucion {
   const historial = [{ at: `${INTRANET.creado}T08:00:00`, by: 'Plataforma', summary: 'Intranet creada.' }];
   const feriados = d.feriados.filter((f) => f.id !== 'a1');
   if (ES_PROFESOR && !VACIA) {
-    // Las clases del profesor de ejemplo: secundaria de una sede
-    return { ...d, datos, historial, feriados, niveles: d.niveles.filter((n) => n.id === 'secundaria'), sedes: d.sedes.filter((s) => s.id === 'mazo').map((s) => ({ ...s, niveles: ['secundaria'], director: '', phone: '', codigoModular: '' })),
-      aulas: d.aulas.filter((a) => a.sede === 'mazo'), secciones: d.secciones.filter((s) => s.sede === 'mazo' && s.grado.startsWith('s')).map((s) => ({ ...s, tutor: '' })) };
+    // El profesor de ejemplo enseña en dos colegios; solo figuran las secciones que tiene a cargo
+    const sedes: Sede[] = [
+      { id: 'mazo', name: 'Las Estrellas del Futuro', address: 'Av. Principal 245, Mazo', district: 'Végueta, Huaura, Lima', codigoModular: '', director: '', phone: '', niveles: ['secundaria'], logo: 'logo.png' },
+      { id: 'sanmartin', name: 'Colegio San Martín', address: '', district: 'Huacho, Huaura, Lima', codigoModular: '', director: '', phone: '', niveles: ['secundaria'] },
+    ];
+    const aCargo = ['mazo-s1-A', 'mazo-s2-A', 'mazo-s2-B', 'mazo-s3-A', 'mazo-s4-A', 'mazo-s5-A'];
+    const otras: Seccion[] = [['s3', 'A'], ['s4', 'B']].map(([grado, name], i) => ({ id: `sanmartin-${grado}-${name}`, sede: 'sanmartin', grado, name, turno: 't', aula: `sanmartin-a${i + 1}`, vacantes: 30, tutor: '' }));
+    return { ...d, datos, historial, feriados, niveles: d.niveles.filter((n) => n.id === 'secundaria'), sedes,
+      aulas: [...d.aulas.filter((a) => a.sede === 'mazo'), ...otras.map((s, i): Aula => ({ id: s.aula, sede: s.sede, name: `Aula ${201 + i}`, tipo: 'aula', capacidad: 32, piso: '2.º' }))],
+      secciones: [...d.secciones.filter((s) => aCargo.includes(s.id)).map((s) => ({ ...s, tutor: '' })), ...otras] };
   }
   const niveles = ES_PROFESOR ? d.niveles.filter((n) => n.id === 'secundaria') : d.niveles;
   const sede: Sede = { id: 'principal', name: 'Sede principal', address: '', district: INTRANET.lugar, codigoModular: '', director: '', phone: '', niveles: niveles.map((n) => n.id) };

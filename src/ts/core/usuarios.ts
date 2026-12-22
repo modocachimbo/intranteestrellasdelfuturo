@@ -4,6 +4,7 @@
    - Los permisos de cada rol del personal se definen módulo por módulo (ver / editar).
    - Siempre debe quedar al menos un Administrador del sistema activo.
    Al conectar la base de datos, esto se guarda en el servidor (aquí, en el navegador). */
+import { getInst } from './institucion';
 import { ES_PROFESOR, INTRANET, VACIA, claveDb, correoEjemplo, db } from './intranet';
 import { BLOQUES } from '../admin/modules';
 import { STUDENTS, rng } from '../aula/data/students';
@@ -26,7 +27,7 @@ export interface Usuario {
 }
 export interface Rol { id: string; name: string; tipo: Tipo; system: boolean; desc: string; prefix: string; perms: Record<string, Permiso> }
 export interface Cambio { at: string; by: string; summary: string }
-export interface UsuariosStore { version: 1; users: Usuario[]; roles: Rol[]; historial: Cambio[]; known?: string[] }
+export interface UsuariosStore { version: 1; users: Usuario[]; roles: Rol[]; historial: Cambio[]; known?: string[]; colegios?: boolean }
 
 export const TIPOS: { id: Tipo; name: string; plural: string; icon: string }[] = [
   { id: 'personal', name: 'Personal', plural: 'Personal', icon: 'briefcase' },
@@ -111,6 +112,24 @@ function semilla(): UsuariosStore {
   return { version: 1, known: BLOQUES.flatMap((b) => b.modulos.map((m) => m.id)), users, roles, historial: [{ at: '2026-03-02T08:00:00', by: 'Luis Paredes Vega · Administrador del sistema', summary: 'Carga inicial de cuentas del año 2026.' }] };
 }
 
+/** Estudiantes de ejemplo de las demás secciones del profesor (la de 3.º A ya viene con el aula virtual). */
+function alumnosProfesor(ya: Usuario[]): Usuario[] {
+  const r = rng('profesor-colegios'), de = (xs: string[]) => xs[Math.floor(r() * xs.length)];
+  const N = ['Valeria', 'Mateo', 'Luciana', 'Thiago', 'Ariana', 'Gabriel', 'Fernanda', 'Joaquín', 'Daniela', 'Leonardo', 'Ximena', 'Rodrigo', 'Micaela', 'Sebastián', 'Antonella', 'Piero', 'Brenda', 'Fabrizio', 'Nicole', 'Bruno'];
+  const A = ['Campos', 'Rosales', 'Quispe', 'Huerta', 'Montes', 'Salvador', 'Tafur', 'Collantes', 'Bravo', 'Changa', 'Nicho', 'Changanaquí', 'Pacora', 'La Rosa', 'Samanamud', 'Ugarte', 'Valdivia', 'Zúñiga', 'Grados', 'Toledo'];
+  const plan: [string, string, number, number][] = [['mazo', 'mazo-s1-A', 30, 40], ['mazo', 'mazo-s2-A', 28, 70], ['mazo', 'mazo-s2-B', 29, 100], ['mazo', 'mazo-s4-A', 27, 130], ['mazo', 'mazo-s5-A', 26, 160],
+    ['sanmartin', 'sanmartin-s3-A', 24, 201], ['sanmartin', 'sanmartin-s4-B', 22, 231]];
+  const dnis = new Set(ya.map((u) => u.dni)); const out: Usuario[] = [];
+  for (const [sede, seccion, n, desde] of plan) for (let i = 0; i < n; i++) {
+    const code = `EST${String(desde + i).padStart(3, '0')}`;
+    let dni = code === 'EST201' ? '66666666' : ''; // cuenta de prueba del segundo colegio
+    while (!dni || (dni !== '66666666' && dnis.has(dni))) dni = String(70000000 + Math.floor(r() * 9999999));
+    dnis.add(dni);
+    out.push({ id: code.toLowerCase(), code, dni, tipo: 'estudiante', role: 'estudiante', nombres: de(N), apellidos: `${de(A)} ${de(A)}`, email: '', phone: '', sede, seccion, estado: 'activo', creado: '2026-03-02T08:00:00' });
+  }
+  return out;
+}
+
 /** Con qué arranca cada intranet: las de ejemplo con sus cuentas; las nuevas solo con su administrador. */
 function inicial(): UsuariosStore {
   const d = semilla();
@@ -121,8 +140,8 @@ function inicial(): UsuariosStore {
   const admin = cuenta('ADM001', { cargo: ES_PROFESOR ? 'Administración de mi aula' : 'Administrador del sistema' });
   // Un profesor tiene dos cuentas con su mismo DNI: al entrar elige dar clases o administrar su aula
   const propias = ES_PROFESOR ? [cuenta('DOC001', { tipo: 'docente', role: 'docente', especialidad: INTRANET.lugar }), admin] : [admin];
-  const alumnos = ES_PROFESOR && !VACIA ? d.users.filter((u) => u.tipo === 'estudiante' || (u.tipo === 'apoderado' && u.code !== 'APO032')) : [];
-  return { ...d, users: [...propias, ...alumnos], historial };
+  const alumnos = ES_PROFESOR && !VACIA ? [...d.users.filter((u) => u.tipo === 'estudiante' || (u.tipo === 'apoderado' && u.code !== 'APO032')), ...alumnosProfesor(d.users)] : [];
+  return { ...d, users: [...propias, ...alumnos], historial, ...(alumnos.length ? { colegios: true } : {}) };
 }
 
 const KEY = 'ef-usuarios-v2';   // v2: el usuario para entrar es el DNI
@@ -136,9 +155,19 @@ export function getUsuarios(): UsuariosStore {
   if (cache) return cache;
   try {
     const raw = db.getItem(KEY);
-    if (raw) { const d = JSON.parse(raw) as UsuariosStore; if (d?.version === 1 && d.users?.length && d.roles?.length) return (cache = conModulosNuevos(d)); }
+    if (raw) { const d = JSON.parse(raw) as UsuariosStore; if (d?.version === 1 && d.users?.length && d.roles?.length) return (cache = conColegios(conModulosNuevos(d))); }
   } catch { /* dato dañado o sin almacenamiento */ }
   return (cache = inicial());
+}
+/** Las cuentas de ejemplo guardadas antes de tener varios colegios reciben, una sola vez, a los estudiantes que faltan. */
+function conColegios(d: UsuariosStore): UsuariosStore {
+  if (!ES_PROFESOR || VACIA || d.colegios) return d;
+  const secs = new Set(getInst().secciones.map((s) => s.id));
+  const dnis = new Set(d.users.map((u) => u.dni)), codes = new Set(d.users.map((u) => u.code));
+  d.users.push(...alumnosProfesor(semilla().users).filter((u) => secs.has(u.seccion ?? '') && !dnis.has(u.dni) && !codes.has(u.code)));
+  d.colegios = true;
+  try { db.setItem(KEY, JSON.stringify(d)); } catch { /* sin almacenamiento */ }
+  return d;
 }
 /** Cuando el sistema agrega módulos nuevos, los roles guardados reciben sus permisos recomendados. */
 function conModulosNuevos(d: UsuariosStore): UsuariosStore {

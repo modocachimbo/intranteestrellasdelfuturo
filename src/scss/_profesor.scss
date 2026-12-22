@@ -14,7 +14,7 @@ html:root[data-diseno='profesor'] {
 
   // Menú: la opción actual es una banda en diagonal que sale del borde
   .sidebar { padding: 22px 0 16px; gap: 16px; }
-  .brand { padding: 2px 22px 8px; b { font-size: 21px; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: 1; } small { color: var(--n-principal); font-weight: 800; margin-top: 3px; } img { width: 50px; height: 50px; } }
+  .brand { padding: 2px 18px 8px 22px; b { font-size: 21px; font-weight: 800; font-style: italic; text-transform: uppercase; line-height: 1; } small { color: var(--n-principal); font-weight: 800; margin-top: 3px; } img { width: 50px; height: 50px; } }
   .nav-group .nav-label { padding: 0 24px; }
   .nav { gap: 0; }
   .nav a { min-height: 50px; padding: 0 28px 0 24px; border-radius: 0; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: .01em; }
@@ -78,7 +78,7 @@ html:root[data-diseno='profesor'] {
     b { grid-column: 1 / -1; font: 800 60px/1 var(--f-titulo); color: var(--g); margin-top: 8px; } .t { grid-column: 1 / -1; font-weight: 800; }
     .p { grid-column: 1 / -1; height: 6px; margin-top: 12px; background: var(--n-alto); i { display: block; height: 100%; background: var(--g); } } small { grid-column: 1 / -1; margin-top: 6px; font-size: 12.5px; font-weight: 700; color: var(--n-texto-2); }
     &.grande { flex: none; width: 168px; height: 204px; align-content: space-between; border-width: 4px; padding: 14px 18px; background: color-mix(in srgb, var(--g) 16%, var(--n-fondo)); .n { font-size: 20px; } b { font-size: 104px; line-height: .8; margin: 0; } .t { font-size: 19px; } } }
-  .pf-tabla { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+  .pf-tabla { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 10px; }
 
   .pf-hoy { background: var(--n-sup); border: 1px solid var(--n-borde); padding: 20px; header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; h2 { font-size: 28px; } a { font-weight: 800; } }
     ol { margin: 0; padding: 0; list-style: none; } li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; padding: 9px 12px; border-left: 4px solid var(--n-borde-2); & + li { margin-top: 6px; } }
@@ -100,8 +100,22 @@ html:root[data-diseno='profesor'] {
   .pf-top { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 14px; background: var(--n-acento-suave); border-left: 4px solid var(--n-acento); > .ico { color: var(--n-acento); } small { display: block; color: var(--n-texto-2); } strong { margin-left: auto; font: 800 32px/1 var(--f-titulo); color: var(--n-acento); } }
   .pf-nov li { display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid var(--n-borde); &:first-child { border: 0; padding-top: 0; } .ico { color: var(--n-principal); margin-top: 2px; } b { display: block; font-weight: 800; } small { color: var(--n-texto-3); font-size: 13px; } }
 
-  @media (max-width: 1240px) { .pf-arriba, .pf-abajo { grid-template-columns: minmax(0, 1fr); } .pf-tabla { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pf-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  // Colegios
+  .col-logo { width: 54px; height: 54px; object-fit: contain; flex: none; }
+  .pf-colegios { display: flex; flex-wrap: wrap; gap: 10px; button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 2px solid var(--n-borde); border-radius: 8px; background: var(--n-sup); color: var(--n-texto-2); font: inherit; font-size: 15px; cursor: pointer; img { width: 32px; height: 32px; object-fit: contain; } span { min-width: 24px; padding: 1px 6px; border-radius: 5px; background: var(--n-alto); font-size: 13px; font-weight: 800; }
+      &:hover { border-color: var(--n-borde-2); } &[aria-pressed='true'] { border-color: var(--n-principal); color: var(--n-texto); span { background: var(--n-principal); color: var(--n-sobre); } } } }
+  .pf-barra-col { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  .pf-col { > header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 16px; img { width: 56px; height: 56px; object-fit: contain; } h2 { font-size: 30px; } p { margin: 2px 0 0; color: var(--n-texto-3); font-weight: 700; } .btn { margin-left: auto; } } & + .pf-col { margin-top: 16px; } }
+  .pf-nada { margin: 0 0 14px; padding: 16px 18px; border: 1px dashed var(--n-borde-2); border-radius: 8px; color: var(--n-texto-2); }
+  .pf-volver { align-self: flex-start; .ico { transform: none; } }
+  .pf-hoy small { display: block; &.col { color: var(--n-principal); font-weight: 700; } }
+  .pf-aulas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .pf-aula { display: flex; align-items: center; gap: 18px; padding: 16px; .pf-elem { width: 92px; flex: none; b { font-size: 46px; margin-top: 2px; } } h3 { font-size: 24px; } p { margin: 2px 0 10px; color: var(--n-texto-3); font-weight: 600; font-size: 14px; } }
+  .pf-acc { display: flex; flex-wrap: wrap; gap: 4px 16px; a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-weight: 800; font-size: 14px; } }
+
+  @media (max-width: 1240px) { .pf-arriba, .pf-abajo { grid-template-columns: minmax(0, 1fr); } .pf-modos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 720px) {
+    .pf-col > header { flex-wrap: nowrap; img { width: 46px; height: 46px; } h2 { font-size: 25px; } }
     .pf-hola h1 { font-size: 40px; } .pf-ahora { padding: 20px; gap: 18px; } .pf-elem.grande { width: 104px; height: 124px; padding: 8px 12px; .n { font-size: 15px; } b { font-size: 58px; } .t { font-size: 14px; } }
     .pf-ahora-t { flex-basis: 100%; h2 { margin-top: 10px; } } .pf-cta { flex: 1 1 100%; } .pf-botones .btn { flex: 1; }
     .pf-tabla { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-modos { gap: 10px; } .pf-modo { padding: 14px; h3 { font-size: 23px; } b { left: 14px; font-size: 36px; } > .ico { width: 42px; height: 42px; } }

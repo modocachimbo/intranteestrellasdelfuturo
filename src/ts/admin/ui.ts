@@ -1,5 +1,6 @@
 /* Piezas compartidas del panel: ventana con formulario, confirmación y aviso con "Deshacer". */
 import { ico } from '../core/icons';
+import { voz } from '../core/voz';
 import { norm } from '../core/institucion';
 
 export type Field =
@@ -17,7 +18,7 @@ export type DialogFn = (html: string) => HTMLDialogElement;
 export function toast(msg: string, undo?: () => void): void {
   let t = document.querySelector<HTMLElement>('.toast');
   if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" class="toast-undo">Deshacer</button>' : ''}`;
+  t.innerHTML = `<span>${esc(voz(msg))}</span>${undo ? '<button type="button" class="toast-undo">Deshacer</button>' : ''}`;
   t.classList.add('show');
   t.classList.toggle('has-action', !!undo);
   const b = t.querySelector<HTMLButtonElement>('.toast-undo');
@@ -55,7 +56,7 @@ export function form(dialog: DialogFn, title: string, icon: string, fields: Fiel
       if (x.type === 'number') { const n = Number(out[x.k]); if (!Number.isInteger(n) || n < x.min || n > x.max) { e.preventDefault(); msg.textContent = `${x.label}: escribe un número entero de ${x.min} a ${x.max}.`; msg.hidden = false; (formEl.elements.namedItem(x.k) as HTMLElement)?.focus(); return; } }
     }
     const err = onSubmit(out);
-    if (err) { e.preventDefault(); msg.textContent = err; msg.hidden = false; }
+    if (err) { e.preventDefault(); msg.textContent = voz(err); msg.hidden = false; }
   });
   (formEl.querySelector('input:not([type=checkbox]), select') as HTMLElement | null)?.focus();
 }

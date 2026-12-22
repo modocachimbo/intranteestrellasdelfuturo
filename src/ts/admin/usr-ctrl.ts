@@ -1,6 +1,7 @@
 /* Acciones de Usuarios y roles: crear, editar, bloquear, restablecer contraseña, eliminar, roles y permisos,
    credenciales, importar y exportar. Reglas: siempre queda un administrador activo; nadie se bloquea o elimina a sí mismo;
    Dirección no puede crear ni tocar cuentas de administrador. */
+import { voz } from '../core/voz';
 import { INTRANET, correoEjemplo, enlace, usuarioDe } from '../core/intranet';
 import { ico } from '../core/icons';
 import { getInst, hoyISO } from '../core/institucion';
@@ -294,7 +295,7 @@ export function usrController(ctx: UsrCtx) {
       estudiante: ['Lucía', 'Castro Huamán', '78945612', '', sede, '3.º año', 'A'],
       apoderado: ['María', 'Huamán Soto', '40123456', '998877665', 'maria.huaman@gmail.com', 'Madre', 'EST003'],
     };
-    download(`plantilla-${t}.csv`, [CSV_COLS[t], ej[t]]);
+    download(`plantilla-${t}.csv`, [CSV_COLS[t].map(voz), ej[t]]);
     toast('Plantilla descargada. Llénala en Excel y guárdala como CSV.');
   }
   function parseCsv(text: string): string[][] {
@@ -317,6 +318,7 @@ export function usrController(ctx: UsrCtx) {
     const rows = parseCsv(text);
     if (rows.length < 2) { toast('El archivo no tiene filas para importar (la primera fila son los títulos).'); return; }
     const head = rows[0].map((h) => stripAcc(h).replace(/\s+/g, ''));
+    if (head.includes('colegio')) head[head.indexOf('colegio')] = 'sede';   // así se llama en la plantilla del profesor
     const t = st.importTipo;
     const faltan = ['nombres', 'apellidos', 'dni'].filter((c) => !head.includes(c));
     if (faltan.length) { toast(`Faltan columnas: ${faltan.join(', ')}. Usa la plantilla.`); return; }

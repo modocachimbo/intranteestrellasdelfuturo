@@ -22,7 +22,7 @@ export function toAccount(u: Usuario): Account {
 }
 
 /** Cuentas de prueba que se muestran en el ingreso (usuario y contraseña: el DNI). */
-export const DEMO_CODES = ['ADM001', 'DIR001', 'COO001', 'SEC001', 'TES001', 'AUX001', 'DOC001', 'EST001', 'APO001'];
+export const DEMO_CODES = ['ADM001', 'DIR001', 'COO001', 'SEC001', 'TES001', 'AUX001', 'DOC001', 'EST001', 'EST201', 'APO001'];
 export const demoAccounts = (): Account[] => DEMO_CODES.map((c) => findByCode(c)).filter((u): u is Usuario => !!u && u.estado === 'activo').map(toAccount);
 
 export interface Session { code: string; at: string; samePassword: boolean }

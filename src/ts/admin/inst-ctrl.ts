@@ -4,6 +4,7 @@ import type { Institucion } from '../core/institucion';
 import { ROLE_NAME } from '../core/session';
 import { confirmDel as uiConfirm, form as uiForm } from './ui';
 import type { Field } from './ui';
+import { voz } from '../core/voz';
 import type { Account } from '../core/session';
 
 const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -17,7 +18,7 @@ export function instController(ctx: InstCtx) {
   function toast(msg: string, undo?: Institucion): void {
     let t = document.querySelector<HTMLElement>('.toast');
     if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-    t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" class="toast-undo">Deshacer</button>' : ''}`;
+    t.innerHTML = `<span>${esc(voz(msg))}</span>${undo ? '<button type="button" class="toast-undo">Deshacer</button>' : ''}`;
     t.classList.add('show');
     t.classList.toggle('has-action', !!undo);
     const b = t.querySelector<HTMLButtonElement>('.toast-undo');
@@ -32,7 +33,7 @@ export function instController(ctx: InstCtx) {
     const d = clone(before);
     const err = fn(d);
     if (err) { toast(err); return false; }
-    d.historial = [...d.historial, { at: new Date().toISOString(), by: `${me.name} · ${ROLE_NAME[me.role]}`, summary: okMsg }].slice(-60);
+    d.historial = [...d.historial, { at: new Date().toISOString(), by: `${me.name} · ${ROLE_NAME[me.role]}`, summary: voz(okMsg) }].slice(-60);
     if (!saveInst(d)) { toast('No se pudo guardar (el navegador no tiene espacio). Descarga un respaldo.'); return false; }
     render();
     toast(okMsg, before);
@@ -326,11 +327,11 @@ export function instController(ctx: InstCtx) {
     } catch { toast('Ese archivo no es un respaldo válido de Institución.'); }
   }
 
-  function logo(file: File): void {
+  function logo(file: File, sede = ''): void {
     if (file.size > 300 * 1024) { toast('El logo pesa más de 300 KB. Usa una imagen más liviana.'); return; }
     if (!/^image\/(png|jpeg|svg\+xml|webp)$/.test(file.type)) { toast('Usa una imagen PNG, JPG, SVG o WEBP.'); return; }
     const r = new FileReader();
-    r.onload = () => commit((x) => { x.datos.logo = String(r.result); }, 'Logo actualizado.');
+    r.onload = () => commit((x) => { const s = x.sedes.find((y) => y.id === sede); if (s) s.logo = String(r.result); else x.datos.logo = String(r.result); }, 'Logo actualizado.');
     r.onerror = () => toast('No se pudo leer la imagen.');
     r.readAsDataURL(file);
   }
@@ -358,7 +359,7 @@ export function instController(ctx: InstCtx) {
     },
     change(el: HTMLInputElement): boolean {
       if (el.matches('[data-import]') && el.files?.[0]) { void importar(el.files[0]); el.value = ''; return true; }
-      if (el.matches('[data-logo]') && el.files?.[0]) { logo(el.files[0]); el.value = ''; return true; }
+      if (el.matches('[data-logo]') && el.files?.[0]) { logo(el.files[0], el.dataset.logo); el.value = ''; return true; }
       return false;
     },
   };

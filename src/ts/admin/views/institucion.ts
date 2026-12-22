@@ -1,5 +1,6 @@
 /* Institución: sedes, calendario, niveles y grados, secciones, turnos, aulas y datos del colegio. */
-import { LOGO } from '../../core/intranet';
+import { ES_PROFESOR, LOGO } from '../../core/intranet';
+import { logoColegio } from '../../core/colegio';
 import { ico } from '../../core/icons';
 import { TIPOS_AULA, dias, fechaCorta, gradoInfo, problemasCalendario } from '../../core/institucion';
 import type { Institucion, Sede } from '../../core/institucion';
@@ -35,7 +36,7 @@ function sedes(d: Institucion, o: Opts): string {
     const secs = d.secciones.filter((x) => x.sede === s.id);
     const aulas = d.aulas.filter((x) => x.sede === s.id);
     return `<article class="card sede-card">
-      <header><span class="ico-tile">${ico('school')}</span><div><h3>${esc(s.name)}</h3><small>${esc(s.district)}</small></div>
+      <header>${ES_PROFESOR ? `<img class="col-logo" src="${logoColegio(s)}" alt="">` : `<span class="ico-tile">${ico('school')}</span>`}<div><h3>${esc(s.name)}</h3><small>${esc(s.district)}</small></div>
         <div class="row-actions">${btn(o, 'edit', 'sede', s.id)}${btn(o, 'del', 'sede', s.id, '', 'trash', solo ? ' disabled title="Debe quedar al menos una sede"' : '')}</div></header>
       <dl class="kv">
         <div><dt>Dirección</dt><dd>${esc(s.address) || '—'}</dd></div>
@@ -49,6 +50,7 @@ function sedes(d: Institucion, o: Opts): string {
         <a href="#institucion-aulas-${s.id}"><b>${aulas.length}</b><span>aulas y ambientes</span></a>
         <div><b>${secs.reduce((a, x) => a + x.vacantes, 0)}</b><span>vacantes</span></div>
       </div>
+      ${ES_PROFESOR && o.canEdit ? `<label class="btn btn-soft sm">${ico('upload', 'ico-sm')}${s.logo ? 'Cambiar logo' : 'Subir logo'}<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-logo="${s.id}" class="sr-only"></label>` : ''}
     </article>`;
   }).join('')}</div>`;
 }
@@ -196,8 +198,8 @@ export function institucionView(d: Institucion, tab: InstTab, o: Opts): string {
   <section class="page-band adm-band slim">
     <svg class="stars" aria-hidden="true"><use href="#deco-stars"></use></svg>
     <div class="inner">
-      <nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>›</span><span>Base del colegio</span><span>›</span><span aria-current="page">Institución</span></nav>
-      <h1>${ico('school', 'ico-lg', '--ico-fill:#FFD43B;--ico-fill-op:1')}Institución</h1>
+      <nav class="crumbs" aria-label="Ruta"><a href="#inicio">Inicio</a><span>›</span><span>${ES_PROFESOR ? 'Mis colegios' : 'Base del colegio'}</span><span>›</span><span aria-current="page">${ES_PROFESOR ? 'Colegios y secciones' : 'Institución'}</span></nav>
+      <h1>${ico('school', 'ico-lg', '--ico-fill:#FFD43B;--ico-fill-op:1')}${ES_PROFESOR ? 'Colegios y secciones' : 'Institución'}</h1>
       <p class="cap">${sub} ${sub === 1 ? 'sede' : 'sedes'} · ${esc(d.anio.name)} · ${d.secciones.length} secciones</p>
     </div>
   </section>

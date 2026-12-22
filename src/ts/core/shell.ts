@@ -1,6 +1,8 @@
 /* Estructura común de la intranet: menú lateral, barra superior y menú en celular. */
 import { ES_PROFESOR, INTRANET, db, logoActual, moduloActivo } from './intranet';
 import { ico } from './icons';
+import { marcaDe } from './colegio';
+import type { Marca } from './colegio';
 import { cambiarCuenta, currentAccount, logout } from './session';
 
 export interface NavItem {
@@ -73,9 +75,9 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const OPEN_KEY = 'ef-menu-abierto';
 function openGroups(): string[] { try { return JSON.parse(db.getItem(OPEN_KEY) ?? '[]') as string[]; } catch { return []; } }
 
-function renderSidebar(el: HTMLElement, page: string, nav: NavGroup[], home: string): void {
+function renderSidebar(el: HTMLElement, page: string, nav: NavGroup[], home: string, m: Marca | null): void {
   const open = openGroups();
-  let h = `<a class="brand" href="${home}"><img src="${logoActual()}" alt=""><span><b>${INTRANET.id === 'estrellas' ? 'Las Estrellas<br>del Futuro' : esc(INTRANET.corto)}</b><small>${ES_PROFESOR ? esc(INTRANET.lugar) : 'Intranet 2026'}</small></span></a>`;
+  let h = `<a class="brand" href="${home}"><img src="${m?.logo ?? logoActual()}" alt=""><span><b>${m ? esc(m.nombre) : INTRANET.id === 'estrellas' ? 'Las Estrellas<br>del Futuro' : esc(INTRANET.corto)}</b><small>${m ? esc(m.detalle) : ES_PROFESOR ? esc(INTRANET.lugar) : 'Intranet 2026'}</small></span></a>`;
   h += '<nav class="nav-groups" aria-label="Menú principal">';
   for (const g of nav) {
     const hasCurrent = g.items.some((n) => n.id === page);
@@ -184,7 +186,7 @@ export function mountShell(o: ShellOptions = {}): void {
   const acc = currentAccount();
   const student = acc?.role === 'estudiante' || acc?.role === 'apoderado';
   const user = o.user ?? (acc && (acc.role === 'docente' || student) ? { initials: acc.initials, name: acc.name, role: acc.title } : USER);
-  if (sb) renderSidebar(sb, page, o.nav ?? (student ? NAV_ESTUDIANTE : ES_PROFESOR ? [...NAV, NAV_AJUSTES] : NAV), o.home ?? (student ? 'estudiante.html' : 'panel.html'));
+  if (sb) renderSidebar(sb, page, o.nav ?? (student ? NAV_ESTUDIANTE : ES_PROFESOR ? [...NAV, NAV_AJUSTES] : NAV), o.home ?? (student ? 'estudiante.html' : 'panel.html'), marcaDe(acc));
   if (tb) renderTopbar(tb, user, o.search ?? 'Buscar estudiante, curso o tarea…', o.topActions);
   wireMobileMenu();
   wireSmallBits();
