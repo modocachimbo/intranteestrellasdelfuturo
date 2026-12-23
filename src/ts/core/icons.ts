@@ -109,6 +109,8 @@ export const ICONS: Record<string, [string, string]> = {
   close: ['', '<path d="M6 6l12 12M18 6 6 18"/>'],
   sliders: ['<circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',
             '<path d="M4 7h3M11.5 7H20M4 17h8.5M17.5 17H20"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>'],
+  flag: ['<path d="M6 4h12l-3 4.5 3 4.5H6"/>',
+         '<path d="M6 21V4h12l-3 4.5 3 4.5H6"/>'],
   star: ['<path d="' + star(12, 12.5, 9, 3.9) + '"/>',
          '<path d="' + star(12, 12.5, 9, 3.9) + '"/>'],
   arrow: ['', '<path d="M5 12h14M13 6l6 6-6 6"/>'],

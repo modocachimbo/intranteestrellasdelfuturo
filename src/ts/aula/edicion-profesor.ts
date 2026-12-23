@@ -47,20 +47,20 @@ const modoElegido = () => $<HTMLInputElement>('#act-form [name=ex-modo]:checked'
 function ponerExamen(c: ConfigExamen, minutos: number, intentos: number): void {
   $<HTMLInputElement>(`#act-form [name=ex-modo][value=${c.modo}]`)!.checked = true;
   campo('f-min').value = String(minutos); campo('f-int').value = String(intentos);
-  for (const k of ['tiempo', 'vale', 'vista', 'resultados', 'muestra'] as const) campo(`ex-${k}`).value = c[k];
+  for (const k of ['tiempo', 'vale', 'resultados', 'muestra'] as const) campo(`ex-${k}`).value = c[k];
   campo('ex-descuento').value = String(c.descuento); campo('ex-sacar').value = c.sacar ? String(c.sacar) : ''; campo('ex-clave').value = c.clave;
   campo('ex-mp').checked = c.mezclaPreguntas; campo('ex-mo').checked = c.mezclaOpciones; campo('ex-volver').checked = c.volver; campo('ex-vigilar').checked = c.vigilar;
   contarExamen();
 }
 const leerExamen = (): ConfigExamen => ({
-  modo: modoElegido(), tiempo: campo('ex-tiempo').value as ConfigExamen['tiempo'], vale: campo('ex-vale').value as ConfigExamen['vale'], vista: campo('ex-vista').value as ConfigExamen['vista'],
+  modo: modoElegido(), tiempo: campo('ex-tiempo').value as ConfigExamen['tiempo'], vale: campo('ex-vale').value as ConfigExamen['vale'],
   resultados: campo('ex-resultados').value as ConfigExamen['resultados'], muestra: campo('ex-muestra').value as ConfigExamen['muestra'], descuento: numero(campo('ex-descuento').value), sacar: Math.max(0, Math.floor(Number(campo('ex-sacar').value) || 0)), clave: campo('ex-clave').value.trim(),
   mezclaPreguntas: campo('ex-mp').checked, mezclaOpciones: campo('ex-mo').checked, volver: campo('ex-volver').checked, vigilar: campo('ex-vigilar').checked });
 /** Resume lo elegido en cada grupo cerrado y esconde lo que no aplica. */
 function contarExamen(): void {
   const c = leerExamen(), sel = (id: string) => { const s = $<HTMLSelectElement>(`#${id}`)!; return s.options[s.selectedIndex]?.text ?? ''; };
-  campo('f-min').closest('label')!.hidden = c.tiempo !== 'duracion'; campo('ex-vale').closest('label')!.hidden = campo('f-int').value === '1'; campo('ex-volver').closest('label')!.hidden = c.vista === 'todas';
-  $('#ex-copia')!.textContent = [c.mezclaPreguntas || c.mezclaOpciones ? 'Orden al azar' : 'Mismo orden para todos', c.sacar ? `${c.sacar} a cada uno` : '', c.vista === 'una' ? 'una a la vez' : '', c.vigilar ? 'aviso si salen' : '', c.clave ? 'con clave' : ''].filter(Boolean).join(' · ');
+  campo('f-min').closest('label')!.hidden = c.tiempo !== 'duracion'; campo('ex-vale').closest('label')!.hidden = campo('f-int').value === '1';
+  $('#ex-copia')!.textContent = [c.mezclaPreguntas || c.mezclaOpciones ? 'Orden al azar' : 'Mismo orden para todos', c.sacar ? `${c.sacar} a cada uno` : '', c.volver ? '' : 'sin regresar', c.vigilar ? 'aviso si salen' : '', c.clave ? 'con clave' : ''].filter(Boolean).join(' · ');
   $('#ex-res')!.textContent = `${sel('ex-resultados')} · ${sel('ex-muestra').toLowerCase()}`;
   const o = $('#ex-ojo')!; o.hidden = c.resultados !== 'terminar'; o.textContent = 'Quien termine primero podría contar las respuestas a los demás.';
 }
@@ -88,7 +88,6 @@ export function formulario(): string {
       <details class="full ex-mas" data-solo="examen"><summary>${ico('dice', 'ico-sm')}<span><b>Para que no copien</b><small id="ex-copia"></small></span>${ico('chevron', 'ico-sm')}</summary><div class="form-grid" style="padding:0">
         ${marca('ex-mp', 'Preguntas en distinto orden para cada estudiante')}${marca('ex-mo', 'Alternativas en distinto orden')}
         <label class="fld">¿Cuántas le tocan a cada uno?<input type="number" id="ex-sacar" min="0" max="200" placeholder="Todas"><span class="hint">Escribe más preguntas de las que tomas y cada uno recibe unas distintas.</span></label>
-        ${elegirDe('ex-vista', '¿Cómo las ve?', [['todas', 'Todas en una página'], ['una', 'Una a la vez']])}
         ${marca('ex-volver', 'Puede regresar a las preguntas anteriores')}${marca('ex-vigilar', 'Avisarme si sale de la pantalla, y no dejar copiar ni pegar')}
         <label class="fld full">Clave para entrar<input type="text" id="ex-clave" maxlength="20" autocomplete="off" placeholder="Opcional: la dices en el salón al empezar"></label></div></details>
       <details class="full ex-mas" data-solo="examen"><summary>${ico('grade', 'ico-sm')}<span><b>Nota y resultados</b><small id="ex-res"></small></span>${ico('chevron', 'ico-sm')}</summary><div class="form-grid" style="padding:0">

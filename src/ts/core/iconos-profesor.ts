@@ -28,6 +28,7 @@ export const ICONOS_PROFESOR: Record<string, string> = {
   pizarra: '<path d="M3 4h18v11.500H3z"/><path d="M12 2v2M8 21l2-5.500M16 21l-2-5.500M7 11.500l3-3 2.500 2L17 7"/>',
   // Con la misma línea
   aula: '<path d="M3 4h18v12H3z"/><path d="M8 20.5h8M12 16v4.5"/><path d="M10.5 7.5v5l4-2.5z"/>',
+  flag: '<path d="M6 21V4h12l-3 4.5 3 4.5H6"/>',
   star: '<path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z"/>',
   grade: '<rect x="4" y="4" width="16" height="17" rx="1"/><path d="M9 4V2h6v2"/><path d="M12 8.5l1.4 2.9 3.1.4-2.3 2.2.6 3.1-2.8-1.5-2.8 1.5.6-3.1-2.3-2.2 3.1-.4z" stroke-width="1.6"/>',
   check: '<rect x="4" y="4" width="16" height="16"/><path d="M8 12l3 3 5-6"/>',
@@ -87,6 +88,7 @@ export const RELLENO: Record<string, string> = {
   exam: '<path d="M6 3h9l3 3v15H6z"/>', file: '<path d="M5 3h10l4 4v14H5z"/>', page: '<path d="M4 3h16v5H4z"/>', download: '<path d="M3.5 13.5h4.2l1.6 2.4h5.4l1.6-2.4h4.2V20H3.5z"/>', upload: '<path d="M3.5 13.5h4.2l1.6 2.4h5.4l1.6-2.4h4.2V20H3.5z"/>',
   heart: '<path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/>', lock: '<path d="M5 11h14v10H5z"/>', eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>', eyeoff: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>',
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11h6v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 15a1.5 1.5 0 0 1 2.5-1.7L8 15z"/>', dice: '<path d="M4 4h16v16H4z"/>', check: '<path d="M4 4h16v16H4z"/>', checkc: '<circle cx="12" cy="12" r="9"/>',
+  flag: '<path d="M6 4h12l-3 4.5 3 4.5H6"/>',
   star: '<path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z"/>', chat: '<path d="M3 3h12v9H8l-3 3v-3H3z"/>', megaphone: '<path d="M3 9h5l9-5v15l-9-5H3z"/>', logout: '<path d="M5 4h9v16H5z"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/>', bell: '<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 1.5H4z"/>', edit: '<path d="M13 6l5 5L8 21H3v-5z"/>', pen: '<path d="M16 3l5 5L8 21H3v-5z"/>', stylus: '<path d="M16 3l5 5L8 21H3v-5z"/>',
   trash: '<path d="M6 7h12l-1 14H7z"/>', print: '<path d="M3 8h18v9h-4v-3H7v3H3z"/>', save: '<path d="M4 4h13l3 3v13h-4v-6H8v6H4z"/>', flask: '<path d="M7.5 15h9l3.5 5.5H4z"/>', grid: '<path d="M4 4h6v6H4zM14 14h6v6h-6z"/>',

@@ -10,7 +10,7 @@ import { bonita, ecuacion, numero } from './calculo';
 import { MODOS, configDe } from './config';
 import { aMedias, enunciado, opciones, respondida, suyas, trozos } from './corregir';
 import { limiteDe, ya } from './intentos';
-import { rico } from './texto';
+import { pts, rico } from './texto';
 
 const LETRA = (i: number) => String.fromCharCode(65 + i);
 export interface Rendir { a: Activity; qs: BankQuestion[]; it: Intento; sid?: string; prueba: boolean; guardar: (it: Intento) => boolean; fin: (it: Intento, porTiempo: boolean) => void; salir?: () => void }
@@ -25,7 +25,9 @@ function campo(q: BankQuestion, it: Intento, mezcla: boolean): string {
   switch (q.type) {
     case 'Opción múltiple': case 'Verdadero / Falso': case 'Varias correctas': {
       const varias = q.type === 'Varias correctas';
-      return `${varias ? '<p class="rx-pista">Marca todas las que correspondan.</p>' : ''}<div class="rx-ops">${ops().map((o, i) => `<label><input type="${varias ? 'checkbox' : 'radio'}" name="${n}" value="${esc(o)}"${v.includes(o) ? ' checked' : ''}><i aria-hidden="true">${LETRA(i)}</i><span>${rico(o)}</span></label>`).join('')}</div>`;
+      // Las cortas van en columnas para que todo entre sin bajar la página
+      const largo = Math.max(...ops().map((o) => (tieneEcuacion(o) ? 20 : o.length))), cols = largo > 34 ? 1 : largo <= 14 && ops().length % 2 ? 3 : 2;
+      return `${varias ? '<p class="rx-pista">Marca todas las que correspondan.</p>' : ''}<div class="rx-ops c${cols}">${ops().map((o, i) => `<label><input type="${varias ? 'checkbox' : 'radio'}" name="${n}" value="${esc(o)}"${v.includes(o) ? ' checked' : ''}><i aria-hidden="true">${LETRA(i)}</i><span>${rico(o)}</span></label>`).join('')}</div>`;
     }
     case 'Completar': return `<p class="rx-completa">${trozos(q.text).map((t, k, l) => rico(t) + (k < l.length - 1 ? casilla(k, `aria-label="Espacio ${k + 1}"`) : '')).join('')}</p>`;
     case 'Numérica': case 'Calculada': { const us = [q.unidad!, ...(q.otrasUnidades ?? [])].sort(); return `<div class="rx-num">${casilla(0, 'inputmode="text" placeholder="Tu resultado" aria-label="Tu resultado"')}${q.otrasUnidades?.length ? `<select data-k="1" aria-label="Unidad"><option value="">Unidad…</option>${us.map((u) => `<option${v[1] === u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select>` : q.unidad ? `<b>${esc(q.unidad)}</b>` : ''}<button class="btn btn-ghost" type="button" data-diez>×10<sup>n</sup></button></div><p class="rx-pista" data-eco>${eco(q, v[0] ?? '')}</p>`; }
@@ -34,7 +36,7 @@ function campo(q: BankQuestion, it: Intento, mezcla: boolean): string {
     case 'Relacionar': return `${leyenda}<div class="rx-pares">${(q.pares ?? []).map((p, k) => `<label><span>${rico(p[0])}</span>${elegir(k, p[0])}</label>`).join('')}</div>`;
     case 'Ordenar': { const xs = v.length ? v : ops(); return `<p class="rx-pista">Usa las flechas para ponerlos en orden.</p><ol class="rx-orden">${xs.map((x, k) => `<li data-v="${esc(x)}"><span>${rico(x)}</span><button type="button" data-arriba aria-label="Subir"${k ? '' : ' disabled'}>${ico('chevron', 'ico-sm')}</button><button type="button" data-abajo aria-label="Bajar"${k < xs.length - 1 ? '' : ' disabled'}>${ico('chevron', 'ico-sm')}</button></li>`).join('')}</ol>`; }
     case 'Etiquetar imagen': return `${leyenda}<div class="rx-pares num">${(q.etiquetas ?? []).map((_, k) => `<label><i>${k + 1}</i>${elegir(k, `Parte ${k + 1}`)}</label>`).join('')}</div>`;
-    case 'Respuesta libre': return `<textarea data-k="0" rows="5" placeholder="Explica con tus palabras" aria-label="Tu respuesta">${esc(v[0] ?? '')}</textarea><div class="rx-ecua">${botonEcuacion('btn btn-ghost')}</div>${q.foto ? `<div class="rx-fotos">${(it.fotos?.[q.id] ?? []).map((f, i) => `<span><img data-foto="${f.id}" alt="${esc(f.name)}"><button type="button" data-foto-menos="${i}" aria-label="Quitar foto">${ico('close', 'ico-sm')}</button></span>`).join('')}<label class="btn btn-ghost">${ico('upload', 'ico-sm')}Foto de tu procedimiento<input type="file" accept="image/*" multiple></label></div>` : ''}<p class="rx-pista">Esta la califica tu docente.</p>`;
+    case 'Respuesta libre': return `<textarea data-k="0" rows="5" placeholder="Explica con tus palabras" aria-label="Tu respuesta">${esc(v[0] ?? '')}</textarea><div class="rx-fotos">${botonEcuacion('btn btn-ghost')}${q.foto ? `${(it.fotos?.[q.id] ?? []).map((f, i) => `<span><img data-foto="${f.id}" alt="${esc(f.name)}"><button type="button" data-foto-menos="${i}" aria-label="Quitar foto">${ico('close', 'ico-sm')}</button></span>`).join('')}<label class="btn btn-ghost">${ico('upload', 'ico-sm')}Foto de tu procedimiento<input type="file" accept="image/*" multiple></label>` : ''}</div><p class="rx-pista">Esta la califica tu docente.</p>`;
     default: return casilla(0, 'placeholder="Escribe tu respuesta" aria-label="Tu respuesta"');
   }
 }
@@ -50,42 +52,45 @@ export const hidratarFotos = (raiz: ParentNode, qs: BankQuestion[], its: Intento
 let abierto: (() => void) | null = null;
 export function rendir(o: Rendir): void {
   abierto?.();
-  const { a, it } = o, c = configDe(a), qs = suyas(o.qs, it), una = c.vista === 'una', limite = c.tiempo === 'libre' ? null : limiteDe(a, it, o.sid), libreT = !limite;
+  const { a, it } = o, c = configDe(a), qs = suyas(o.qs, it), limite = c.tiempo === 'libre' ? null : limiteDe(a, it, o.sid), libreT = !limite;
   let i = Math.min(it.pos ?? 0, qs.length - 1), fin = false, revisando = false, aviso = 0, subiendo = 0, espera = 0, fuera = false, eligiendo = false;
   const rx = document.createElement('div');
   rx.className = `rx${c.vigilar && !o.prueba ? ' vigilada' : ''}`; rx.setAttribute('role', 'dialog'); rx.setAttribute('aria-modal', 'true'); rx.setAttribute('aria-label', a.name);
   rx.innerHTML = `<header class="rx-top"><div class="rx-t"><small>${MODOS[c.modo][0]}${o.prueba ? ' · prueba, no se guarda' : ''}</small><b>${esc(a.name)}</b></div>
-      <span class="rx-guardado" role="status"></span>${libreT ? '' : `<span class="rx-reloj" role="timer">${ico('timer')}<b></b></span>`}${o.salir ? `<button class="btn btn-ghost" type="button" data-salir>${ico('close', 'ico-sm')}Salir</button>` : ''}
+      <span class="rx-guardado" role="status"></span><span class="rx-hechas"></span>${libreT ? '' : `<span class="rx-reloj" role="timer">${ico('timer')}<b></b></span>`}${o.salir ? `<button class="btn btn-ghost" type="button" data-salir>${ico('close', 'ico-sm')}Salir</button>` : ''}${c.volver ? '<button class="btn btn-primary" type="button" data-terminar>Terminar</button>' : ''}
       <i class="rx-barra"><i></i></i></header>
     <p class="rx-aviso" role="alert" hidden></p>
-    <div class="rx-medio"><main class="rx-main" tabindex="-1"></main><nav class="rx-nav" aria-label="Preguntas"></nav></div>
-    <footer class="rx-pie"></footer>`;
+    <div class="rx-medio"><div class="rx-caja"><main class="rx-main" tabindex="-1"></main><footer class="rx-pie"></footer></div><nav class="rx-nav" aria-label="Preguntas"></nav></div>`;
   const $ = <T extends Element = HTMLElement>(s: string) => rx.querySelector(s) as T | null;
   const main = $('.rx-main')!, foto = (q: BankQuestion) => it.fotos?.[q.id]?.length ?? 0, lista = (q: BankQuestion) => respondida(q, it.resp[q.id], foto(q));
   const luego = () => (it.luego ??= []);
 
   const guardar = () => { clearTimeout(espera); espera = 0; if (fin) return; const ok = o.guardar(it), g = $('.rx-guardado')!; g.innerHTML = ok ? `${ico('checkc', 'ico-sm')}<span>Guardado</span>` : `${ico('close', 'ico-sm')}<span>No se pudo guardar</span>`; g.classList.toggle('mal', !ok); };
-  const pregunta = (q: BankQuestion, k: number) => `<section class="rx-p" data-q="${esc(q.id)}"><header><b>Pregunta ${k + 1}</b><button type="button" class="rx-luego" data-luego="${k}" aria-pressed="${luego().includes(q.id)}">${ico('star', 'ico-sm')}<span>Revisar después</span></button></header>
+  const pregunta = (q: BankQuestion, k: number) => `<section class="rx-p" data-q="${esc(q.id)}"><header><span class="rx-tipo">${esc(q.type)}<small>${pts(q.puntos ?? 1)} ${(q.puntos ?? 1) === 1 ? 'punto' : 'puntos'}</small></span><b>Pregunta ${k + 1} de ${qs.length}</b></header>
       ${q.type === 'Completar' ? '' : `<h2>${rico(enunciado(q, it.semilla))}</h2>`}${figura(q)}<div class="rx-r">${campo(q, it, c.mezclaOpciones)}</div></section>`;
   const pintaNav = () => {
     const hechas = qs.filter(lista).length;
-    $('.rx-nav')!.innerHTML = `<p><b>${hechas}</b> de ${qs.length} respondidas</p><div>${qs.map((q, k) => `<button type="button" data-ir="${k}" class="${lista(q) ? 'hecha' : ''}${luego().includes(q.id) ? ' luego' : ''}"${una && k === i && !revisando ? ' aria-current="step"' : ''}${!c.volver && una ? ' disabled' : ''} aria-label="Pregunta ${k + 1}${lista(q) ? ', respondida' : ', sin responder'}${luego().includes(q.id) ? ', para revisar' : ''}">${k + 1}</button>`).join('')}</div>`;
+    $('.rx-nav')!.innerHTML = `<h2>${qs.length === 1 ? 'Tu pregunta' : `Tus ${qs.length} preguntas`}</h2><p>${c.volver ? 'Toca un número para ir a esa pregunta.' : 'Avanzas en orden, sin regresar.'}</p><div>${qs.map((q, k) => `<button type="button" data-ir="${k}" class="${lista(q) ? 'hecha' : ''}${luego().includes(q.id) ? ' luego' : ''}"${k === i && !revisando ? ' aria-current="step"' : ''}${!c.volver ? ' disabled' : ''} aria-label="Pregunta ${k + 1}${lista(q) ? ', respondida' : ', sin responder'}${luego().includes(q.id) ? ', para revisar' : ''}">${k + 1}</button>`).join('')}</div><ul><li class="hecha">Respondida</li><li>En blanco</li><li class="luego">Para revisar</li></ul>`;
+    $('.rx-hechas')!.innerHTML = `<b>${hechas}</b>/${qs.length}<span> respondidas</span>`;
+    // En el celular los números van en una fila: se corre hasta el actual
+    const n = $<HTMLElement>('.rx-nav [aria-current]'); if (n) n.parentElement!.scrollLeft = n.offsetLeft - n.parentElement!.clientWidth / 2;
     $<HTMLElement>('.rx-barra i')!.style.width = `${(hechas / (qs.length || 1)) * 100}%`;
   };
   const pinta = (foco = true) => {
     if (revisando) {
       const sin = qs.map((q, k) => ({ q, k })).filter((x) => !lista(x.q)), medias = qs.map((q, k) => ({ q, k })).filter((x) => aMedias(x.q, it.resp[x.q.id])), marcadas = qs.map((q, k) => ({ q, k })).filter((x) => luego().includes(x.q.id));
-      const grupo = (t: string, xs: typeof sin) => (xs.length ? `<div><h3>${t}</h3><p>${xs.map((x) => (c.volver || !una ? `<button type="button" data-ir="${x.k}">${x.k + 1}</button>` : `<span>${x.k + 1}</span>`)).join('')}</p></div>` : '');
+      const grupo = (t: string, xs: typeof sin) => (xs.length ? `<div><h3>${t}</h3><p>${xs.map((x) => (c.volver ? `<button type="button" data-ir="${x.k}">${x.k + 1}</button>` : `<span>${x.k + 1}</span>`)).join('')}</p></div>` : '');
       main.innerHTML = `<section class="rx-fin"><h2>${sin.length ? `Te ${sin.length === 1 ? 'falta 1 pregunta' : `faltan ${sin.length} preguntas`}` : '¿Listo para entregar?'}</h2><p>${sin.length ? 'Si entregas ahora, quedan sin puntaje.' : 'Respondiste todo. Después de entregar no podrás cambiar nada.'}</p>${grupo('Sin responder', sin)}${grupo('Incompletas', medias)}${grupo('Para revisar', marcadas)}</section>`;
-      $('.rx-pie')!.innerHTML = `${c.volver || !una ? `<button class="btn btn-ghost" type="button" data-volver>${ico('undo', 'ico-sm')}Volver a las preguntas</button>` : '<span></span>'}<button class="btn btn-primary" type="button" data-entregar>${ico('checkc', 'ico-sm')}Entregar</button>`;
+      $('.rx-pie')!.innerHTML = `${c.volver ? `<button class="btn btn-ghost" type="button" data-volver>${ico('undo', 'ico-sm')}Volver a las preguntas</button>` : '<span></span>'}<button class="btn btn-primary" type="button" data-entregar>${ico('checkc', 'ico-sm')}Entregar</button>`;
     } else {
-      main.innerHTML = una ? (qs[i] ? pregunta(qs[i], i) : '') : qs.map(pregunta).join('');
+      main.innerHTML = qs[i] ? pregunta(qs[i], i) : '';
       const ult = i === qs.length - 1;
-      $('.rx-pie')!.innerHTML = una ? `${c.volver && i ? `<button class="btn btn-ghost" type="button" data-ir="${i - 1}">Anterior</button>` : `<span class="rx-nota">${c.volver ? '' : 'No se puede regresar a la anterior'}</span>`}<button class="btn btn-primary" type="button" ${ult ? 'data-terminar' : `data-ir="${i + 1}"`}>${ult ? 'Terminar' : 'Siguiente'}</button>` : `<span></span><button class="btn btn-primary" type="button" data-terminar>Terminar</button>`;
+      $('.rx-pie')!.innerHTML = `<button type="button" class="btn btn-ghost rx-luego" data-luego="${i}" aria-pressed="${luego().includes(qs[i]?.id)}">${ico('flag', 'ico-sm')}<span>Revisar después</span></button>${c.volver ? `<button class="btn btn-ghost" type="button" data-ir="${i - 1}"${i ? '' : ' disabled'}>Anterior</button>` : ''}<button class="btn btn-primary" type="button" ${ult ? 'data-terminar' : `data-ir="${i + 1}"`}>${ult ? 'Terminar' : 'Siguiente'}</button>`;
       hidratarFotos(main, qs, [it]);
     }
     pintaNav();
-    if (una || revisando) { $('.rx-medio')!.scrollTop = 0; if (foco) main.focus({ preventScroll: true }); }
+    rx.classList.toggle('revisa', revisando);
+    $('.rx-medio')!.scrollTop = 0; if (foco) main.focus({ preventScroll: true });
   };
   const terminar = (porTiempo: boolean) => {
     if (fin) return;
@@ -134,7 +139,7 @@ export function rendir(o: Rendir): void {
     const ir = b('ir'), lg = b('luego'), mv = b('arriba') ?? b('abajo'), fm = b('foto-menos');
     if (ir) {
       const k = Number(ir.dataset.ir);
-      if (una) { i = k; it.pos = i; revisando = false; guardar(); pinta(); } else { const antesR = revisando; revisando = false; if (antesR) pinta(false); main.querySelectorAll('.rx-p')[k]?.scrollIntoView({ block: 'start' }); }
+      i = k; it.pos = i; revisando = false; guardar(); pinta();
     } else if (lg) {
       const id = qs[Number(lg.dataset.luego)].id, xs = luego(); it.luego = xs.includes(id) ? xs.filter((x) => x !== id) : [...xs, id];
       lg.setAttribute('aria-pressed', String(it.luego.includes(id))); pintaNav(); guardar();
