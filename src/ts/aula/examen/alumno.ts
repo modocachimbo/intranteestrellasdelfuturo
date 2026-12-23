@@ -9,7 +9,7 @@ import { MODOS, cierreDe, configDe, cuantas, intentosDe, plazo } from './config'
 import { cuandoVe, elegido, empezar, finDe, guardarIntentos, limiteDe, resultadosListos, veRespuestas, ya } from './intentos';
 import { preguntasDe } from './preguntas-de';
 import { hidratarFotos, rendir } from './rendir';
-import { animo, conteo, notaGrande, redondo, revision, tarjeta, tonoNota } from './resultado';
+import { animo, conteo, notaGrande, redondo, revision, tarjeta, tonoNota, verRespuestas } from './resultado';
 
 interface Quien { s: Student; i: number; mira: boolean }
 const VALE = { mejor: 'vale tu mejor nota', ultima: 'vale el último', promedio: 'vale el promedio' };
@@ -43,20 +43,20 @@ export function tarjetaExamen(a: Activity, now: Date, yo?: Quien, sub?: Submissi
   if (!qs.length) return tarjeta(redondo('clock'), 'Todavía no tiene preguntas', 'Tu docente lo está preparando.');
   const its = sub?.examen ?? [], hechos = its.filter((i) => finDe(a, i, sid, now)), curso = its.find((i) => !finDe(a, i, sid, now)), quedan = intentosDe(a, sid) - hechos.length, abierto = now <= cierra;
   if (curso) return tarjeta(redondo('timer'), 'Lo dejaste a medias', configDe(a).tiempo === 'libre' ? `Puedes seguir hasta: <b>${fechaHora(cierra)}</b>` : `El tiempo sigue corriendo. Termina: <b>${fechaHora(limiteDe(a, curso, sid))}</b>`, puede ? pie(boton('Continuar', 'seguir')) : '', 'naranja');
-  const otra = abierto && quedan > 0 && puede ? pie(`${clave(a)}${boton('Intentar otra vez', 'nuevo')}`) : '';
+  const otra = abierto && quedan > 0 && puede ? `${clave(a)}${boton('Intentar otra vez', 'nuevo')}` : '';
   if (sub && (hechos.length || sub.status === 'ontime' || sub.status === 'late')) {
     const queda = abierto && quedan > 0 ? ` Te ${quedan === 1 ? 'queda 1 intento' : quedan === Infinity ? 'quedan intentos' : `quedan ${quedan} intentos`}.` : '';
     if (sub.oculta) {
       const r = configDe(a).resultados, van = r === 'todos' ? submissionsFor(a, now).filter((s) => s.status === 'ontime' || s.status === 'late').length : 0;
-      return tarjeta(redondo('checkc'), 'Entregado', `Verás tu nota y tus errores ${cuandoVe(a)}${r === 'todos' || r === 'cierre' ? ` (${fechaHora(cierra)})` : ''}.${van ? ` Ya entregaron ${van}.` : ''}${queda}`, otra, 'verde');
+      return tarjeta(redondo('checkc'), 'Entregado', `Verás tu nota y tus errores ${cuandoVe(a)}${r === 'todos' || r === 'cierre' ? ` (${fechaHora(cierra)})` : ''}.${van ? ` Ya entregaron ${van}.` : ''}${queda}`, pie(otra), 'verde');
     }
     const x = elegido(a, qs, sub, now);
-    if (!x) return sub.grade !== undefined ? tarjeta(notaGrande(sub.grade), animo(sub.grade), esc(sub.feedback ?? ''), otra, tonoNota(sub.grade), 'Tu nota') : tarjeta(redondo('checkc'), 'Entregado', esc(sub.feedback ?? ''), otra, 'verde');
-    const c = configDe(a), falta = sub.porRevisar ?? 0, ok = veRespuestas(a, sub, now), practica = puede && !abierto && ok && c.muestra === 'todo' ? pie(practicar('Practicar otra vez')) : '', min = x.it.fin ? Math.max(1, Math.round((+new Date(x.it.fin) - +new Date(x.it.inicio)) / 60000)) : 0;
+    if (!x) return sub.grade !== undefined ? tarjeta(notaGrande(sub.grade), animo(sub.grade), esc(sub.feedback ?? ''), pie(otra), tonoNota(sub.grade), 'Tu nota') : tarjeta(redondo('checkc'), 'Entregado', esc(sub.feedback ?? ''), pie(otra), 'verde');
+    const c = configDe(a), falta = sub.porRevisar ?? 0, ok = veRespuestas(a, sub, now), practica = puede && !abierto && ok && c.muestra === 'todo' ? practicar('Practicar otra vez') : '', min = x.it.fin ? Math.max(1, Math.round((+new Date(x.it.fin) - +new Date(x.it.inicio)) / 60000)) : 0;
+    const rev = c.muestra === 'nota' ? '' : revision(a, qs, x.it, { errores: true, respuestas: ok && c.muestra === 'todo' }), botones = pie(`${otra || practica}${rev ? verRespuestas(otra ? 'btn-ghost' : 'btn-primary') : ''}`);
     const cuenta = c.muestra === 'nota' ? '' : conteo(x.r, x.it), dice = x.it.comentario ? `<div class="rs-nota">${ico('chat')}<div><b>Tu docente te dice</b><p>${esc(x.it.comentario)}</p></div></div>` : '';
-    const h = sub.grade !== undefined ? tarjeta(notaGrande(sub.grade), animo(sub.grade), `Terminaste el ${sub.when}${min ? ` en <b>${min} min</b>` : ''}.${hechos.length > 1 ? ` De ${hechos.length} intentos, ${VALE[c.vale]}.` : ''}${queda}`, `${cuenta}${dice}${otra || practica}`, tonoNota(sub.grade), 'Tu nota')
-      : tarjeta(redondo('clock'), `Falta calificar ${falta === 1 ? 'una respuesta' : `${falta} respuestas`}`, `Tu docente la está revisando. Hasta ahora llevas <b>${x.r.nota} de 20</b>.${queda}`, `${cuenta}${otra}`, 'oro');
-    return h + (c.muestra === 'nota' ? '' : revision(a, qs, x.it, { errores: true, respuestas: ok && c.muestra === 'todo' }));
+    return sub.grade !== undefined ? tarjeta(notaGrande(sub.grade), animo(sub.grade), `Terminaste el ${sub.when}${min ? ` en <b>${min} min</b>` : ''}.${hechos.length > 1 ? ` De ${hechos.length} intentos, ${VALE[c.vale]}.` : ''}${queda}`, `${cuenta}${dice}${botones}${rev}`, tonoNota(sub.grade), 'Tu nota')
+      : tarjeta(redondo('clock'), `Falta calificar ${falta === 1 ? 'una respuesta' : `${falta} respuestas`}`, `Tu docente la está revisando. Hasta ahora llevas <b>${x.r.nota} de 20</b>.${queda}`, `${cuenta}${botones}${rev}`, 'oro');
   }
   if (!abierto) return tarjeta(redondo('clock'), yo ? 'No lo hiciste a tiempo' : 'Plazo cerrado', `Cerró: <b>${fechaHora(cierra)}</b>`, puede && resultadosListos(a, [], now) ? pie(practicar('Practicar sin nota')) : '', yo ? 'rojo' : 'gris');
   return tarjeta(redondo('timer'), `Tu ${tipo} está abierto`, `Cierra ${relativo(cierra, now)}: <b>${fechaHora(cierra)}</b>`, `${reglas(a, sid)}${puede ? pie(`${clave(a)}${boton('Comenzar', 'nuevo')}`, false) : ''}`, 'lima');
@@ -92,7 +92,7 @@ function probar(m: Hacer): void {
 }
 function pruebaRes(a: Activity, it: Intento): string {
   const qs = preguntasDe(a), r = elegido(a, qs, { student: { id: 'x' } as Student, status: 'ontime', examen: [it] })!.r;
-  return tarjeta(notaGrande(r.nota), animo(r.nota), `No se guarda. ${r.pendientes ? `Falta calificar ${r.pendientes} de respuesta libre.` : 'Todo se calificó solo.'}`, conteo(r, it), tonoNota(r.nota), 'Nota de la prueba') + revision(a, qs, it, { errores: true, respuestas: true });
+  return tarjeta(notaGrande(r.nota), animo(r.nota), `No se guarda. ${r.pendientes ? `Falta calificar ${r.pendientes} de respuesta libre.` : 'Todo se calificó solo.'}`, `${conteo(r, it)}${pie(verRespuestas())}${revision(a, qs, it, { errores: true, respuestas: true })}`, tonoNota(r.nota), 'Nota de la prueba');
 }
 /** Resumen de una línea para la portada del profesor. */
 export const enCorto = (a: Activity) => `${cuantas(a, preguntasDe(a).length)} preguntas · ${plazo(a)}`;

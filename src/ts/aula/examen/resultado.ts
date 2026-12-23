@@ -38,17 +38,50 @@ export function conteo(r: Corregido, it: Intento): string {
 export function revision(a: Activity, qs: BankQuestion[], it: Intento, v: Ver): string {
   const r = calificar(a, qs, it), mezcla = configDe(a).mezclaOpciones, es = r.partes.map((p) => estadoDe(p, it)), fallas = es.filter((e) => ['medio', 'mal', 'vacia'].includes(e)).length;
   if (!v.errores) return '';
-  return `<section class="rs-caja"><div class="rs-cab"><h2>${v.docente ? 'Sus respuestas' : 'Revisa tus respuestas'}</h2>${fallas && fallas < es.length ? `<label class="rs-solo"><input type="checkbox" role="switch" data-solo-fallas>Solo lo que ${v.docente ? 'falló' : 'fallé'} <b>${fallas}</b></label>` : ''}
-      <nav class="rs-mapa" aria-label="Ir a una pregunta">${es.map((e, k) => `<button type="button" class="${e}" data-rs-ir="${esc(r.partes[k].q.id)}" aria-label="Pregunta ${k + 1}: ${ESTADO[e][0].toLowerCase()}" title="${ESTADO[e][0]}">${k + 1}</button>`).join('')}</nav></div>
-    <ol class="rs-lista">${r.partes.map((p, k) => una(p, k, it, v, mezcla)).join('')}</ol></section>`;
+  const ver = (que: string, t: string) => `<button type="button" class="rs-ver" data-rs-ver="${que}" aria-pressed="false">${t}</button>`, algunas = fallas > 0 && fallas < es.length;
+  const cab = v.docente ? (algunas ? `<label class="rs-solo"><input type="checkbox" role="switch" data-solo-fallas>Solo lo que falló <b>${fallas}</b></label>` : '') : `${algunas ? ver('fallas', `Lo que fallé <b>${fallas}</b>`) : ''}${ver('todas', 'Ver todas')}`;
+  // Al docente se le muestra todo, porque califica; al estudiante, cerrado: abre la que quiera
+  return `<section class="rs-caja${v.docente ? '' : ' mini'}"${v.docente ? '' : ' id="mis-respuestas" hidden'}><div class="rs-cab"><div><h2>${v.docente ? 'Sus respuestas' : 'Revisa tus respuestas'}</h2>${v.docente ? '' : '<p>Toca un número para ver esa pregunta.</p>'}</div>${cab}
+      <nav class="rs-mapa" aria-label="Preguntas">${es.map((e, k) => `<button type="button" class="${e}" data-rs-ir="${esc(r.partes[k].q.id)}"${v.docente ? '' : ' aria-expanded="false"'} aria-label="Pregunta ${k + 1}: ${ESTADO[e][0].toLowerCase()}" title="${ESTADO[e][0]}">${k + 1}</button>`).join('')}</nav></div>
+    <ol class="rs-lista">${r.partes.map((p, k) => una(p, k, it, v, mezcla)).join('')}</ol>${v.docente ? '' : `<div class="rs-pasa" hidden><button class="btn btn-ghost" type="button" data-rs-pasa="-1">${ico('arrow', 'ico-sm')}Anterior</button><button class="btn btn-ghost" type="button" data-rs-pasa="0">${ico('close', 'ico-sm')}Cerrar</button><button class="btn btn-ghost" type="button" data-rs-pasa="1">Siguiente${ico('arrow', 'ico-sm')}</button></div>`}</section>`;
 }
+/** Botón de la tarjeta de la nota: las respuestas se abren dentro del mismo cuadro. */
+export const verRespuestas = (cls = 'btn-primary') => `<button class="btn ${cls}" type="button" data-rs-abre aria-expanded="false" aria-controls="mis-respuestas">${ico('eye', 'ico-sm')}<span>Ver mis respuestas</span></button>`;
+/** Abre las preguntas indicadas y cierra las demás. */
+function abrirSolo(caja: HTMLElement, cuales: (li: HTMLElement) => boolean, que = ''): void {
+  const lis = [...caja.querySelectorAll<HTMLElement>('.rs')], bs = [...caja.querySelectorAll<HTMLElement>('[data-rs-ir]')];
+  lis.forEach((li, k) => { const si = cuales(li); li.classList.toggle('abierta', si); bs[k].setAttribute('aria-expanded', String(si)); });
+  caja.querySelectorAll<HTMLElement>('[data-rs-ver]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rsVer === que)));
+  const n = lis.filter((li) => li.classList.contains('abierta')), k = lis.indexOf(n[0]), pasa = caja.querySelector<HTMLElement>('.rs-pasa')!, [a, , z] = pasa.querySelectorAll('button');
+  pasa.hidden = !n.length; a.hidden = z.hidden = n.length !== 1; a.disabled = k === 0; z.disabled = k === lis.length - 1;
+}
+/** Si al cambiar de pregunta el comienzo quedó arriba de la pantalla, vuelve a él. */
+const alComienzo = (caja: HTMLElement) => { if (caja.getBoundingClientRect().top < 70) caja.scrollIntoView({ block: 'start' }); };
 document.addEventListener('click', (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rs-ir]'), li = b?.closest('.rs-caja')?.querySelector<HTMLElement>(`.rs[data-q="${CSS.escape(b.dataset.rsIr!)}"]`);
-  if (!b || !li) return;
-  // Si está escondida por el filtro, se quita el filtro
-  const solo = b.closest('.rs-caja')!.querySelector<HTMLInputElement>('[data-solo-fallas]');
-  if (solo?.checked && !li.offsetParent) solo.click();
-  li.focus({ preventScroll: true }); li.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const el = e.target as HTMLElement, abre = el.closest<HTMLElement>('[data-rs-abre]');
+  if (abre) {
+    const c = abre.closest('.al')!.querySelector<HTMLElement>('.rs-caja')!, si = c.hidden, xs = [...c.querySelectorAll('.rs')];
+    c.hidden = !si; abre.setAttribute('aria-expanded', String(si)); abre.querySelector('span')!.textContent = si ? 'Ocultar mis respuestas' : 'Ver mis respuestas';
+    // Empieza por la primera que falló
+    if (si) { const una = xs.find((x) => x.matches('.mal, .medio, .vacia')) ?? xs[0]; abrirSolo(c, (x) => x === una); if (c.getBoundingClientRect().top > innerHeight - 260) c.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    return;
+  }
+  const caja = el.closest<HTMLElement>('.rs-caja'), ir = el.closest<HTMLElement>('[data-rs-ir]'), ver = el.closest<HTMLElement>('[data-rs-ver]'), pasa = el.closest<HTMLElement>('[data-rs-pasa]');
+  if (!caja || !(ir || ver || pasa)) return;
+  if (pasa?.dataset.rsPasa === '0') { const b = caja.closest('.al')!.querySelector<HTMLElement>('[data-rs-abre]')!; b.click(); b.focus({ preventScroll: true }); b.closest('.al')!.scrollIntoView({ block: 'nearest' }); return; }
+  const lis = [...caja.querySelectorAll<HTMLElement>('.rs')], li = ir && lis.find((x) => x.dataset.q === ir.dataset.rsIr);
+  if (li && !caja.classList.contains('mini')) {
+    // Si está escondida por el filtro, se quita el filtro
+    const solo = caja.querySelector<HTMLInputElement>('[data-solo-fallas]');
+    if (solo?.checked && !li.offsetParent) solo.click();
+    li.focus({ preventScroll: true }); li.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  } else if (li) { const sola = lis.filter((x) => x.classList.contains('abierta')).length === 1 && li.classList.contains('abierta'); abrirSolo(caja, (x) => x === li && !sola); }
+  else if (ver) { const ya = ver.getAttribute('aria-pressed') === 'true', que = ya ? '' : ver.dataset.rsVer!; abrirSolo(caja, (x) => (que === 'todas' || (que === 'fallas' && !x.matches('.bien, .anulada, .espera'))), que); }
+  else {
+    const paso = Number(pasa!.dataset.rsPasa), k = lis.findIndex((x) => x.classList.contains('abierta')) + paso;
+    abrirSolo(caja, (x) => x === lis[k]); alComienzo(caja);
+    caja.querySelectorAll<HTMLElement>('[data-rs-ir]')[k]?.focus({ preventScroll: true });
+  }
 });
 
 // ---------- Tarjeta de arriba: la nota o en qué estado está ----------
