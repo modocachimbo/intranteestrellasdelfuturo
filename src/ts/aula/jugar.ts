@@ -2,6 +2,7 @@
    En la intranet del profesor sirve para probarlo; el resultado se ve en el momento y no se guarda. */
 import { ico } from '../core/icons';
 import { mezclar } from './preguntas';
+import { rico } from './examen/texto';
 import { esc } from './render';
 import type { Activity, Juego, Par } from './types';
 
@@ -32,7 +33,7 @@ export function iniciar(caja: HTMLElement, a: Activity, fin?: Fin): void {
 
 // ---------- Relacionar ----------
 function relacionar(caja: HTMLElement, pares: Par[]): void {
-  const boton = (t: string, k: number, lado: string) => `<button type="button" data-${lado}="${k}" aria-pressed="false">${esc(t)}</button>`;
+  const boton = (t: string, k: number, lado: string) => `<button type="button" data-${lado}="${k}" aria-pressed="false">${rico(t)}</button>`;
   caja.innerHTML = `<section class="card card-pad ju"><p class="ju-ayuda">Toca un término y después su pareja.</p><div class="ju-rel"><div>${pares.map((p, k) => boton(p[0], k, 'izq')).join('')}</div><div>${mezclar(pares.map((p, k) => ({ p, k }))).map(({ p, k }) => boton(p[1], k, 'der')).join('')}</div></div><p class="sr-only" role="status"></p></section>`;
   let izq: HTMLElement | null = null, der: HTMLElement | null = null, bien = 0, mal = 0;
   $('.ju-rel', caja)!.addEventListener('click', (e) => {
@@ -56,7 +57,7 @@ function tarjetas(caja: HTMLElement, pares: Par[]): void {
   let i = 0, vuelta = false;
   const pinta = (foco = '') => {
     if (i === pares.length - 1) listo();
-    caja.innerHTML = `<section class="card card-pad ju"><button class="ju-tarjeta${vuelta ? ' vuelta' : ''}" type="button" aria-live="polite"><small>${vuelta ? 'Significado' : 'Término'}</small><b>${esc(pares[i][vuelta ? 1 : 0])}</b><span>Toca para ${vuelta ? 'ver el término' : 'ver el significado'}</span></button>
+    caja.innerHTML = `<section class="card card-pad ju"><button class="ju-tarjeta${vuelta ? ' vuelta' : ''}" type="button" aria-live="polite"><small>${vuelta ? 'Significado' : 'Término'}</small><b>${rico(pares[i][vuelta ? 1 : 0])}</b><span>Toca para ${vuelta ? 'ver el término' : 'ver el significado'}</span></button>
       <div class="ju-pie"><button class="btn btn-ghost" type="button" data-ir="-1"${i ? '' : ' disabled'}>Anterior</button><b>${i + 1} de ${pares.length}</b><button class="btn btn-primary" type="button" data-ir="1"${i < pares.length - 1 ? '' : ' disabled'}>Siguiente</button></div></section>`;
     $('.ju-tarjeta', caja)!.onclick = () => { vuelta = !vuelta; pinta('.ju-tarjeta'); };
     caja.querySelectorAll<HTMLElement>('[data-ir]').forEach((b) => { b.onclick = () => { i += Number(b.dataset.ir); vuelta = false; pinta(`[data-ir="${b.dataset.ir}"]`); }; });

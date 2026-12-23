@@ -1,5 +1,6 @@
 /* Corrige una pregunta y arma lo que le toca a cada estudiante. Todo sale de la semilla de su intento:
    el mismo intento siempre muestra el mismo orden y los mismos números. */
+import { conTexto, enEcuaciones } from '../ecuaciones/motor';
 import { rng } from '../data/personas';
 import { plano } from '../preguntas';
 import type { Activity, BankQuestion, Intento } from '../types';
@@ -34,7 +35,9 @@ export function datos(q: BankQuestion, semilla: string): Record<string, number> 
 export function enunciado(q: BankQuestion, semilla: string): string {
   if (q.type !== 'Calculada') return q.text;
   const d = datos(q, semilla);
-  return q.text.replace(/\{(\w+)\}/g, (t, n: string) => (n in d ? escribir(d[n], 6) : t));
+  // Dentro de una ecuación conserva las llaves: \frac{m}{2} debe quedar \frac{12}{2}
+  const t = enEcuaciones(q.text, (x) => x.replace(/\{(\w+)\}/g, (y, n: string) => (n in d ? `{${escribir(d[n], 6).replace(',', '{,}')}}` : y)));
+  return conTexto(t, (x) => x.replace(/\{(\w+)\}/g, (y, n: string) => (n in d ? escribir(d[n], 6) : y)));
 }
 export const valor = (q: BankQuestion, semilla: string) => (q.type === 'Calculada' ? calcular(q.answer, datos(q, semilla)) : numero(q.answer));
 

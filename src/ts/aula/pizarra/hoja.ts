@@ -2,6 +2,7 @@
    El texto se guarda limpio: solo las etiquetas y clases de esta lista. */
 import { urlDe } from '../archivos';
 import { loadPdfjs } from '../pdfink';
+import { pintarEcuaciones } from '../ecuaciones/motor';
 import { esc } from '../render';
 import type { Activity, Adjunto, Hoja, Trazo } from '../types';
 import { DIBUJOS } from './dibujos';
@@ -23,6 +24,7 @@ function limpiarNodo(n: Node): string {
     const d = n.dataset.dibujo, i = n.dataset.img;
     return d && Object.keys(DIBUJOS).includes(d) ? `<figure data-dibujo="${d}"></figure>` : i ? `<figure data-img="${esc(i)}"></figure>` : '';
   }
+  if (n.dataset.ec) { const g = n.classList.contains('bloque'), t = g ? 'div' : 'span'; return `<${t} class="ec${g ? ' bloque' : ''}" data-ec="${esc(n.dataset.ec)}">${esc(n.dataset.ec)}</${t}>`; }
   const dentro = [...n.childNodes].map(limpiarNodo).join('');
   if (n.tagName === 'FONT') { const c = COLORES.find((x) => x[1].toLowerCase() === aHex(n.getAttribute('color') ?? '')); return c ? `<span class="${c[0]}">${dentro}</span>` : dentro; }
   const tag = { STRONG: 'B', EM: 'I' }[n.tagName] ?? n.tagName;
@@ -89,7 +91,8 @@ export function ajustar(col: HTMLElement): void {
 /** Pone los dibujos, las imágenes y los fondos, y ajusta la letra. Espera a que todo esté listo. */
 export async function vestir(raiz: ParentNode, hojas: Hoja[], fotos: Adjunto[] = []): Promise<void> {
   raiz.querySelectorAll<HTMLElement>('figure[data-dibujo]').forEach((f) => { f.contentEditable = 'false'; f.innerHTML = DIBUJOS[f.dataset.dibujo!][1]; });
-  const espera: Promise<unknown>[] = [document.fonts?.ready];
+  raiz.querySelectorAll<HTMLElement>('.pz-col .ec').forEach((x) => { x.contentEditable = 'false'; });
+  const espera: Promise<unknown>[] = [pintarEcuaciones(raiz).then(() => document.fonts?.ready)];
   const poner = (d: HTMLElement, p: Promise<string | null>, mal: string) => espera.push(p.then((u) => { if (!u) throw new Error(); const i = new Image(); i.alt = ''; i.src = u; d.replaceChildren(i); return i.decode(); }).catch(() => { d.textContent = mal; }));
   raiz.querySelectorAll<HTMLElement>('figure[data-img]').forEach((f) => { f.contentEditable = 'false'; const x = fotos.find((y) => y.id === f.dataset.img); poner(f, x ? urlDe(x) : Promise.resolve(null), 'Imagen subida en otro equipo.'); });
   raiz.querySelectorAll<HTMLElement>('[data-fondo]').forEach((d) => { const h = hojas.find((x) => x.fondo?.adj.id === d.dataset.fondo && x.fondo?.pag === Number(d.dataset.pag)); if (h) poner(d, pagina(h.fondo!.adj, h.fondo!.pag), 'Esta hoja se subió en otro equipo. Se verá en todos cuando el aula tenga servidor.'); });

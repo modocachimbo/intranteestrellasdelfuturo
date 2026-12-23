@@ -2,6 +2,8 @@
    El tiempo sigue corriendo aunque cierre la página: al volver, continúa donde se quedó. */
 import { ico } from '../../core/icons';
 import { guardarArchivo, urlDe } from '../archivos';
+import { tieneEcuacion } from '../ecuaciones/motor';
+import { botonEcuacion } from '../ecuaciones/ventana';
 import { esc } from '../render';
 import type { Activity, BankQuestion, Intento } from '../types';
 import { bonita, ecuacion, numero } from './calculo';
@@ -16,7 +18,9 @@ export interface Rendir { a: Activity; qs: BankQuestion[]; it: Intento; sid?: st
 /** Dónde se responde cada pregunta. */
 function campo(q: BankQuestion, it: Intento, mezcla: boolean): string {
   const v = it.resp[q.id] ?? [], ops = () => opciones(q, it.semilla, mezcla), n = `n-${q.id}`;
-  const elegir = (k: number, t: string) => `<select data-k="${k}" aria-label="${esc(t)}"><option value="">Elige…</option>${ops().map((o) => `<option value="${esc(o)}"${v[k] === o ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  // Una lista desplegable no puede mostrar ecuaciones: van arriba con su letra y abajo se elige la letra
+  const conLetra = (q.type === 'Relacionar' || q.type === 'Etiquetar imagen') && ops().some(tieneEcuacion), leyenda = conLetra ? `<ul class="rx-letras">${ops().map((o, i) => `<li><i>${LETRA(i)}</i><span>${rico(o)}</span></li>`).join('')}</ul>` : '';
+  const elegir = (k: number, t: string) => `<select data-k="${k}" aria-label="${esc(t)}"><option value="">Elige…</option>${ops().map((o, i) => `<option value="${esc(o)}"${v[k] === o ? ' selected' : ''}>${conLetra ? LETRA(i) : esc(o)}</option>`).join('')}</select>`;
   const casilla = (k: number, extra: string) => `<input type="text" data-k="${k}" value="${esc(v[k] ?? '')}" autocomplete="off" autocapitalize="off" spellcheck="false" ${extra}>`;
   switch (q.type) {
     case 'Opción múltiple': case 'Verdadero / Falso': case 'Varias correctas': {
@@ -27,10 +31,10 @@ function campo(q: BankQuestion, it: Intento, mezcla: boolean): string {
     case 'Numérica': case 'Calculada': { const us = [q.unidad!, ...(q.otrasUnidades ?? [])].sort(); return `<div class="rx-num">${casilla(0, 'inputmode="text" placeholder="Tu resultado" aria-label="Tu resultado"')}${q.otrasUnidades?.length ? `<select data-k="1" aria-label="Unidad"><option value="">Unidad…</option>${us.map((u) => `<option${v[1] === u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select>` : q.unidad ? `<b>${esc(q.unidad)}</b>` : ''}<button class="btn btn-ghost" type="button" data-diez>×10<sup>n</sup></button></div><p class="rx-pista" data-eco>${eco(q, v[0] ?? '')}</p>`; }
     case 'Fórmula química': return `<div class="rx-num">${casilla(0, 'placeholder="Ej. H2O" aria-label="Fórmula"')}</div><p class="rx-pista" data-eco>${eco(q, v[0] ?? '')}</p>`;
     case 'Balancear ecuación': { let k = 0; return `<div class="rx-ecu">${(ecuacion(q.answer) ?? []).map((l) => l.map((t) => `<span>${casilla(k++, 'inputmode="numeric" maxlength="3" placeholder="_" aria-label="Coeficiente de ' + esc(t.f) + '"')}<b>${esc(bonita(t.f))}</b></span>`).join('<em>+</em>')).join('<em>→</em>')}</div><p class="rx-pista">Si el coeficiente es 1, puedes dejarlo vacío.</p>`; }
-    case 'Relacionar': return `<div class="rx-pares">${(q.pares ?? []).map((p, k) => `<label><span>${rico(p[0])}</span>${elegir(k, p[0])}</label>`).join('')}</div>`;
+    case 'Relacionar': return `${leyenda}<div class="rx-pares">${(q.pares ?? []).map((p, k) => `<label><span>${rico(p[0])}</span>${elegir(k, p[0])}</label>`).join('')}</div>`;
     case 'Ordenar': { const xs = v.length ? v : ops(); return `<p class="rx-pista">Usa las flechas para ponerlos en orden.</p><ol class="rx-orden">${xs.map((x, k) => `<li data-v="${esc(x)}"><span>${rico(x)}</span><button type="button" data-arriba aria-label="Subir"${k ? '' : ' disabled'}>${ico('chevron', 'ico-sm')}</button><button type="button" data-abajo aria-label="Bajar"${k < xs.length - 1 ? '' : ' disabled'}>${ico('chevron', 'ico-sm')}</button></li>`).join('')}</ol>`; }
-    case 'Etiquetar imagen': return `<div class="rx-pares num">${(q.etiquetas ?? []).map((_, k) => `<label><i>${k + 1}</i>${elegir(k, `Parte ${k + 1}`)}</label>`).join('')}</div>`;
-    case 'Respuesta libre': return `<textarea data-k="0" rows="5" placeholder="Explica con tus palabras" aria-label="Tu respuesta">${esc(v[0] ?? '')}</textarea>${q.foto ? `<div class="rx-fotos">${(it.fotos?.[q.id] ?? []).map((f, i) => `<span><img data-foto="${f.id}" alt="${esc(f.name)}"><button type="button" data-foto-menos="${i}" aria-label="Quitar foto">${ico('close', 'ico-sm')}</button></span>`).join('')}<label class="btn btn-ghost">${ico('upload', 'ico-sm')}Foto de tu procedimiento<input type="file" accept="image/*" multiple></label></div>` : ''}<p class="rx-pista">Esta la califica tu docente.</p>`;
+    case 'Etiquetar imagen': return `${leyenda}<div class="rx-pares num">${(q.etiquetas ?? []).map((_, k) => `<label><i>${k + 1}</i>${elegir(k, `Parte ${k + 1}`)}</label>`).join('')}</div>`;
+    case 'Respuesta libre': return `<textarea data-k="0" rows="5" placeholder="Explica con tus palabras" aria-label="Tu respuesta">${esc(v[0] ?? '')}</textarea><div class="rx-ecua">${botonEcuacion('btn btn-ghost')}</div>${q.foto ? `<div class="rx-fotos">${(it.fotos?.[q.id] ?? []).map((f, i) => `<span><img data-foto="${f.id}" alt="${esc(f.name)}"><button type="button" data-foto-menos="${i}" aria-label="Quitar foto">${ico('close', 'ico-sm')}</button></span>`).join('')}<label class="btn btn-ghost">${ico('upload', 'ico-sm')}Foto de tu procedimiento<input type="file" accept="image/*" multiple></label></div>` : ''}<p class="rx-pista">Esta la califica tu docente.</p>`;
     default: return casilla(0, 'placeholder="Escribe tu respuesta" aria-label="Tu respuesta"');
   }
 }

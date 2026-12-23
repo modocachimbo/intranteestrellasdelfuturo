@@ -1,6 +1,8 @@
 /* La pizarra a pantalla completa: para dar la clase (lápiz, puntero, mostrar por partes) y para armarla. */
 import { ico } from '../../core/icons';
 import { guardarArchivo, MAXIMO, peso } from '../archivos';
+import { pedirEcuacion } from '../ecuaciones/ventana';
+import { esc } from '../render';
 import type { Activity, Adjunto, Hoja, Trazo } from '../types';
 import { DIBUJOS } from './dibujos';
 import { ajustar, ALTO, ANCHO, COLORES, contarPaginas, hojaHtml, hojaNueva, hojasDe, limpiar, trazoSvg, vestir } from './hoja';
@@ -59,7 +61,7 @@ export function abrirPizarra(o: AbrirPizarra): void {
     <div>${[['H1', 'Título'], ['H2', 'Recuadro'], ['H3', 'Subtítulo'], ['P', 'Texto']].map(([t, x]) => `<button type="button" data-bloque="${t}">${x}</button>`).join('')}<button type="button" data-cmd="insertUnorderedList">Lista</button></div>
     <div class="pz-colores">${COLORES.map(([id, h, t]) => `<button type="button" data-pinta="${h}" class="c-${id}" aria-label="Letra: ${t.toLowerCase()}" title="Letra: ${t.toLowerCase()}"></button>`).join('')}</div>
     <div><button type="button" data-cmd="bold" title="Negrita" aria-label="Negrita"><b>N</b></button><button type="button" data-cmd="underline" title="Subrayado" aria-label="Subrayado"><u>S</u></button><button type="button" data-cmd="superscript" title="Superíndice" aria-label="Superíndice">x<sup>2</sup></button><button type="button" data-cmd="subscript" title="Subíndice" aria-label="Subíndice">x<sub>2</sub></button></div>
-    <div><button type="button" data-pone="caja">Fórmula</button><button type="button" data-pone="fr">Fracción</button><button type="button" data-pone="nu">Núclido</button>
+    <div><button type="button" data-pz="ecua">Ecuación</button><button type="button" data-pone="caja">Fórmula</button><button type="button" data-pone="fr">Fracción</button><button type="button" data-pone="nu">Núclido</button>
       <select data-dibuja aria-label="Poner un dibujo"><option value="">Dibujo…</option>${Object.entries(DIBUJOS).map(([k, [t]]) => `<option value="${k}">${t}</option>`).join('')}</select><button type="button" data-pz="foto">Imagen</button></div></div>`);
   function pinta(): void {
     caja.className = `pz${armar ? ' armando' : ''}`; caja.dataset.uso = uso;
@@ -113,6 +115,23 @@ export function abrirPizarra(o: AbrirPizarra): void {
     void vestir(c.parentElement!, hojas, fotos).then(() => ajustar(c));
     const z = elige ? x.querySelector(elige) ?? x : x.nextElementSibling!, r = document.createRange(); r.selectNodeContents(z); if (!elige) r.collapse(true); s.removeAllRanges(); s.addRange(r);
     trasEscribir(c);
+  }
+
+  /** Pone una ecuación, o corrige la que se tocó. */
+  function ecua(ya?: HTMLElement): void {
+    if (!ya) vuelveAlSitio();
+    void pedirEcuacion(ya && { tex: ya.dataset.ec!, grande: ya.classList.contains('bloque') }).then((r) => {
+      if (!r || !caja.isConnected) return;
+      const t = r.grande ? 'div' : 'span', h = `<${t} class="ec${r.grande ? ' bloque' : ''}" data-ec="${esc(r.tex)}"></${t}>`;
+      if (!ya) {
+        pone(h, r.grande ? '' : '.ec');
+        const s = getSelection()!, x = (s.anchorNode instanceof Element ? s.anchorNode : s.anchorNode?.parentElement)?.closest('.ec');
+        if (x?.nextSibling) { s.collapse(x.nextSibling, x.nextSibling.textContent!.length); guardaSitio(); }   // se sigue escribiendo después de ella
+        return;
+      }
+      const c = ya.closest<HTMLElement>('.pz-col')!; ya.outerHTML = h; recoge(); cambio();
+      void vestir(c.parentElement!, hojas, fotos).then(() => ajustar(c));
+    });
   }
 
   // ---------- Lápiz ----------
@@ -184,12 +203,15 @@ export function abrirPizarra(o: AbrirPizarra): void {
     else if (x === 'nueva' || x === 'duplica') { recoge(); const h = x === 'nueva' ? hojaNueva() : { ...structuredClone(hojas[n]), id: hojaNueva().id }; hojas.splice(n + 1, 0, h); n++; paso = 0; cambio(); pinta(); }
     else if (x === 'sube' || x === 'baja') { recoge(); const k = n + (x === 'sube' ? -1 : 1); [hojas[n], hojas[k]] = [hojas[k], hojas[n]]; n = k; cambio(); pinta(); }
     else if (x === 'quita') { if (confirma !== 'quita') { confirma = 'quita'; o.aviso('Toca otra vez para eliminar esta hoja'); return; } confirma = ''; hojas.splice(n, 1); n = Math.min(n, hojas.length - 1); cambio(); pinta(); }
+    else if (x === 'ecua') ecua();
     else if (x === 'pdf' || x === 'foto') $<HTMLInputElement>(`[data-archivo="${x}"]`)!.click();
   }
   caja.addEventListener('mousedown', (e) => { if ((e.target as HTMLElement).closest('.pz-barra button')) e.preventDefault(); });   // no pierde lo elegido
   caja.addEventListener('click', (e) => {
     const el = e.target as HTMLElement, x = el.closest<HTMLElement>('[data-pz]'), c = el.closest<HTMLElement>('[data-color]'), f = el.closest<HTMLElement>('[data-bloque], [data-cmd], [data-pinta], [data-pone]');
     if (x) { accion(x.dataset.pz!); return; }
+    const ec = armar ? el.closest<HTMLElement>('.pz-col .ec') : null;
+    if (ec) { ecua(ec); return; }
     if (c) { color = c.dataset.color!; if (uso !== 'marca') uso = 'lapiz'; repinta(); return; }
     if (!f) return;
     if (f.dataset.pone === 'caja') { pone('<div class="caja">A = Z + n</div>', '.caja'); return; }
@@ -222,7 +244,7 @@ export function abrirPizarra(o: AbrirPizarra): void {
   caja.addEventListener('paste', (e) => { if (!(e.target as HTMLElement).closest('.pz-col')) return; e.preventDefault(); document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') ?? ''); });
   caja.addEventListener('drop', (e) => { if ((e.target as HTMLElement).closest('.pz-col')) e.preventDefault(); });
   function tecla(e: KeyboardEvent): void {
-    if (!caja.isConnected) return;
+    if (!caja.isConnected || document.querySelector('dialog[open]')) return;
     const escribe = (e.target as HTMLElement).closest?.('.pz-col, select, input');
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); return; }
     if (e.key === 'Tab') {

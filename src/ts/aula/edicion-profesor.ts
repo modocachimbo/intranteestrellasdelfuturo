@@ -1,5 +1,6 @@
 /* Herramientas de edición del aula en la intranet del profesor: formulario corto, cómo se divide el curso, cómo son las clases,
    orden de las actividades y copia a otras secciones. En los colegios se usan las ventanas de render.ts y views/share.ts. */
+import { botonEcuacion } from './ecuaciones/ventana';
 import { ico } from '../core/icons';
 import { misAulas } from '../profesor/aulas';
 import type { AulaProf } from '../profesor/aulas';
@@ -69,7 +70,7 @@ export function formulario(): string {
     ${cabeza('win-form', 'tasks', '', '', 'win-form-ic')}
     <div class="win-body"><div class="form-grid" style="padding:0">
       <label class="fld full">Nombre<input type="text" id="f-name" placeholder="Ej. Ficha: nomenclatura de alcanos" required></label>
-      <label class="fld full"><span id="f-desc-t">Indicaciones</span><textarea id="f-desc"></textarea><span class="pp-fmt" data-solo="formato"><button type="button" data-fmt="## ">Título</button><button type="button" data-fmt="- ">Lista</button><button type="button" data-fmt="**">Negrita</button></span></label>
+      <label class="fld full"><span id="f-desc-t">Indicaciones</span><textarea id="f-desc"></textarea><span class="pp-fmt" data-solo="formato"><button type="button" data-fmt="## ">Título</button><button type="button" data-fmt="- ">Lista</button><button type="button" data-fmt="**">Negrita</button></span><span class="pp-fmt">${botonEcuacion()}</span></label>
       <label class="fld full" data-solo="enlace">Enlace<input type="url" id="f-url" placeholder="https://…"><span class="hint" id="f-url-h"></span></label>
       <fieldset class="pa-modos dos full" data-solo="examen"><legend>¿Qué vas a crear?</legend>${(['cuestionario', 'examen'] as const).map((m) => `<label><input type="radio" name="ex-modo" value="${m}"><span><b>${MODOS_EXAMEN[m][0]}</b><small>${MODOS_EXAMEN[m][1]}</small></span></label>`).join('')}</fieldset>
       <label class="fld" data-solo="desde"><span id="f-from-t">Disponible desde</span><input type="datetime-local" id="f-from"></label>

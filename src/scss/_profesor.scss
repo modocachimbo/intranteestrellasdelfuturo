@@ -281,7 +281,7 @@ html:root[data-diseno='profesor'] {
     input { position: absolute; opacity: 0; } .t { font-size: 13px; font-weight: 700; color: var(--n-texto-2); b { color: var(--n-texto); } small { display: block; color: var(--n-texto-3); } } }
   .pa-modos + .pa-nota { margin: -8px 0 18px; }
   .pa-nota { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; color: var(--n-texto-3); font-size: 13.5px; font-weight: 700; }
-  @media (max-width: 640px) { .pa-ojo { padding: 8px 16px; font-size: 14px; b { flex: 1; line-height: 1.2; } } .pa-fila { flex-wrap: wrap; padding-bottom: 6px; .pa-tit { flex: 1 0 calc(100% - 130px); } .edit-switch { margin-left: auto; } } .pa-semana > header .pa-boton { order: 1; } }
+  @media (max-width: 640px) { body.editing summary > em, body.editing summary .cu ~ em, body.editing .pa-semana > summary em { display: none; } .pa-ojo { padding: 8px 16px; font-size: 14px; b { flex: 1; line-height: 1.2; } } .pa-fila { flex-wrap: wrap; padding-bottom: 6px; .pa-tit { flex: 1 0 calc(100% - 130px); } .edit-switch { margin-left: auto; } } .pa-semana > header .pa-boton { order: 1; } }
 
   // Elegir la vista
   .pf-der { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

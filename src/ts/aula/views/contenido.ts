@@ -1,6 +1,8 @@
 /* Contenido de las actividades en la intranet del profesor: archivos que se abren, videos y simuladores dentro del aula,
    páginas con formato, exámenes, juegos, encuestas, foros y glosarios que se guardan.
    `est` = así lo ve el estudiante. Los colegios siguen usando las vistas de activity.ts. */
+import { conEcuaciones } from '../ecuaciones/motor';
+import { botonEcuacion } from '../ecuaciones/ventana';
 import { ico } from '../../core/icons';
 import { clase, formato, peso, urlDe } from '../archivos';
 import { cuantosVieron, entregaDe, entregasDe, guardarEntrega } from '../entregas';
@@ -14,6 +16,7 @@ import { abrirExamen } from '../examen/alumno';
 import { preguntasDe } from '../examen/preguntas-de';
 import { clicProfe, marcarFallas, preguntasProfe, resumenConfig } from '../examen/profesor';
 import { hidratarFotos } from '../examen/rendir';
+import { rico } from '../examen/texto';
 import { esc } from '../render';
 import type { Activity, Adjunto, ForumPost, Student, Submission } from '../types';
 
@@ -81,7 +84,7 @@ const ajeno = (u: string) => { try { const x = new URL(u); return x.protocol ===
 // ---------- Página ----------
 /** Texto con títulos (##), listas (-) y negrita (**). */
 export function texto(ps: string[]): string {
-  const fino = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const fino = (s: string) => conEcuaciones(s, esc).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   let h = '', enLista = false;
   for (const p of ps) {
     const li = /^[-•]\s+(.*)/.exec(p);
@@ -101,7 +104,7 @@ export function interior(a: Activity, subs?: Submission[]): string {
   if (!n) return falta(a, false, a.type === 'quiz' ? 'Todavía no tiene preguntas.' : 'Todavía no tiene palabras.', a.type === 'quiz' ? 'Agregar preguntas' : 'Agregar palabras');
   const botones = `<span class="co-bot">${editar(a, 'Editar')}<button class="btn btn-soft" type="button" data-jugar>${ico('eye', 'ico-sm')}Probar</button></span>`;
   const dentro = a.type === 'quiz' ? resumenConfig(a) + preguntasProfe(a, subs)
-    : `<dl class="co-pares">${a.pares!.map((p) => `<div><dt>${esc(p[0])}</dt><dd>${esc(p[1])}</dd></div>`).join('')}</dl>`;
+    : `<dl class="co-pares">${a.pares!.map((p) => `<div><dt>${rico(p[0])}</dt><dd>${rico(p[1])}</dd></div>`).join('')}</dl>`;
   return `<div class="co-jugar" id="jugar" hidden></div>${caja(a.type === 'quiz' ? 'exam' : 'puzzle', a.type === 'quiz' ? `${n} preguntas` : `${JUEGOS[a.juego ?? 'relacionar'][0]} · ${n} palabras`, dentro, botones)}`;
 }
 export const tieneJuego = (a: Activity) => (a.type === 'quiz' ? preguntasDe(a).length > 0 : !!a.pares?.length);
@@ -110,14 +113,14 @@ function encuesta(a: Activity, est: boolean, yo?: Student): string {
   const qs = preguntasDe(a);
   if (yo && entregaDe(a.id, yo.id)) return `<section class="card card-pad co-falta"><p><b>¡Gracias!</b> Ya respondiste esta encuesta.</p></section>`;
   if (!qs.length) return falta(a, est, 'Todavía no tiene preguntas.', 'Agregar preguntas');
-  if (est) return `<form class="card card-pad ex" id="encuesta"><ol class="ex-lista">${qs.map((q, i) => `<li><p>${esc(q.text)}</p>${q.type === 'Opción múltiple' ? `<div class="ex-ops">${q.options!.map((o) => `<label><input type="radio" name="e${i}" value="${esc(o)}" required><span>${esc(o)}</span></label>`).join('')}</div>` : `<textarea class="ex-texto" name="e${i}" rows="2" required aria-label="Tu respuesta" placeholder="Escribe tu respuesta"></textarea>`}</li>`).join('')}</ol><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Enviar respuestas</button></form>`;
+  if (est) return `<form class="card card-pad ex" id="encuesta"><ol class="ex-lista">${qs.map((q, i) => `<li><p>${rico(q.text)}</p>${q.type === 'Opción múltiple' ? `<div class="ex-ops">${q.options!.map((o) => `<label><input type="radio" name="e${i}" value="${esc(o)}" required><span>${rico(o)}</span></label>`).join('')}</div>` : `<textarea class="ex-texto" name="e${i}" rows="2" required aria-label="Tu respuesta" placeholder="Escribe tu respuesta"></textarea>`}</li>`).join('')}</ol><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Enviar respuestas</button></form>`;
   const reales = entregasDe(a.id).map((e) => e.respuestas ?? []), base = esPropia(a) ? 0 : 29, total = base + reales.length, r = rng(a.id + 'enc');
   const filas = qs.map((q, i) => {
-    if (q.type !== 'Opción múltiple') return `<div class="survey-q"><b>${esc(q.text)}</b>${reales.length || base ? `<ul class="co-libres">${[...reales.map((x) => x[i]).filter(Boolean), ...(base ? ['Los experimentos en grupo'] : [])].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="muted small">Respuesta libre</p>'}</div>`;
+    if (q.type !== 'Opción múltiple') return `<div class="survey-q"><b>${rico(q.text)}</b>${reales.length || base ? `<ul class="co-libres">${[...reales.map((x) => x[i]).filter(Boolean), ...(base ? ['Los experimentos en grupo'] : [])].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="muted small">Respuesta libre</p>'}</div>`;
     const pesos = q.options!.map(() => 0.3 + r()), suma = pesos.reduce((x, y) => x + y, 0), v = pesos.map((p) => Math.floor((p / suma) * base));
     if (base) v[v.indexOf(Math.max(...v))] += base - v.reduce((x, y) => x + y, 0);
     reales.forEach((x) => { const k = q.options!.indexOf(x[i]); if (k >= 0) v[k]++; });
-    return `<div class="survey-q"><b>${esc(q.text)}</b>${q.options!.map((o, k) => `<div class="hit"><span>${esc(o)}</span><div class="progress"><span style="width:${total ? Math.round((v[k] / total) * 100) : 0}%"></span></div><b>${v[k]}</b></div>`).join('')}</div>`;
+    return `<div class="survey-q"><b>${rico(q.text)}</b>${q.options!.map((o, k) => `<div class="hit"><span>${rico(o)}</span><div class="progress"><span style="width:${total ? Math.round((v[k] / total) * 100) : 0}%"></span></div><b>${v[k]}</b></div>`).join('')}</div>`;
   }).join('');
   return caja('survey', total ? `${total} ${total === 1 ? 'respuesta' : 'respuestas'}` : 'Sin respuestas todavía', filas, editar(a, 'Editar preguntas'));
 }
@@ -133,13 +136,13 @@ export const soloDocente = (a: Activity) => a.soloDocente ?? (!esPropia(a) && a.
 export const hilosDe = (a: Activity): ForumPost[] => a.hilos ?? forumPosts(a);
 const siglas = (n: string) => (n === PROFE ? 'JR' : n.split(' ').map((x) => x[0]).slice(0, 2).join(''));
 function mensaje(p: ForumPost, ruta: string, est: boolean, cerrado: boolean, yo?: Student): string {
-  return `<article class="post ${p.role}${ruta.includes('.') ? ' reply' : ''}" data-ruta="${ruta}"><header><span class="avatar sm">${siglas(p.author)}</span><div><b>${esc(p.author)}</b>${p.role === 'docente' ? '<span class="chip blue">Docente</span>' : ''}<small>${esc(p.when)}</small></div></header><p>${esc(p.text)}</p>
+  return `<article class="post ${p.role}${ruta.includes('.') ? ' reply' : ''}" data-ruta="${ruta}"><header><span class="avatar sm">${siglas(p.author)}</span><div><b>${esc(p.author)}</b>${p.role === 'docente' ? '<span class="chip blue">Docente</span>' : ''}<small>${esc(p.when)}</small></div></header><p>${conEcuaciones(p.text, esc)}</p>
     <div class="post-actions">${ruta.includes('.') || (est && cerrado) ? '' : `<button class="link-btn" type="button" data-foro-responder>${ico('chat', 'ico-sm')}Responder</button>`}${est && !(yo && p.role === 'estudiante' && p.author === shortName(yo) && !p.replies?.length) ? '' : `<button class="link-btn" type="button" data-foro-quitar>${ico('trash', 'ico-sm')}Eliminar</button>`}</div>
     ${(p.replies ?? []).map((r, i) => mensaje(r, `${ruta}.${i}`, est, cerrado, yo)).join('')}</article>`;
 }
 export function foro(a: Activity, est: boolean, yo?: Student): string {
   const xs = hilosDe(a), solo = soloDocente(a);
-  return `${est && solo ? '' : `<form class="card card-pad composer" id="foro-form"><h2 class="sec-t">${ico('plus', 'ico-sm')}${solo ? 'Nuevo aviso' : 'Nuevo tema'}</h2><textarea id="foro-t" aria-label="Mensaje" placeholder="${solo ? 'Escribe un aviso para el aula…' : 'Escribe tu mensaje…'}" required></textarea><div class="composer-foot"><button class="btn btn-primary" type="submit">${ico('chat', 'ico-sm')}Publicar</button></div></form>`}
+  return `${est && solo ? '' : `<form class="card card-pad composer" id="foro-form"><h2 class="sec-t">${ico('plus', 'ico-sm')}${solo ? 'Nuevo aviso' : 'Nuevo tema'}</h2><textarea id="foro-t" aria-label="Mensaje" placeholder="${solo ? 'Escribe un aviso para el aula…' : 'Escribe tu mensaje…'}" required></textarea><div class="composer-foot">${botonEcuacion('btn btn-ghost')}<button class="btn btn-primary" type="submit">${ico('chat', 'ico-sm')}Publicar</button></div></form>`}
     ${xs.length ? `<div class="posts">${xs.map((p, i) => mensaje(p, String(i), est, solo, yo)).join('')}</div>` : `<section class="card card-pad co-falta"><p>${solo ? 'Todavía no hay avisos.' : 'Todavía nadie escribe. El primer mensaje anima a los demás.'}</p></section>`}`;
 }
 
@@ -220,7 +223,7 @@ export function clicContenido(el: HTMLElement, m: Mano): boolean {
   }
   if (fr) {
     const art = fr.closest('.post')!;
-    if (!art.querySelector(':scope > .reply-box')) fr.parentElement!.insertAdjacentHTML('afterend', `<form class="reply-box" id="foro-resp"><textarea aria-label="Respuesta" placeholder="Escribe tu respuesta…" required></textarea><div class="composer-foot"><button class="btn btn-ghost" type="button" data-foro-cancelar>Cancelar</button><button class="btn btn-primary" type="submit">Responder</button></div></form>`);
+    if (!art.querySelector(':scope > .reply-box')) fr.parentElement!.insertAdjacentHTML('afterend', `<form class="reply-box" id="foro-resp"><textarea aria-label="Respuesta" placeholder="Escribe tu respuesta…" required></textarea><div class="composer-foot">${botonEcuacion('btn btn-ghost')}<button class="btn btn-ghost" type="button" data-foro-cancelar>Cancelar</button><button class="btn btn-primary" type="submit">Responder</button></div></form>`);
     art.querySelector<HTMLElement>(':scope > .reply-box textarea')!.focus(); return true;
   }
   if (b('foro-cancelar')) { el.closest('.reply-box')!.remove(); return true; }

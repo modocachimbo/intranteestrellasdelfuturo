@@ -1,0 +1,18 @@
+// Ecuaciones con KaTeX: en los textos, en la pizarra y en su ventana
+.ec { max-width: 100%; .katex { font-size: 1.12em; } &.bloque { display: block; margin: .5em 0; text-align: center; overflow: auto hidden; scrollbar-width: none; &::-webkit-scrollbar { display: none; } .katex-display { margin: 0; padding: .15em 0; } .katex { font-size: 1.25em; } } }
+.pz-col .ec { user-select: none; .armando & { cursor: pointer; border-radius: .2em; &:hover { background: color-mix(in srgb, var(--pz-v) 18%, transparent); } } }
+.ecu-ic { margin-right: 7px; font: italic 700 1.05em Georgia, serif; }
+html[data-diseno='profesor'] {
+  .ecu .win-body { display: grid; grid-auto-rows: max-content; gap: 14px; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .ecu-ve { display: grid; align-items: center; min-height: 92px; padding: 12px; border-radius: 10px; background: var(--n-fondo); color: var(--n-texto); font-size: 21px; text-align: center; overflow: auto hidden; scrollbar-width: none; overflow-wrap: anywhere; &::-webkit-scrollbar { display: none; } .katex-display { margin: 0; } .hint { font-size: 15px; } }
+  .ecu-mal { min-height: 1.4em; margin: -6px 0 -8px; color: var(--n-principal); font-size: 14.5px; font-weight: 700; }
+  .ecu textarea { min-height: 0; font: 600 16px/1.5 ui-monospace, Consolas, monospace; }
+  .ecu-grupos { display: flex; flex-wrap: wrap; gap: 6px; button { min-height: 40px; padding: 0 14px; border: 1.5px solid var(--n-borde-2); border-radius: 8px; background: none; color: var(--n-texto-2); font: 800 14px var(--f-texto); cursor: pointer; &[aria-pressed='true'] { border-color: var(--n-principal); color: var(--n-principal); } } }
+  .ecu-ps { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; align-content: start;
+    .ancha { grid-column: span 2; } .ancha .ec { font-size: 12.5px; }
+    button { display: grid; align-content: center; justify-items: center; gap: 6px; min-height: 90px; min-width: 0; padding: 8px 6px; border: 1px solid var(--n-borde); border-radius: 10px; background: var(--n-alto); color: var(--n-texto); font: 600 15px var(--f-texto); cursor: pointer; overflow: hidden; &:hover, &:focus-visible { border-color: var(--n-principal); } small { color: var(--n-texto-2); font-size: 12.5px; font-weight: 700; line-height: 1.2; } .ec { font-size: 14px; line-height: 1; pointer-events: none; } }
+    &.chicas { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); button { min-height: 50px; .ec { font-size: 17px; } } } }
+  .pe-ve { padding: 10px 14px; border-radius: 10px; background: var(--n-fondo); small { color: var(--n-texto-3); font-weight: 800; } p { margin: 6px 0 0; font-size: 16.5px; line-height: 1.6; &.op { padding-left: 12px; border-left: 3px solid var(--n-borde-2); } } }
+  .rx-ecua { margin-top: 8px; }
+  .rx-letras { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--n-borde); border-radius: 10px; } i { font: 800 15px var(--f-texto); color: var(--n-principal); } }
+}

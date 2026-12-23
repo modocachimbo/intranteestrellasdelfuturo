@@ -49,7 +49,8 @@ export const PIZARRA_QUIMICA: Hoja[] = [{ id: 'quimica-1', cols: [
 <h3>${r('MATERIA')}</h3>
 <ul><li>${a('Tiene masa')}</li><li>${a('Ocupa un lugar en el espacio')}</li></ul>
 <div class="caja">${r('Sustancias → nuevas sustancias')}</div>
-<p>${v('Cambio físico')}: ${a('sigue siendo la misma sustancia')}</p><p>${v('Cambio químico')}: ${a('aparece otra sustancia')}</p>`,
+<p>${v('Cambio físico')}: ${a('sigue siendo la misma sustancia')}</p><p>${v('Cambio químico')}: ${a('aparece otra sustancia')}</p>
+<div class="ec bloque" data-ec="\\ce{4Fe + 3O2 -> 2Fe2O3}"></div>`,
   `<h2>RAMAS DE LA QUÍMICA</h2>
 <p><u>${v('Orgánica')}</u>: ${a('compuestos del carbono')}</p><p><u>${v('Inorgánica')}</u>: ${a('minerales, metales y sales')}</p><p><u>${v('Bioquímica')}</u>: ${a('sustancias de los seres vivos')}</p><p><u>${v('Analítica')}</u>: ${a('qué contiene una muestra y cuánto')}</p>
 <h2>EN TU CASA</h2>

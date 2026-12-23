@@ -1,8 +1,11 @@
 /* Una pregunta: cómo se escribe. La usan el examen, la encuesta y el banco de preguntas de la intranet del profesor.
    Cómo se corrige está en examen/corregir.ts y cómo se responde, en examen/rendir.ts. */
+import { enEcuaciones, tieneEcuacion } from './ecuaciones/motor';
+import { botonEcuacion } from './ecuaciones/ventana';
 import { ico } from '../core/icons';
 import { clase, guardarArchivo, urlDe } from './archivos';
 import { atomos, balanceada, bonita, calcular, ecuacion, escribir, numero } from './examen/calculo';
+import { rico } from './examen/texto';
 import { esc } from './render';
 import type { Adjunto, BankQuestion, Par, TipoPregunta as Tipo } from './types';
 
@@ -59,7 +62,7 @@ export function editorPregunta(q?: BankQuestion, encuesta = false): string {
   return `<div class="pe" data-id="${q?.id ?? ''}" data-encuesta="${encuesta ? 1 : ''}"${img ? ` data-img="${esc(JSON.stringify(img))}"` : ''}>
     <label class="fld">Tipo de pregunta<select class="pe-tipo">${tipos}</select>${encuesta ? '' : `<span class="hint pe-ayuda">${ayuda(tipo)}</span>`}</label>
     <label class="fld">Pregunta<textarea class="pe-texto" rows="2" placeholder="Escribe la pregunta…">${esc(q?.text ?? '')}</textarea></label>
-    ${encuesta ? '' : `<span class="pp-fmt"><button type="button" data-indice="_">X<sub>2</sub></button><button type="button" data-indice="^">X<sup>2</sup></button>${['°', 'Δ', '→', '⇌', 'µ', 'Ω', '±'].map((s) => `<button type="button" data-simbolo="${s}">${s}</button>`).join('')}</span>
+    ${encuesta ? '' : `<span class="pp-fmt"><button type="button" data-indice="_">X<sub>2</sub></button><button type="button" data-indice="^">X<sup>2</sup></button>${botonEcuacion()}${['°', 'Δ', '→', '⇌', 'µ', 'Ω', '±'].map((s) => `<button type="button" data-simbolo="${s}">${s}</button>`).join('')}</span><div class="pe-ve" hidden></div>
     <div class="pe-imagen"><label class="btn btn-ghost">${ico('upload', 'ico-sm')}<span>${img ? 'Cambiar imagen' : 'Agregar imagen'}</span><input type="file" class="pe-img" accept="image/*"></label><span class="pe-img-n">${esc(img?.name ?? '')}</span><button class="icon-btn" type="button" data-img-menos aria-label="Quitar imagen"${img ? '' : ' hidden'}>${ico('trash', 'ico-sm')}</button></div>`}
     <div class="pe-cuerpo">${cuerpo(tipo, q, encuesta)}</div>
     ${encuesta ? '' : `<div class="pe-dos">${linea('pe-pts', 'Puntaje', String(q?.puntos ?? 1).replace('.', ','), '1', NUM)}<label class="fld">Explicación<textarea class="pe-exp" rows="2" placeholder="La ven con sus resultados: por qué es así">${esc(q?.explicacion ?? '')}</textarea></label></div>
@@ -93,6 +96,7 @@ export function leerPregunta(raiz: ParentNode, previa?: BankQuestion): BankQuest
     if (q.pares.length < 2 || q.pares.some((p) => !p[0] || !p[1])) return mal('Completa al menos dos parejas.');
     if (new Set(q.pares.map((p) => plano(p[1]))).size < q.pares.length) return mal('Hay dos parejas iguales.');
   }
+  if (type === 'Completar' && enEcuaciones(text, (x) => (x.includes('[[') ? '\0' : x)).includes('\0')) return mal('Deja el espacio [[ ]] fuera de la ecuación.');
   if (type === 'Completar' && !/\[\[.+?\]\]/.test(text)) return mal('Falta marcar al menos un espacio con [[ ]].');
   if (type === 'Verdadero / Falso') { q.answer = pe.querySelector<HTMLInputElement>('[name=pe-ok]:checked')?.value ?? ''; if (!q.answer) return mal('Marca si es verdadero o falso.'); }
   if (type === 'Respuesta libre') { q.answer = v('.pe-guia'); q.foto = pe.querySelector<HTMLInputElement>('.pe-foto')!.checked; }
@@ -107,7 +111,7 @@ export function leerPregunta(raiz: ParentNode, previa?: BankQuestion): BankQuest
   }
   if (type === 'Calculada') {
     q.vars = leerDatos(pe);
-    const usados = [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))], falta = usados.find((n) => !q.vars!.some((x) => x.n === n));
+    const llaves = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]), suelto = enEcuaciones(text, () => ''), usados = [...new Set([...llaves(suelto), ...llaves(text).filter((n) => q.vars!.some((x) => x.n === n))])], falta = usados.find((n) => !q.vars!.some((x) => x.n === n));
     if (!q.vars.length || q.vars.some((x) => !(x.max >= x.min && x.paso > 0))) return mal('Revisa los datos: “Hasta” no puede ser menor que “Desde”, y “De” debe ser mayor que cero.');
     if (!usados.length) return mal('Escribe los datos en la pregunta entre llaves, por ejemplo {m}.');
     if (falta) return mal(`Falta decir entre qué valores va {${falta}}.`);
@@ -145,7 +149,16 @@ function pintarMapa(pe: HTMLElement): void {
 }
 /** Después de dibujar el editor. */
 export const vestirEditor = (raiz: ParentNode): void => { const pe = raiz.querySelector<HTMLElement>('.pe'); if (pe) { pintarMapa(pe); vistaPrevia(pe); } };
+/** Con ecuaciones, la pregunta escrita no se entiende a simple vista: se muestra cómo le saldrá al estudiante. */
+function comoQueda(pe: HTMLElement): void {
+  const ve = pe.querySelector<HTMLElement>('.pe-ve');
+  if (!ve) return;
+  const t = pe.querySelector<HTMLTextAreaElement>('.pe-texto')!.value, xs = [...pe.querySelectorAll<HTMLInputElement>('.pe-op input[type=text], .pe-fila input[type=text]')].map((x) => x.value).filter(tieneEcuacion), exp = pe.querySelector<HTMLTextAreaElement>('.pe-exp')?.value ?? '';
+  const h = [t, exp].filter(tieneEcuacion).map((x) => `<p>${rico(x)}</p>`).concat(xs.map((x) => `<p class="op">${rico(x)}</p>`)).join('');
+  ve.hidden = !h; if (ve.dataset.h !== h) { ve.dataset.h = h; ve.innerHTML = h && `<small>Así se verá</small>${h}`; }
+}
 function vistaPrevia(pe: HTMLElement): void {
+  comoQueda(pe);
   const p = pe.querySelector('.pe-prueba'), tipo = pe.querySelector<HTMLSelectElement>('.pe-tipo')!.value, t = pe.querySelector<HTMLInputElement>('.pe-resp')?.value.trim() ?? '';
   if (!p) return;
   if (!t) { p.textContent = ''; return; }

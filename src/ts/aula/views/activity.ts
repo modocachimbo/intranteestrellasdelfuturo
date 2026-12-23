@@ -1,4 +1,5 @@
 /* Página de cada actividad o recurso (tarea, examen, foro, clase en vivo, archivo…). */
+import { conEcuaciones } from '../ecuaciones/motor';
 import { nombreDe } from '../estructura';
 import { ico } from '../../core/icons';
 import { TYPES } from '../catalog';
@@ -69,7 +70,7 @@ const chip = (icon: string, text: string, cls = '') => `<span class="hchip ${cls
 function description(a: Activity): string {
   const adj = a.type === 'assign' ? adjuntosDe(a) : '';
   if (!a.description && !adj) return '';
-  return `<section class="card card-pad"><h2 class="sec-t">${ico('page', 'ico-sm')}Indicaciones</h2><p class="desc">${esc(a.description ?? '')}</p>${adj}
+  return `<section class="card card-pad"><h2 class="sec-t">${ico('page', 'ico-sm')}Indicaciones</h2><p class="desc">${conEcuaciones(a.description ?? '', esc)}</p>${adj}
     ${a.restriction ? `<p class="restrict-box">${ico('lock', 'ico-sm')}<span><b>Restricción de acceso:</b> ${esc(a.restriction)}</span></p>` : ''}</section>`;
 }
 
