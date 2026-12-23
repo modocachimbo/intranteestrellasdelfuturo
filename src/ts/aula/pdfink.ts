@@ -2,7 +2,7 @@
    - El PDF se dibuja en el navegador con PDF.js (copia local en assets/vendor/pdfjs): no se descarga.
    - Encima de cada página hay una capa SVG con los trazos del docente.
    - Las coordenadas se guardan relativas a la página (ancho = 1000), así sirven con cualquier zoom o pantalla. */
-import { db } from '../core/intranet';
+import { ES_PROFESOR, db } from '../core/intranet';
 import { ico } from '../core/icons';
 
 export type InkTool = 'hand' | 'pen' | 'hl' | 'erase' | 'ok' | 'bad' | 'text';
@@ -467,7 +467,8 @@ export class InkViewer {
     };
 
     sc.addEventListener('pointerdown', (e) => {
-      if (this.o.readOnly || mode !== 'none' || e.button > 0) return;
+      // Sin barras a la vista (intranet del profesor), la hoja se arrastra con el mouse también al solo leer.
+      if ((this.o.readOnly && !(ES_PROFESOR && e.pointerType === 'mouse')) || mode !== 'none' || e.button > 0) return;
       if ((e.target as HTMLElement).closest('.ink-note') && this.tool !== 'erase') return;
       if (e.pointerType === 'pen' && !this.penOnly) {
         this.penOnly = true;

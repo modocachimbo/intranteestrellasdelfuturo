@@ -30,11 +30,21 @@ function archivos(a: Activity, est: boolean): string {
 }
 const enlace = (t: string, u: string) => `<div class="file-card"><span class="ic">${ico('link', 'ico-lg')}</span><div class="grow"><b>${esc(t)}</b><small>${esc(u)}</small></div><a class="btn btn-primary" href="${esc(u)}" target="_blank" rel="noopener">${ico('link', 'ico-sm')}Abrir</a></div>`;
 
-let visor: InkViewer | null = null;
-export function soltarVisor(): void { visor?.destroy(); visor = null; }
+let visor: InkViewer | null = null, turno = 0;
+export function soltarVisor(): void { visor?.destroy(); visor = null; turno++; }
+/** Lleva la vista previa debajo de su archivo y cambia los botones: el abierto dice «Cerrar». Sin archivo, la cierra. */
+function ubicar(v: HTMLElement, id?: string): void {
+  v.closest('.co-adj')?.querySelectorAll<HTMLElement>('.co-arch > li').forEach((li) => {
+    const b = li.querySelector<HTMLElement>('[data-ver]'), si = !!id && li.querySelector<HTMLElement>('[data-bajar]')?.dataset.bajar === id;
+    li.classList.toggle('abierto', si && !!b);
+    if (b) { b.innerHTML = si ? `${ico('close', 'ico-sm')}Cerrar` : `${ico('eye', 'ico-sm')}Ver`; b.setAttribute('aria-expanded', String(si)); }
+    if (si) li.append(v);
+  });
+  if (!id) { soltarVisor(); v.hidden = true; v.innerHTML = ''; }
+}
 async function mostrar(donde: HTMLElement, x: Adjunto): Promise<void> {
-  const u = await urlDe(x);
-  if (!donde.isConnected) return;
+  const t = ++turno, u = await urlDe(x);
+  if (!donde.isConnected || t !== turno) return;   // ya se abrió otro o se cerró
   soltarVisor(); donde.hidden = false; donde.innerHTML = '';
   if (!u) { donde.innerHTML = '<p class="co-aviso">Este archivo se subió en otro equipo. Se verá en todos cuando el aula tenga servidor.</p>'; return; }
   const c = clase(x);
@@ -46,7 +56,7 @@ async function mostrar(donde: HTMLElement, x: Adjunto): Promise<void> {
 /** Después de dibujar: abre la vista previa, pone las imágenes de la página y los videos subidos. */
 export function hidratar(raiz: ParentNode, a: Activity): void {
   const abre = raiz.querySelector<HTMLElement>('[data-abre]'), x = a.adjuntos?.find((y) => y.id === abre?.dataset.abre);
-  if (abre && x) void mostrar(abre, x);
+  if (abre && x) { ubicar(abre, x.id); void mostrar(abre, x); }
   if (a.type === 'pizarra') void vestir(raiz, hojasDe(a), a.adjuntos);
   raiz.querySelectorAll<HTMLImageElement>('img[data-adj]').forEach((img) => { const y = a.adjuntos?.find((z) => z.id === img.dataset.adj); if (y) void urlDe(y).then((u) => { if (u) img.src = u; else img.replaceWith('Imagen subida en otro equipo.'); }); });
 }
@@ -196,7 +206,7 @@ export function clicContenido(el: HTMLElement, m: Mano): boolean {
   }
   const bajar = b('bajar'), ver = b('ver'), de = (id?: string) => a.adjuntos?.find((x) => x.id === id);
   if (bajar) { const x = de(bajar.dataset.bajar); if (x) void urlDe(x).then((u) => { if (!u) { m.aviso('Este archivo se subió en otro equipo.'); return; } const l = Object.assign(document.createElement('a'), { href: u, download: x.name }); document.body.append(l); l.click(); l.remove(); }); return true; }
-  if (ver) { const x = de(ver.dataset.ver), v = ver.closest('.co-adj')?.querySelector<HTMLElement>('.co-visor'); if (x && v) void mostrar(v, x).then(() => v.scrollIntoView({ block: 'nearest' })); return true; }
+  if (ver) { const x = de(ver.dataset.ver), v = ver.closest('.co-adj')?.querySelector<HTMLElement>('.co-visor'); if (x && v) { const li = ver.closest('li')!; if (li.classList.contains('abierto')) ubicar(v); else { ubicar(v, x.id); void mostrar(v, x).then(() => li.scrollIntoView({ block: 'start' })); } } return true; }
   const gq = b('glos-quitar');
   if (gq) { m.guardar({ terminos: terminosDe(a).filter((_, i) => i !== Number(gq.dataset.glosQuitar)) }, 'Término quitado'); return true; }
   const fq = b('foro-quitar'), fr = b('foro-responder');
