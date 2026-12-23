@@ -49,7 +49,7 @@ export function curso(d: Datos): string {
   const fila = (w: Week) => {
     const acts = d.acts(w), st = d.estado(w), n = acts.filter((a) => pend.has(a.id)).length, i = todas.indexOf(w), ahora = conFecha && w.number > 0 && st !== 'future' && st !== 'past';
     return `<details class="li-sem" id="${w.id}" data-semana="${w.id}" data-abre="${w.id}"${d.abiertas.has(w.id) || !w.number ? ' open' : ''}><summary><b>${w.number}</b><span class="t">${esc(w.title)}${conFecha || !w.number ? `<small>${w.number ? `${nombreDe(w)} · ${rangeShort(w.start, w.end)}` : 'Todo el año'}</small>` : ''}</span>
-        ${ahora ? `<span class="tag tag-${st}">${STATE_LABEL[st]}</span>` : ''}${n ? `<em>${n} por calificar</em>` : ''}<span class="cu">${acts.length ? `${acts.length} ${acts.length === 1 ? 'elemento' : 'elementos'}` : 'Vacía'}</span>
+        ${ahora ? `<span class="tag tag-${st}">${STATE_LABEL[st]}</span>` : ''}${n ? `<em>${n} por calificar</em>` : ''}<span class="cu">${acts.length ? `${acts.length} ${acts.length === 1 ? 'elemento' : 'elementos'}` : 'Sin contenido'}</span>
         ${d.est ? '' : `<span class="li-ed">${mini(`data-cambia-tema="${w.id}"`, 'edit', `Cambiar ${nombreDe(w)}`)}${w.number ? mini(`data-sube="${w.id}"`, 'chevron', `Subir: ${w.title}`, i === 0) + mini(`data-baja="${w.id}"`, 'chevron', `Bajar: ${w.title}`, i === todas.length - 1) : ''}</span>`}${ico('chevron')}</summary>
       <div class="pa-semana">${acts.length ? partes(acts) : `<p class="li-nada">${d.est ? 'Tu docente todavía no publica nada aquí.' : 'Todavía no hay nada aquí. Agrega tu primera ficha, video o tarea.'}</p>`}
         ${d.est ? '' : `<div class="li-pie">${agregar(w)}</div>`}</div></details>`;

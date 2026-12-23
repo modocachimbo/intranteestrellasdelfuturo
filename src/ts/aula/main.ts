@@ -108,7 +108,7 @@ const state = {
   route: 'curso' as string,
   ojo: false,   // vista del estudiante: la usa el estudiante con su cuenta o el profesor con el ojito
   libro: '',    // bimestre elegido en Calificaciones e Informes
-  abiertas: new Set<string>([currentWeek.id]),   // semanas desplegadas en la intranet del profesor
+  abiertas: new Set<string>(),   // semanas desplegadas en la intranet del profesor: al entrar, ninguna
   hoja: 0,      // hoja de la pizarra que se mira
   semana: currentWeek,   // la última que se abrió
 };
@@ -264,24 +264,19 @@ function route(smooth: boolean): void {
   if (/^s\d+$/.test(h)) {
     const w = WEEKS.find((x) => x.id === h);
     if (!w) return;
-    state.open.add(h); state.abiertas.add(h); state.view = ES_PROFESOR ? vistaDe(w) : periodOf(w); state.semana = w;
+    state.open.add(h); if (!wasCourse || vistaDe(w) !== state.view) state.abiertas.clear(); state.abiertas.add(h); state.view = ES_PROFESOR ? vistaDe(w) : periodOf(w); state.semana = w;
     if (wasCourse) rerenderView(); else render();
     scrollTo(h, smooth);
   } else if (/^b\d$/.test(h) || h === 'semana0') {
     state.view = h === 'semana0' ? 's0' : h;
     state.semana = state.view === CURRENT_PERIOD ? currentWeek : WEEKS.find((w) => periodOf(w) === state.view) ?? course.intro;
-    if (ES_PROFESOR) { state.view = vistaDe(state.semana); abrirUna(); }
+    if (ES_PROFESOR) { state.view = vistaDe(state.semana); state.abiertas.clear(); }
     if (wasCourse) rerenderView(); else render();
     if (smooth) $('.aula-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (/^u\d+$/.test(h)) {
     const p = course.periods.find((x) => x.units.some((u) => u.id === h));
-    if (p) { const w = p.units.find((u) => u.id === h)!.weeks[0], propia = forma.corte !== 'bimestre'; state.view = propia ? h : p.id; if (w) state.semana = w; if (ES_PROFESOR) abrirUna(); if (wasCourse) rerenderView(); else render(); if (!propia) scrollTo(h, smooth); }
-  } else if (!wasCourse || !root.innerHTML) render();
-}
-/** Al cambiar de bimestre o módulo, siempre hay algo abierto. */
-function abrirUna(): void {
-  const ws = enVista();
-  if (!ws.some((w) => state.abiertas.has(w.id))) { const w = ws.includes(currentWeek) ? currentWeek : ws.find((x) => x.activities.length) ?? ws[0]; if (w) state.abiertas.add(w.id); }
+    if (p) { const w = p.units.find((u) => u.id === h)!.weeks[0], propia = forma.corte !== 'bimestre'; state.view = propia ? h : p.id; if (w) state.semana = w; state.abiertas.clear(); if (wasCourse) rerenderView(); else render(); if (!propia) scrollTo(h, smooth); }
+  } else if (!wasCourse || !root.innerHTML) { state.abiertas.clear(); render(); }
 }
 const enVista = (): Week[] => teaching.filter((w) => vistaDe(w) === state.view);
 const go = (hash: string) => { if (location.hash === '#' + hash) route(true); else location.hash = hash; };
