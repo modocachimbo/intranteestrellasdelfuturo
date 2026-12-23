@@ -25,7 +25,7 @@ import { marcarVisto } from './entregas';
 import { MAXIMO, clase, guardarArchivo, urlDe } from './archivos';
 import { abrirClases, abrirCopiar, abrirCorte, abrirTema, ajustarClases, arrastrar, copiar, elegirTipo, escucharFormulario, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
 import type { Pendiente } from './vista-profesor';
-import { clicContenido, envioContenido, hidratar, plataforma, preguntasDe, resumen, soltarVisor } from './views/contenido';
+import { clicContenido, envioContenido, hidratar, plataforma, resumen, soltarVisor } from './views/contenido';
 import type { Mano } from './views/contenido';
 import { activityView } from './views/activity';
 import { effectiveReview, reviewView } from './views/review';
@@ -40,7 +40,11 @@ import { Store, allWeeks } from './store';
 import type { Modo } from './store';
 import { MIS_SECCIONES, label, linksRow, loadShares, saveShares, shareDialog } from './views/share';
 import type { ShareMode } from './views/share';
-import type { Activity, ActivityType, Adjunto, BankQuestion, Course, Week } from './types';
+import type { Activity, ActivityType, Adjunto, BankQuestion, ConfigExamen, Course, Week } from './types';
+import { MODOS as MODOS_EXAMEN, nombreTipo } from './examen/config';
+import { enCorto } from './examen/alumno';
+import { preguntasDe } from './examen/preguntas-de';
+import { usaCuenta, ya } from './examen/intentos';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll(s)) as T[];
@@ -86,7 +90,7 @@ function derive(a: Activity): void {
     const s = summary(submissionsFor({ ...a, due: end }, NOW));
     a.info = NOW < opens ? `Abre: ${fechaHora(opens)}` : NOW <= end ? `Cierra: ${fechaHora(end)}` : `Cerró: ${fechaHora(end)}`;
     if (ES_PROFESOR && t === 'quiz') a.questions = preguntasDe(a).length;
-    if (a.questions) a.info += ` · ${a.questions} preguntas · ${a.minutes} min`;
+    if (ES_PROFESOR && t === 'quiz' && a.questions) a.info += ` · ${enCorto(a)}`; else if (a.questions) a.info += ` · ${a.questions} preguntas · ${a.minutes} min`;
     a.stat = NOW < opens ? undefined : `${s.sent}/${s.total} ${t === 'h5p' ? 'completaron' : 'rindieron'}`;
   } else if (t === 'live' && a.start) {
     const end = new Date(a.start.getTime() + (a.minutes ?? 90) * 60000);
@@ -121,7 +125,7 @@ const root = $('#aula-root') as HTMLElement;
 /** En la intranet del profesor, el estudiante (o su familia, que solo mira) usa el aula con su cuenta. */
 const rolCuenta = currentAccount()?.role ?? '';
 const yo: Yo | undefined = ES_PROFESOR && ME_INDEX >= 0 && ['estudiante', 'apoderado'].includes(rolCuenta) ? { s: STUDENTS[ME_INDEX], i: ME_INDEX, mira: rolCuenta === 'apoderado' } : undefined;
-if (yo) { state.ojo = true; state.editing = false; }
+if (yo) { usaCuenta(yo.s.id); state.ojo = true; state.editing = false; }
 const miEstado = (a: Activity): MiEstado => ({ sub: submissionsFor({ ...a, due: a.due ?? a.close }, NOW)[yo!.i], rv: getReview(a.id, yo!.s.id) });
 const libro = () => course.periods.find((p) => p.id === state.libro) ?? currentPeriodObj();
 document.body.style.setProperty('--curso', course.color);
@@ -157,8 +161,8 @@ function renderContent(): string {
 
 /** Tareas vencidas con entregas sin nota, de la más antigua a la más nueva. */
 function pendientes(): Pendiente[] {
-  return teaching.flatMap((w) => w.activities).filter((a) => a.type === 'assign' && a.due && a.due < NOW)
-    .map((a) => ({ a, n: summary(subsWithReviews(a)).toGrade })).filter((x) => x.n > 0);
+  return teaching.flatMap((w) => w.activities).filter((a) => (a.type === 'assign' && a.due && a.due < NOW) || a.type === 'quiz')
+    .map((a) => ({ a, n: a.type === 'quiz' ? submissionsFor(a, NOW).filter((s) => s.porRevisar).length : summary(subsWithReviews(a)).toGrade })).filter((x) => x.n > 0);
 }
 
 const estadoDe = (w: Week) => (w.number === 0 ? 'future' as const : weekState(w, TODAY, teaching));
@@ -211,6 +215,7 @@ function mirar(ojo: boolean): void {
 }
 
 function render(): void {
+  if (ES_PROFESOR) NOW.setTime(ya().getTime());   // un examen puede cerrar mientras la página está abierta
   if (state.ojo && !state.route.startsWith('e-')) { renderOjo(); return; }
   const r = state.route;
   let body = '';
@@ -364,7 +369,7 @@ function filterChooser(f: string, q = ''): void {
 const toLocalInput = (d: Date, h: number, m: number) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
-function openForm(type: ActivityType, weekId: string, edit?: Activity, elegido?: Formato): void {
+function openForm(type: ActivityType, weekId: string, edit?: Activity, elegido?: Formato, modo?: ConfigExamen['modo']): void {
   const t = TYPES[type];
   const w = WEEKS.find((x) => x.id === weekId)!;
   currentType = type;
@@ -377,7 +382,8 @@ function openForm(type: ActivityType, weekId: string, edit?: Activity, elegido?:
     const fm = edit ? formatoDeActividad(edit) : elegido;
     if (fm) { $('#win-form-t')!.textContent = `${edit ? 'Editar' : 'Agregar'}: ${fm === 'pdf' ? 'PDF' : ['word', 'powerpoint', 'excel'].includes(fm) ? FORMATOS[fm].nombre : FORMATOS[fm].nombre.toLowerCase()}`; $('#win-form-ic')!.innerHTML = hoja(fm); }
     $('#win-form-ic')!.classList.toggle('con-fm', !!fm);
-    llenar(type, w, edit && { ...edit, preguntas: ['quiz', 'survey'].includes(type) ? preguntasDe(edit) : undefined }, store.enlace, course.periods.flatMap((p) => p.units), unidadDe(w), guardarPregunta, fm);
+    llenar(type, w, edit && { ...edit, preguntas: ['quiz', 'survey'].includes(type) ? preguntasDe(edit) : undefined }, store.enlace, course.periods.flatMap((p) => p.units), unidadDe(w), guardarPregunta, fm, modo);
+    if (type === 'quiz') $('#win-form-t')!.textContent = `${edit ? 'Editar' : 'Agregar'}: ${(edit ? nombreTipo(edit) : MODOS_EXAMEN[modo ?? 'cuestionario'][0]).toLowerCase()}`;
     if (chooser.open) chooser.close();
     form.showModal(); setTimeout(() => $('#f-name')?.focus(), 50);
     return;
@@ -913,7 +919,7 @@ document.addEventListener('click', (e) => {
   const tabF = el.closest<HTMLElement>('.chooser-tabs [data-filter]');
   if (tabF) { filterChooser(tabF.dataset.filter!, ($('#chooser-q') as HTMLInputElement).value); return; }
   const item = el.closest<HTMLElement>('.chooser-item');
-  if (item && target) { openForm(item.dataset.type as ActivityType, target.weekId, undefined, item.dataset.formato as Formato | undefined); return; }
+  if (item && target) { openForm(item.dataset.type as ActivityType, target.weekId, undefined, item.dataset.formato as Formato | undefined, item.dataset.modo as ConfigExamen['modo'] | undefined); return; }
 
   const mn = mano();
   if (mn && clicContenido(el, mn)) return;

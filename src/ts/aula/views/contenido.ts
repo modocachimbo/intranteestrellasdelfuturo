@@ -4,15 +4,18 @@
 import { ico } from '../../core/icons';
 import { clase, formato, peso, urlDe } from '../archivos';
 import { cuantosVieron, entregaDe, entregasDe, guardarEntrega } from '../entregas';
-import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
-import { esPropia, rng, shortName } from '../data/students';
+import { GLOSARIO, forumPosts } from '../data/extras';
+import { esPropia, rng, shortName } from '../data/personas';
 import { JUEGOS, iniciar } from '../jugar';
 import { iconoArchivo } from '../formatos';
 import { InkViewer } from '../pdfink';
 import { hojasDe, vestir } from '../pizarra/hoja';
-import { respuesta } from '../preguntas';
+import { abrirExamen } from '../examen/alumno';
+import { preguntasDe } from '../examen/preguntas-de';
+import { clicProfe, marcarFallas, preguntasProfe, resumenConfig } from '../examen/profesor';
+import { hidratarFotos } from '../examen/rendir';
 import { esc } from '../render';
-import type { Activity, Adjunto, BankQuestion, ForumPost, Student } from '../types';
+import type { Activity, Adjunto, ForumPost, Student, Submission } from '../types';
 
 const PROFE = 'Prof. Javier Rojas';
 const caja = (icono: string, titulo: string, h: string, extra = '') => `<section class="card card-pad"><div class="co-cab"><h2 class="sec-t">${ico(icono, 'ico-sm')}${titulo}</h2>${extra}</div>${h}</section>`;
@@ -57,6 +60,7 @@ async function mostrar(donde: HTMLElement, x: Adjunto): Promise<void> {
 export function hidratar(raiz: ParentNode, a: Activity): void {
   const abre = raiz.querySelector<HTMLElement>('[data-abre]'), x = a.adjuntos?.find((y) => y.id === abre?.dataset.abre);
   if (abre && x) { ubicar(abre, x.id); void mostrar(abre, x); }
+  if (a.type === 'quiz') { hidratarFotos(raiz, preguntasDe(a), entregasDe(a.id).flatMap((e) => e.examen ?? [])); raiz.removeEventListener('change', marcarFallas); raiz.addEventListener('change', marcarFallas); }
   if (a.type === 'pizarra') void vestir(raiz, hojasDe(a), a.adjuntos);
   raiz.querySelectorAll<HTMLImageElement>('img[data-adj]').forEach((img) => { const y = a.adjuntos?.find((z) => z.id === img.dataset.adj); if (y) void urlDe(y).then((u) => { if (u) img.src = u; else img.replaceWith('Imagen subida en otro equipo.'); }); });
 }
@@ -88,20 +92,15 @@ export function texto(ps: string[]): string {
 }
 
 // ---------- Preguntas y encuesta ----------
-const deMuestra = (text: string, i: number, options: string[], answer: string): BankQuestion => ({ id: `m${i}`, unit: 0, type: 'Opción múltiple', text, options, answer, difficulty: 'Media', usedIn: 0 });
-export function preguntasDe(a: Activity): BankQuestion[] {
-  if (a.preguntas || esPropia(a)) return a.preguntas ?? [];
-  return a.type === 'survey' ? ENCUESTA.map((q, i) => deMuestra(q.q, i, q.opts.map((o) => o[0]), '')) : quizQuestions(a).map((q, i) => deMuestra(q.text, i, q.options, q.options[q.correct]));
-}
 const terminosDe = (a: Activity) => a.terminos ?? (esPropia(a) ? [] : GLOSARIO.map((g) => ({ t: g.term, d: g.def, por: g.by })));
 
 /** Las preguntas o el juego, con botón para probarlo, en la vista del profesor. */
-export function interior(a: Activity, abierta: boolean): string {
+export function interior(a: Activity, subs?: Submission[]): string {
   const qs = preguntasDe(a), n = a.type === 'quiz' ? qs.length : a.pares?.length ?? 0;
   if (a.type === 'h5p' && !a.pares && !esPropia(a)) return '';
   if (!n) return falta(a, false, a.type === 'quiz' ? 'Todavía no tiene preguntas.' : 'Todavía no tiene palabras.', a.type === 'quiz' ? 'Agregar preguntas' : 'Agregar palabras');
   const botones = `<span class="co-bot">${editar(a, 'Editar')}<button class="btn btn-soft" type="button" data-jugar>${ico('eye', 'ico-sm')}Probar</button></span>`;
-  const dentro = a.type === 'quiz' ? `<ol class="co-qs">${qs.map((q) => { const r = rng(a.id + q.id), p = Math.round(45 + r() * 50); return `<li><p>${esc(q.text)}</p><small>${q.type} · ${ico('checkc', 'ico-sm')}<b>${esc(respuesta(q))}</b>${abierta && !esPropia(a) ? ` · Acertó el ${p} %` : ''}</small></li>`; }).join('')}</ol>`
+  const dentro = a.type === 'quiz' ? resumenConfig(a) + preguntasProfe(a, subs)
     : `<dl class="co-pares">${a.pares!.map((p) => `<div><dt>${esc(p[0])}</dt><dd>${esc(p[1])}</dd></div>`).join('')}</dl>`;
   return `<div class="co-jugar" id="jugar" hidden></div>${caja(a.type === 'quiz' ? 'exam' : 'puzzle', a.type === 'quiz' ? `${n} preguntas` : `${JUEGOS[a.juego ?? 'relacionar'][0]} · ${n} palabras`, dentro, botones)}`;
 }
@@ -192,10 +191,14 @@ const copia = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 export function clicContenido(el: HTMLElement, m: Mano): boolean {
   const { a } = m, b = (s: string) => el.closest<HTMLElement>(`[data-${s}]`);
   if (b('seguir')) { m.dibujar(); return true; }
+  const rx = b('rendir') ?? (a.type === 'quiz' ? b('jugar') : null);
+  if (rx) { if (!m.familia) abrirExamen(rx.dataset.rendir ?? 'practica', m); return true; }
+  if (b('cerrar-prueba')) { const j = document.getElementById('jugar')!; j.hidden = true; j.innerHTML = ''; return true; }
+  if (!m.est && a.type === 'quiz' && clicProfe(el, m)) return true;
   if (b('jugar')) {
     const j = document.getElementById('jugar'), yo = m.yo, cuenta = yo && b('jugar')!.dataset.jugar !== 'practica';
     if (j) {
-      iniciar(j, a, preguntasDe(a), cuenta ? (nota, min) => {
+      iniciar(j, a, cuenta ? (nota, min) => {
         const e = entregaDe(a.id, yo.id), mejor = nota === undefined ? undefined : Math.max(nota, e?.nota ?? 0);
         const ok = guardarEntrega(a.id, yo.id, { at: e && mejor === e.nota ? e.at : m.ahora.toISOString(), nota: mejor, min, intentos: (e?.intentos ?? 0) + 1 });
         m.aviso(!ok ? 'No se pudo guardar: el navegador no tiene espacio.' : nota === undefined ? 'Repaso completado' : 'Tu nota quedó guardada');

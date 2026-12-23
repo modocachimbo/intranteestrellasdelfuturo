@@ -1,6 +1,6 @@
 /* Contenidos de ejemplo: foros, banco de preguntas, glosario y encuestas (inventados). */
 import type { Activity, BankQuestion, ForumPost } from '../types';
-import { STUDENTS, esPropia, rng, shortName } from './students';
+import { STUDENTS, esPropia, rng, shortName } from './personas';
 
 // ---------- Foros ----------
 const PROFE = 'Prof. Javier Rojas';

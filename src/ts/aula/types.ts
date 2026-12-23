@@ -62,6 +62,9 @@ export interface Activity {
 
   // Lo que el profesor arma por dentro
   preguntas?: BankQuestion[];          // examen o encuesta
+  examen?: Partial<ConfigExamen>;
+  publicado?: boolean;                 // el profesor ya mostró los resultados
+  permisos?: Record<string, { intentos?: number; hasta?: string }>;   // otra oportunidad, por estudiante
   juego?: Juego;                       // actividad interactiva…
   pares?: Par[];                       // …hecha con término y pista
   terminos?: { t: string; d: string; por: string }[];
@@ -150,6 +153,10 @@ export interface Submission {
   adjuntos?: Adjunto[];
   texto?: string;
   min?: number;
+  // Cuestionario o examen en la intranet del profesor
+  examen?: Intento[];
+  porRevisar?: number;                 // respuestas libres sin calificar
+  oculta?: boolean;                    // el estudiante todavía no ve su resultado
 }
 
 export interface ForumPost {
@@ -160,15 +167,62 @@ export interface ForumPost {
   replies?: ForumPost[];
 }
 
+export type TipoPregunta = 'Opción múltiple' | 'Varias correctas' | 'Verdadero / Falso' | 'Respuesta corta' | 'Completar' | 'Numérica' | 'Calculada' | 'Fórmula química'
+  | 'Balancear ecuación' | 'Relacionar' | 'Ordenar' | 'Etiquetar imagen' | 'Respuesta libre';
 export interface BankQuestion {
   id: string;
   unit: number;
-  type: 'Opción múltiple' | 'Verdadero / Falso' | 'Respuesta corta' | 'Relacionar' | 'Numérica';
+  type: TipoPregunta;
   text: string;
   options?: string[];
+  /** La correcta. En las de texto se aceptan varias separadas por «|»; en la calculada es la fórmula; en la libre, una guía para calificar. */
   answer: string;
   difficulty: 'Fácil' | 'Media' | 'Difícil';
   usedIn: number;
   /** Parejas de una pregunta de relacionar. */
   pares?: Par[];
+  // Solo en la intranet del profesor
+  correctas?: string[];                                          // varias correctas
+  orden?: string[];                                              // pasos en su orden correcto
+  etiquetas?: { x: number; y: number; t: string }[];             // puntos sobre la imagen, en %
+  vars?: { n: string; min: number; max: number; paso: number }[]; // datos que cambian por estudiante
+  tolerancia?: number;                                           // margen de error en %
+  unidad?: string;
+  otrasUnidades?: string[];                                      // si las hay, el estudiante también elige la unidad
+  foto?: boolean;                                                // puede adjuntar una foto de su procedimiento
+  imagen?: Adjunto;
+  puntos?: number;                                               // 1 si no se dice
+  explicacion?: string;                                          // se muestra con los resultados
+  anulada?: boolean;                                             // todos reciben el punto
+}
+
+/** Cómo se rinde un cuestionario o un examen. */
+export interface ConfigExamen {
+  modo: 'cuestionario' | 'examen';
+  tiempo: 'duracion' | 'horario' | 'libre';
+  vale: 'mejor' | 'ultima' | 'promedio';
+  mezclaPreguntas: boolean;
+  mezclaOpciones: boolean;
+  sacar: number;                 // cuántas le tocan a cada uno; 0 = todas
+  vista: 'todas' | 'una';
+  volver: boolean;               // puede regresar a la pregunta anterior
+  clave: string;
+  vigilar: boolean;              // cuenta las veces que sale de la pantalla
+  resultados: 'todos' | 'cierre' | 'terminar' | 'manual';
+  muestra: 'nota' | 'errores' | 'todo';
+  descuento: number;             // parte del puntaje que resta una incorrecta
+}
+/** Una vez que el estudiante lo rindió, con lo que respondió en cada pregunta. */
+export interface Intento {
+  semilla: string;
+  ids: string[];
+  inicio: string;
+  fin?: string;
+  resp: Record<string, string[]>;
+  fotos?: Record<string, Adjunto[]>;
+  pos?: number;                  // hasta dónde llegó, si no se puede regresar
+  luego?: string[];              // marcadas para revisar
+  salidas?: number;
+  manual?: Record<string, { p: number; t?: string }>;
+  comentario?: string;
 }

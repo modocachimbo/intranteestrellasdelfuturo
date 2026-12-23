@@ -6,6 +6,7 @@ import { QUIMICA_3A } from '../aula/data/quimica-3a';
 import { STUDENTS, esPropia, rng, submissionsFor } from '../aula/data/students';
 import { getReview } from '../aula/reviews';
 import { Store, allWeeks } from '../aula/store';
+import { nombreTipo } from '../aula/examen/config';
 import type { Activity, Submission } from '../aula/types';
 
 import { currentAccount } from '../core/session';
@@ -66,9 +67,10 @@ export const promedio = (xs: (number | null)[]) => { const v = xs.filter((x): x 
 
 // ---------- Tareas ----------
 export type EstadoTarea = 'pendiente' | 'entregada' | 'calificada' | 'devuelta' | 'vencida';
-export interface Tarea { id: string; curso: Curso; name: string; tipo: 'Tarea' | 'Examen virtual' | 'Actividad interactiva'; due?: Date; estado: EstadoTarea; nota?: number; when?: string; href?: string; semana?: number }
+export interface Tarea { id: string; curso: Curso; name: string; tipo: 'Tarea' | 'Examen virtual' | 'Cuestionario' | 'Actividad interactiva'; due?: Date; estado: EstadoTarea; nota?: number; when?: string; href?: string; semana?: number }
 
 function estadoDe(a: Activity, sub: Submission): { estado: EstadoTarea; nota?: number } {
+  if (sub.oculta && sub.status !== 'open' && sub.status !== 'missing') return { estado: 'entregada' };   // el docente todavía no muestra los resultados
   const saved = getReview(a.id, ME.id);
   if (saved?.state === 'returned') return { estado: 'devuelta' };
   if (sub.status === 'open') return { estado: 'pendiente' };
@@ -89,7 +91,7 @@ export function tareas(): Tarea[] {
     if (ME_INDEX < 0 || (a.type !== 'assign' && a.type !== 'quiz' && !(ES_PROFESOR && a.type === 'h5p' && a.pares && a.juego !== 'tarjetas')) || !(a.due ?? a.close) || (w.number < 28 && !esPropia(a) && !a.id.startsWith('u1-')) || (ES_PROFESOR && a.hidden)) continue;
     const sub = submissionsFor(a, NOW)[ME_INDEX];
     const e = estadoDe(a, sub);
-    out.push({ id: a.id, curso: qui, name: a.name, tipo: a.type === 'assign' ? 'Tarea' : a.type === 'quiz' ? 'Examen virtual' : 'Actividad interactiva', due: a.due ?? a.close, ...e, when: sub.when,
+    out.push({ id: a.id, curso: qui, name: a.name, tipo: a.type === 'assign' ? 'Tarea' : a.type === 'quiz' ? (ES_PROFESOR ? (nombreTipo(a) as 'Cuestionario') : 'Examen virtual') : 'Actividad interactiva', due: a.due ?? a.close, ...e, when: sub.when,
       href: ES_PROFESOR ? `curso.html#a-${a.id}` : a.type === 'assign' ? `curso.html#e-${a.id}-${ME_INDEX}` : undefined, semana: w.number });
   }
   // Otras materias (ejemplo, todavía sin aula virtual)

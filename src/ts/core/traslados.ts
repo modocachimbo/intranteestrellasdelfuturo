@@ -4,7 +4,7 @@
    - Entrada: los traslados que llegan se registran en Admisión ("empieza este año"); aquí se siguen sus pasos.
    - Cambio de sección o de sede: inmediato, sin perder notas (mismo grado). */
 import { INTRANET, VACIA, db } from './intranet';
-import { rng } from '../aula/data/students';
+import { rng } from '../aula/data/personas';
 import type { Institucion } from './institucion';
 import { cursosDe } from './plan';
 

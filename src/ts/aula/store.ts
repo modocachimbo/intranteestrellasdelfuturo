@@ -1,5 +1,6 @@
 /* Cambios del docente guardados en este navegador (hasta conectar la base de datos). */
-import { db } from '../core/intranet';
+import { guardarCifrado, leerCifrado } from '../core/cofre';
+import { ES_PROFESOR, db } from '../core/intranet';
 import { aplicarForma, forma } from './estructura';
 import type { Forma, Tramo } from './estructura';
 import type { Activity, Adjunto, BankQuestion, Course, Week } from './types';
@@ -37,14 +38,14 @@ export class Store {
     this.key = `ef-aula-${courseId}`;
     this.ch = empty();
     try {
-      const raw = db.getItem(this.key);
+      const raw = ES_PROFESOR ? leerCifrado(this.key) : db.getItem(this.key);
       if (raw) this.ch = { ...empty(), ...JSON.parse(raw, conFechas) };
     } catch { /* sin almacenamiento disponible */ }
   }
 
   /** Guarda y dice si cupo en el navegador. */
   private save(): boolean {
-    try { db.setItem(this.key, JSON.stringify(this.ch)); return true; } catch { return false; }
+    try { const t = JSON.stringify(this.ch); if (ES_PROFESOR) guardarCifrado(this.key, t); else db.setItem(this.key, t); return true; } catch { return false; }
   }
 
   /** Aplica los cambios guardados sobre los datos del curso. */

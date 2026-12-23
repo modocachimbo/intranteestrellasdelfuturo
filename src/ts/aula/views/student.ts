@@ -3,7 +3,7 @@
 import { nombreDe } from '../estructura';
 import { ico } from '../../core/icons';
 import { fechaHora } from '../calendar';
-import { shortName } from '../data/students';
+import { shortName } from '../data/personas';
 import { esc } from '../render';
 import { ES_PROFESOR } from '../../core/intranet';
 import { RUBRICA, nivel } from '../reviews';

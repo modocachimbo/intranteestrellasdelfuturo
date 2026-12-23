@@ -4,7 +4,7 @@
    - CONTENIDO (actividades y recursos): el docente. */
 import type { Activity, Course, Period, Unit, Week } from '../types';
 import { ES_PROFESOR } from '../../core/intranet';
-import { STUDENTS } from './students';
+import { STUDENTS } from './personas';
 import { PIZARRAS, unidad1 } from './unidad-1';
 import { CALENDARIO_2026, addDays, teachingWeeks } from '../calendar';
 

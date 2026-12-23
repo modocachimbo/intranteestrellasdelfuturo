@@ -208,12 +208,10 @@ html:root[data-diseno='profesor'] {
   .rv-texto { display: flex; gap: 8px; margin: 0; padding: 12px 16px; font-weight: 700; white-space: pre-line; } .rv-arch { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
   .subs th, .subs td { padding-inline: 10px; }
   .co-jugar { scroll-margin-top: 150px; &:not([hidden]) { display: grid; gap: 12px; } }
-  .ex-barra { position: sticky; top: 73px; z-index: 5; display: flex; align-items: center; gap: 14px; margin: -20px -20px 16px; padding: 12px 20px; border-bottom: 1px solid var(--n-borde); border-radius: 12px 12px 0 0; background: var(--n-sup); .ex-hechas { color: var(--n-texto-3); font-weight: 700; } .ex-reloj { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; color: var(--n-principal); font-weight: 900; font-variant-numeric: tabular-nums; } }
 
   .ex-lista { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: p; display: grid; gap: 24px; > li { counter-increment: p; > p:first-child { margin: 0 0 10px; font-size: 16.5px; font-weight: 800; &::before { content: counter(p) '. '; color: var(--n-principal); } } } }
   .ex-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 8px; label { @include opcion; } } .ex-texto { @include campo; max-width: 460px; }
   .ex-pares { display: grid; gap: 8px; max-width: 620px; label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: center; gap: 10px; font-weight: 700; } select { @include campo; } }
-  .ex-res { display: flex; align-items: flex-start; gap: 6px; margin: 10px 0 0; font-weight: 700; .ico { flex: none; margin-top: 2px; } } .bien > .ex-res { color: #6EE7A8; } .mal > .ex-res { color: #FF9A9A; b { color: var(--n-texto); } }
   .ex-fin { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 20px; border: 2px solid var(--n-principal); border-radius: 12px; background: var(--n-sup); outline: none; > .grade { min-width: 64px; min-height: 56px; display: grid; place-items: center; font-size: 28px; } > div { flex: 1 1 200px; } h2 { margin: 0; font-size: 26px; } p { margin: 2px 0 0; color: var(--n-texto-2); font-weight: 700; } }
   .ju-ayuda { margin: 0 0 12px; color: var(--n-texto-2); font-weight: 700; } .ju-rel { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; > div { display: grid; gap: 8px; align-content: start; }
     button { min-height: 56px; padding: 8px 12px; border: 2px solid var(--n-borde-2); border-radius: 9px; background: var(--n-fondo); color: var(--n-texto); font: 800 15px/1.25 var(--f-texto); cursor: pointer; &:hover { border-color: var(--n-principal); } &[aria-pressed='true'] { border-color: var(--n-principal); background: color-mix(in srgb, var(--n-principal) 18%, var(--n-fondo)); } &.bien { border-color: #2FBF78; background: #10301F; color: #A7F3CB; cursor: default; } &.mal { border-color: var(--g-rojo); background: #3A1518; } } }
@@ -245,7 +243,6 @@ html:root[data-diseno='profesor'] {
 
   // En el aula no va la barra superior (buscador, avisos y perfil): todo ese alto es para el contenido
   body[data-page='aula'] { .topbar { position: static; } .pa-cab { padding-top: 10px; } .pa-ojo { top: 0; & ~ * { --tope-aula: 56px; } }
-    .ex-barra { top: var(--tope-aula, 0px); } .review-bar { top: 0; } .review-panel { top: 78px; max-height: calc(100vh - 94px); }
     @media (min-width: 1024px) { .topbar { display: none; } } @media (max-width: 1023px) { .pa-cab { padding-top: 0; } .review-panel { max-height: none; } } }
 
   // El curso: bimestres o módulos arriba y, debajo, sus semanas o temas, que se abren y se cierran

@@ -7,7 +7,7 @@
 import { getInst } from './institucion';
 import { ES_PROFESOR, INTRANET, VACIA, claveDb, correoEjemplo, db } from './intranet';
 import { BLOQUES } from '../admin/modules';
-import { STUDENTS, rng } from '../aula/data/students';
+import { STUDENTS, rng } from '../aula/data/personas';
 
 export type Tipo = 'personal' | 'docente' | 'estudiante' | 'apoderado';
 export type Estado = 'activo' | 'bloqueado' | 'inactivo';

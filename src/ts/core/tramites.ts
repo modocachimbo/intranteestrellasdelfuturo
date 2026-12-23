@@ -1,7 +1,7 @@
 /* Trámites y documentos: mesa de partes virtual (solicitudes de padres con seguimiento) y documentos oficiales
    (constancias y certificados) con plantilla, numeración y código de verificación por QR. */
 import { INTRANET, VACIA, db } from './intranet';
-import { rng } from '../aula/data/students';
+import { rng } from '../aula/data/personas';
 import type { Institucion } from './institucion';
 import { getInst, hoyISO } from './institucion';
 import { emitirDoc } from './emitir';

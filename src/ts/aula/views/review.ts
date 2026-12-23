@@ -1,7 +1,7 @@
 /* Vista de revisión de tareas: un estudiante a la vez, con su trabajo, marcas, rúbrica y nota. */
 import { ico } from '../../core/icons';
 import { fechaHora } from '../calendar';
-import { rng, shortName } from '../data/students';
+import { rng, shortName } from '../data/personas';
 import { esc } from '../render';
 import { COMENTARIOS_RAPIDOS, RUBRICA, rubricFromGrade, rubricTotal } from '../reviews';
 import { marksToInk } from '../pdfink';

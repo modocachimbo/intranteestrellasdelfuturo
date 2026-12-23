@@ -1,7 +1,7 @@
 /* Expediente del estudiante: datos personales, salud, contactos de emergencia, documentos escaneados y anotaciones.
    La foto, la sección y los apoderados vienen de Usuarios; el historial se arma con Matrícula, Admisión, Traslados y Trámites. */
 import { VACIA, db } from './intranet';
-import { rng } from '../aula/data/students';
+import { rng } from '../aula/data/personas';
 import { getInst } from './institucion';
 import type { Institucion } from './institucion';
 import type { Usuario } from './usuarios';

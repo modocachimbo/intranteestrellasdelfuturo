@@ -7,7 +7,7 @@ import { clone, getInst, hoyISO, seccionLabel } from '../core/institucion';
 import type { Institucion } from '../core/institucion';
 import { DOCS_MAT, ESTADOS_MAT, MOTIVOS, deuda2026, docsFaltanMat, getMat, gradoTxt, resetMat, saveMat } from '../core/matricula';
 import type { EstadoMat, MatStore, RegMat } from '../core/matricula';
-import { rng } from '../aula/data/students';
+import { rng } from '../aula/data/personas';
 import { fichaHtml as fichaDoc, mostrarFicha, numeroMatricula } from '../core/ficha';
 import type { Account } from '../core/session';
 import { ROLE_NAME } from '../core/session';

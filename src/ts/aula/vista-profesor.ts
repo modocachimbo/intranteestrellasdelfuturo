@@ -9,6 +9,7 @@ import { rangeShort } from './calendar';
 import { corte, cuantas, forma, nombreDe, parte, unidades } from './estructura';
 import { bienvenida, portada } from './portada';
 import { COURSE_TABS, STATE_LABEL, activity, esc } from './render';
+import { nombreTipo } from './examen/config';
 import type { WeekState } from './render';
 import type { Activity, Adjunto, Course, Unit, Week } from './types';
 
@@ -82,5 +83,5 @@ export function dentro(w: Week, acts: Activity[], abierta: Activity, html: strin
   return `<main class="pa-dentro g-${color}"><a class="ind-v" href="#${w.number ? w.id : 'semana0'}">${ico('arrow', 'ico-sm')}${w.number ? `<b>${nombreDe(w)}</b>` : ''}${esc(w.title)}</a>
     ${html}
     ${acts.length > 1 ? `<nav class="pa-otros" aria-labelledby="otros-t"><h2 id="otros-t">${w.number ? `Todo ${{ semana: 'de esta semana', tema: 'de este tema', clase: 'de esta clase' }[forma.parte]}` : 'Todo de la presentación'}</h2>
-      <ol>${acts.map((a, k) => `<li><a href="#a-${a.id}" class="cat-${TYPES[a.type].cat}${a.hidden ? ' oculta' : ''}"${k === i ? ' aria-current="page"' : ''}>${icono(a)}<span class="t">${esc(a.name)}<small>${FORMATOS[formatoDeActividad(a)!]?.nombre ?? TYPES[a.type].name}</small></span>${k === i ? '<em>Estás aquí</em>' : k === i + 1 ? '<em class="sigue">Sigue</em>' : ''}</a></li>`).join('')}</ol></nav>` : ''}</main>`;
+      <ol>${acts.map((a, k) => `<li><a href="#a-${a.id}" class="cat-${TYPES[a.type].cat}${a.hidden ? ' oculta' : ''}"${k === i ? ' aria-current="page"' : ''}>${icono(a)}<span class="t">${esc(a.name)}<small>${FORMATOS[formatoDeActividad(a)!]?.nombre ?? nombreTipo(a)}</small></span>${k === i ? '<em>Estás aquí</em>' : k === i + 1 ? '<em class="sigue">Sigue</em>' : ''}</a></li>`).join('')}</ol></nav>` : ''}</main>`;
 }

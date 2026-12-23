@@ -4,6 +4,8 @@ import { ico } from '../core/icons';
 import { misAulas } from '../profesor/aulas';
 import type { AulaProf } from '../profesor/aulas';
 import { COMPETENCIAS, TYPES } from './catalog';
+import { MODOS as MODOS_EXAMEN, RECOMENDADO, configDe } from './examen/config';
+import { numero } from './examen/calculo';
 import { MEET } from './data/quimica-3a';
 import { FORMATOS, hoja } from './formatos';
 import type { Formato } from './formatos';
@@ -12,7 +14,7 @@ import { corte, forma, nombreDe, parte, tramosDe, unidades } from './estructura'
 import { esc } from './render';
 import { Store, allWeeks } from './store';
 import type { Modo } from './store';
-import type { Activity, ActivityType, BankQuestion, Course, Period, Unit, Week } from './types';
+import type { Activity, ActivityType, BankQuestion, ConfigExamen, Course, Period, Unit, Week } from './types';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T | null;
 const campo = (id: string) => $(`#${id}`) as unknown as HTMLInputElement;
@@ -25,16 +27,42 @@ const cabeza = (id: string, icono: string, titulo: string, sub: string, idIcono 
 
 /** Todo lo que se puede agregar, a la vista: lo que hace el estudiante y lo que solo consulta. */
 const ELEGIR: [string, [ActivityType, string][]][] = [
-  ['Actividades', [['assign', 'Entregan y calificas'], ['quiz', 'Con nota automática'], ['h5p', 'Crucigrama o relacionar'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
+  ['Actividades', [['assign', 'Entregan y calificas'], ['quiz', ''], ['h5p', 'Crucigrama o relacionar'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
   ['Recursos', [['pizarra', 'Presenta y escribe en clase'], ['video', 'De YouTube o tu equipo'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
 ];
 const ARCHIVOS: Formato[] = ['pdf', 'word', 'powerpoint', 'excel', 'imagen', 'audio', 'otro'];
 export const elegirTipo = (): string => {
-  const [act, rec] = ELEGIR.map(([t, xs]) => `<section><h3>${t}</h3><div>${xs.map(([id, d]) => `<button class="chooser-item cat-${TYPES[id].cat}" type="button" data-type="${id}"><span class="ic">${ico(TYPES[id].icon)}</span><span><b>${TYPES[id].name}</b><small>${d}</small></span></button>`).join('')}</div></section>`);
+  const [act, rec] = ELEGIR.map(([t, xs]) => `<section><h3>${t}</h3><div>${xs.map(([id, d]) => id === 'quiz' ? (['cuestionario', 'examen'] as const).map((m) => `<button class="chooser-item cat-eval" type="button" data-type="quiz" data-modo="${m}"><span class="ic">${ico(m === 'examen' ? 'exam' : 'checkc')}</span><span><b>${MODOS_EXAMEN[m][0]}</b><small>${m === 'examen' ? 'Formal, a una hora fija' : 'Práctica, varios días'}</small></span></button>`).join('') : `<button class="chooser-item cat-${TYPES[id].cat}" type="button" data-type="${id}"><span class="ic">${ico(TYPES[id].icon)}</span><span><b>${TYPES[id].name}</b><small>${d}</small></span></button>`).join('')}</div></section>`);
   const arch = `<section class="el-arch"><h3>Archivos</h3><div>${ARCHIVOS.map((f) => `<button class="chooser-item" type="button" data-type="file" data-formato="${f}">${hoja(f)}<b>${FORMATOS[f].nombre}</b></button>`).join('')}</div></section>`;
   return `<dialog class="win" id="win-chooser" aria-labelledby="win-chooser-t">${cabeza('win-chooser', 'plus', '¿Qué quieres agregar?', '')}
   <div class="win-body pa-elegir">${act}${arch}${rec}</div></dialog>`;
 };
+
+const elegirDe = (id: string, t: string, xs: [string, string][]) => `<label class="fld" data-solo="examen">${t}<select id="${id}">${xs.map(([v, d]) => `<option value="${v}">${d}</option>`).join('')}</select></label>`;
+const marca = (id: string, t: string) => `<label class="check full"><input type="checkbox" id="${id}">${t}</label>`;
+
+// ---------- Configuración del cuestionario o examen ----------
+const modoElegido = () => $<HTMLInputElement>('#act-form [name=ex-modo]:checked')!.value as ConfigExamen['modo'];
+function ponerExamen(c: ConfigExamen, minutos: number, intentos: number): void {
+  $<HTMLInputElement>(`#act-form [name=ex-modo][value=${c.modo}]`)!.checked = true;
+  campo('f-min').value = String(minutos); campo('f-int').value = String(intentos);
+  for (const k of ['tiempo', 'vale', 'vista', 'resultados', 'muestra'] as const) campo(`ex-${k}`).value = c[k];
+  campo('ex-descuento').value = String(c.descuento); campo('ex-sacar').value = c.sacar ? String(c.sacar) : ''; campo('ex-clave').value = c.clave;
+  campo('ex-mp').checked = c.mezclaPreguntas; campo('ex-mo').checked = c.mezclaOpciones; campo('ex-volver').checked = c.volver; campo('ex-vigilar').checked = c.vigilar;
+  contarExamen();
+}
+const leerExamen = (): ConfigExamen => ({
+  modo: modoElegido(), tiempo: campo('ex-tiempo').value as ConfigExamen['tiempo'], vale: campo('ex-vale').value as ConfigExamen['vale'], vista: campo('ex-vista').value as ConfigExamen['vista'],
+  resultados: campo('ex-resultados').value as ConfigExamen['resultados'], muestra: campo('ex-muestra').value as ConfigExamen['muestra'], descuento: numero(campo('ex-descuento').value), sacar: Math.max(0, Math.floor(Number(campo('ex-sacar').value) || 0)), clave: campo('ex-clave').value.trim(),
+  mezclaPreguntas: campo('ex-mp').checked, mezclaOpciones: campo('ex-mo').checked, volver: campo('ex-volver').checked, vigilar: campo('ex-vigilar').checked });
+/** Resume lo elegido en cada grupo cerrado y esconde lo que no aplica. */
+function contarExamen(): void {
+  const c = leerExamen(), sel = (id: string) => { const s = $<HTMLSelectElement>(`#${id}`)!; return s.options[s.selectedIndex]?.text ?? ''; };
+  campo('f-min').closest('label')!.hidden = c.tiempo !== 'duracion'; campo('ex-vale').closest('label')!.hidden = campo('f-int').value === '1'; campo('ex-volver').closest('label')!.hidden = c.vista === 'todas';
+  $('#ex-copia')!.textContent = [c.mezclaPreguntas || c.mezclaOpciones ? 'Orden al azar' : 'Mismo orden para todos', c.sacar ? `${c.sacar} a cada uno` : '', c.vista === 'una' ? 'una a la vez' : '', c.vigilar ? 'aviso si salen' : '', c.clave ? 'con clave' : ''].filter(Boolean).join(' · ');
+  $('#ex-res')!.textContent = `${sel('ex-resultados')} · ${sel('ex-muestra').toLowerCase()}`;
+  const o = $('#ex-ojo')!; o.hidden = c.resultados !== 'terminar'; o.textContent = 'Quien termine primero podría contar las respuestas a los demás.';
+}
 
 export function formulario(): string {
   return `<dialog class="win corta" id="win-form" aria-labelledby="win-form-t"><form id="act-form" class="win-form">
@@ -43,16 +71,29 @@ export function formulario(): string {
       <label class="fld full">Nombre<input type="text" id="f-name" placeholder="Ej. Ficha: nomenclatura de alcanos" required></label>
       <label class="fld full"><span id="f-desc-t">Indicaciones</span><textarea id="f-desc"></textarea><span class="pp-fmt" data-solo="formato"><button type="button" data-fmt="## ">Título</button><button type="button" data-fmt="- ">Lista</button><button type="button" data-fmt="**">Negrita</button></span></label>
       <label class="fld full" data-solo="enlace">Enlace<input type="url" id="f-url" placeholder="https://…"><span class="hint" id="f-url-h"></span></label>
+      <fieldset class="pa-modos dos full" data-solo="examen"><legend>¿Qué vas a crear?</legend>${(['cuestionario', 'examen'] as const).map((m) => `<label><input type="radio" name="ex-modo" value="${m}"><span><b>${MODOS_EXAMEN[m][0]}</b><small>${MODOS_EXAMEN[m][1]}</small></span></label>`).join('')}</fieldset>
       <label class="fld" data-solo="desde"><span id="f-from-t">Disponible desde</span><input type="datetime-local" id="f-from"></label>
       <label class="fld" data-solo="entrega"><span id="f-due-t">Fecha de entrega</span><input type="datetime-local" id="f-due"></label>
+      ${elegirDe('ex-tiempo', 'Tiempo', [['duracion', 'Minutos desde que cada uno comienza'], ['horario', 'Todos terminan a la hora de cierre'], ['libre', 'Sin límite hasta el cierre']])}
       <label class="fld" data-solo="minutos"><span id="f-min-t">Minutos</span><input type="number" id="f-min" min="1" max="240"></label>
-      <label class="fld" data-solo="examen">Intentos<select id="f-int"><option>1</option><option>2</option><option>3</option></select></label>
+      <label class="fld" data-solo="examen">Intentos<select id="f-int"><option>1</option><option>2</option><option>3</option><option>5</option><option value="0">Los que quieran</option></select></label>
+      ${elegirDe('ex-vale', 'Si rinde varias veces, vale', [['mejor', 'La mejor nota'], ['ultima', 'La última'], ['promedio', 'El promedio']])}
       <label class="fld" data-solo="entrega">Competencia<select id="f-comp">${COMPETENCIAS.map((c) => `<option value="${c.split(' · ')[0]}">${c}</option>`).join('')}</select></label>
       <label class="fld" data-solo="entrega">Columna del registro<select id="f-des"><option>D1</option><option>D2</option></select></label>
       <label class="fld full" data-solo="grabacion">Enlace de la grabación<input type="url" id="f-grab" placeholder="Opcional, después de la clase"></label>
       <label class="check full" data-solo="dentro"><input type="checkbox" id="f-dentro">Abrir dentro del aula (ideal para simuladores como PhET)</label>
       <label class="check full" data-solo="solo"><input type="checkbox" id="f-solo">Solo yo publico (para avisos)</label>
       <div class="full pp" id="f-partes"></div>
+      <details class="full ex-mas" data-solo="examen"><summary>${ico('dice', 'ico-sm')}<span><b>Para que no copien</b><small id="ex-copia"></small></span>${ico('chevron', 'ico-sm')}</summary><div class="form-grid" style="padding:0">
+        ${marca('ex-mp', 'Preguntas en distinto orden para cada estudiante')}${marca('ex-mo', 'Alternativas en distinto orden')}
+        <label class="fld">¿Cuántas le tocan a cada uno?<input type="number" id="ex-sacar" min="0" max="200" placeholder="Todas"><span class="hint">Escribe más preguntas de las que tomas y cada uno recibe unas distintas.</span></label>
+        ${elegirDe('ex-vista', '¿Cómo las ve?', [['todas', 'Todas en una página'], ['una', 'Una a la vez']])}
+        ${marca('ex-volver', 'Puede regresar a las preguntas anteriores')}${marca('ex-vigilar', 'Avisarme si sale de la pantalla, y no dejar copiar ni pegar')}
+        <label class="fld full">Clave para entrar<input type="text" id="ex-clave" maxlength="20" autocomplete="off" placeholder="Opcional: la dices en el salón al empezar"></label></div></details>
+      <details class="full ex-mas" data-solo="examen"><summary>${ico('grade', 'ico-sm')}<span><b>Nota y resultados</b><small id="ex-res"></small></span>${ico('chevron', 'ico-sm')}</summary><div class="form-grid" style="padding:0">
+        ${elegirDe('ex-resultados', '¿Cuándo ven su nota?', [['todos', 'Cuando terminen todos, o al cierre'], ['cierre', 'Solo después del cierre'], ['terminar', 'Apenas entregan'], ['manual', 'Cuando yo la muestre']])}
+        ${elegirDe('ex-muestra', '¿Qué ven?', [['todo', 'Nota, errores, respuesta y explicación'], ['errores', 'Nota y en qué fallaron'], ['nota', 'Solo la nota']])}
+        ${elegirDe('ex-descuento', 'Si responde mal', [['0', 'No resta'], ['0.25', 'Resta un cuarto de su puntaje'], ['0.5', 'Resta la mitad'], ['1', 'Resta todo su puntaje']])}<p class="pa-nota ex-ojo" id="ex-ojo" hidden></p></div></details>
       <p class="pa-error full" id="f-error" role="alert" hidden></p>
     </div></div>
     <div class="win-foot"><span class="left" id="win-form-note"></span>
@@ -64,7 +105,7 @@ export function formulario(): string {
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const con = (d: Date, h: number, m: number) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x; };
 /** Prepara el formulario: vacío para algo nuevo o con todo lo que ya tenía la actividad. */
-export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sala: string, us: Unit[], u: Unit | undefined, crear: (q: BankQuestion) => void, fm?: Formato): void {
+export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sala: string, us: Unit[], u: Unit | undefined, crear: (q: BankQuestion) => void, fm?: Formato, modo: ConfigExamen['modo'] = 'cuestionario'): void {
   const entrega = CON_ENTREGA.includes(type);
   const ver: Record<string, boolean> = { enlace: CON_ENLACE.includes(type), desde: entrega || type === 'live', entrega, examen: type === 'quiz', minutos: type === 'quiz' || type === 'live', grabacion: type === 'live', dentro: type === 'url', solo: type === 'forum', formato: type === 'page' };
   document.querySelectorAll<HTMLElement>('#act-form [data-solo]').forEach((x) => { x.hidden = !ver[x.dataset.solo!]; });
@@ -81,6 +122,12 @@ export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sal
   campo('f-from').value = local(type === 'live' ? a?.start ?? con(w.start, 8, 0) : a?.open ?? con(w.start, 8, 0));
   campo('f-due').value = local(a?.close ?? a?.due ?? con(w.end, 23, 59));
   campo('f-min').value = String(a?.minutes ?? (type === 'live' ? 90 : 20)); campo('f-int').value = String(a?.attempts ?? 1); $('#f-min-t')!.textContent = type === 'live' ? 'Duración en minutos' : 'Minutos';
+  if (type === 'quiz') {
+    const r = RECOMENDADO[modo];
+    if (a) ponerExamen(configDe(a), a.minutes ?? 20, a.attempts ?? 1); else ponerExamen(r, r.minutos, r.intentos);
+    if (!a && modo === 'examen') campo('f-due').value = local(con(w.start, 9, 0));
+    document.querySelectorAll<HTMLDetailsElement>('.ex-mas').forEach((d) => { d.open = false; });
+  }
   campo('f-grab').value = a?.grabacion ?? ''; campo('f-dentro').checked = !!a?.dentro; campo('f-solo').checked = !!a?.soloDocente;
   prepararPartes(type, a, us, u, crear, fm);
   const [c, d] = (a?.competency ?? 'C1 · D1').split(' · ');
@@ -88,7 +135,7 @@ export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sal
 }
 /** Lo escrito en el formulario, o null (con el aviso a la vista) si algo no cuadra. */
 export function leer(type: ActivityType, oculta: boolean, a?: Activity): Partial<Activity> | null {
-  const error = (t: string, id: string) => { const e = $('#f-error')!; e.textContent = t; e.hidden = false; if (id) campo(id).focus(); e.scrollIntoView({ block: 'nearest' }); return null; };
+  const error = (t: string, id: string) => { const e = $('#f-error')!; e.textContent = t; e.hidden = false; if (id) { const d = campo(id).closest('details'); if (d) d.open = true; campo(id).focus(); } e.scrollIntoView({ block: 'nearest' }); return null; };
   const v = (id: string) => campo(id).value.trim();
   const x: Partial<Activity> = { name: v('f-name'), description: v('f-desc'), info: '' };
   if (type === 'page') { x.body = v('f-desc').split(/\n\s*\n|\n/).map((p) => p.trim()).filter(Boolean); x.description = ''; }
@@ -105,7 +152,11 @@ export function leer(type: ActivityType, oculta: boolean, a?: Activity): Partial
       if (hasta <= desde) return error('La entrega debe ser después de la fecha de inicio.', 'f-due');
       x.open = desde; x[type === 'assign' || (a?.due && !a.close) ? 'due' : 'close'] = hasta;
       x.competency = `${v('f-comp')} · ${v('f-des')}`;
-      if (type === 'quiz') { x.minutes = Number(v('f-min')) || 20; x.attempts = Number(v('f-int')); }
+      if (type === 'quiz') {
+        const c = leerExamen(), hay = Math.round((+hasta - +desde) / 60000);
+        x.minutes = Number(v('f-min')) || 20; x.attempts = Number(v('f-int')); x.examen = c;
+        if (c.tiempo === 'duracion' && x.minutes > hay) return error(`Desde que abre hasta que cierra hay ${hay} minutos: no alcanza para ${x.minutes}.`, 'f-min');
+      }
     }
   }
   if (type === 'url') { x.dentro = campo('f-dentro').checked; if (!x.url && !oculta) return error('Pega el enlace.', 'f-url'); }
@@ -113,7 +164,7 @@ export function leer(type: ActivityType, oculta: boolean, a?: Activity): Partial
   const p = leerPartes(oculta);
   if ('error' in p) return error(p.error, '');
   Object.assign(x, p.x);
-  if (type === 'quiz') x.questions = x.preguntas!.length;
+  if (type === 'quiz') { x.questions = x.preguntas!.length; const sacar = x.examen!.sacar ?? 0; if (!oculta && sacar > x.questions) return error(`Pides ${sacar} preguntas para cada uno, pero hay ${x.questions}.`, 'ex-sacar'); }
   if (x.juego === 'tarjetas') x.competency = '';   // son para repasar: no llevan nota
   if (['file', 'folder', 'video'].includes(type) && !oculta && !x.url && !x.adjuntos?.length && !a?.files) return error(type === 'video' ? 'Sube el video o pega su enlace.' : 'Sube un archivo o pega su enlace.', '');
   return x;
@@ -121,6 +172,10 @@ export function leer(type: ActivityType, oculta: boolean, a?: Activity): Partial
 /** Botones de formato de la página: marcan el texto elegido. */
 export function escucharFormulario(): void {
   escucharPartes();
+  $('#act-form')!.addEventListener('change', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.name === 'ex-modo') { const r = RECOMENDADO[modoElegido()]; ponerExamen({ ...r, clave: campo('ex-clave').value.trim() }, r.minutos, r.intentos); } else if (/^(ex-|f-int)/.test(el.id)) contarExamen();
+  });
   $('#act-form')!.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-fmt]');
     if (!b) return;

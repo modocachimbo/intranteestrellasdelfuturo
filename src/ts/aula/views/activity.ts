@@ -9,7 +9,10 @@ import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
 import { STUDENTS, esPropia, rng, shortName, submissionsFor, summary } from '../data/students';
 import { esc } from '../render';
 import { getReview } from '../reviews';
-import { adjuntosDe, deMuestraFija, foro, grabacion, interior, plataforma, preguntasDe, recurso, soloDocente, hilosDe, tieneJuego, vistoPor } from './contenido';
+import { nombreTipo } from '../examen/config';
+import { preguntasDe } from '../examen/preguntas-de';
+import { avisosProfe, filaResultado } from '../examen/profesor';
+import { adjuntosDe, deMuestraFija, foro, grabacion, interior, plataforma, recurso, soloDocente, hilosDe, tieneJuego, vistoPor } from './contenido';
 import { pizarraVista } from '../pizarra/vista';
 import type { Pie } from '../pizarra/hoja';
 import type { Activity, ForumPost, Student, Submission, Week } from '../types';
@@ -44,7 +47,7 @@ const gradeClass = (g: number) => (g >= 18 ? 'g-ad' : g >= 14 ? 'g-a' : g >= 11 
 function hero(c: ActivityCtx, chips: string): string {
   const t = TYPES[c.a.type], fm = formatoDeActividad(c.a);
   if (ES_PROFESOR) return `<header class="pa-hero cat-${t.cat}"><span class="ic${fm ? ' con-fm' : ''}">${fm ? hoja(fm) : ico(t.icon)}</span>
-    <div><span class="type">${fm ? FORMATOS[fm].nombre : t.name}${t.graded && c.a.juego !== 'tarjetas' ? ' · calificable' : ''}</span><h1>${esc(c.a.name)}</h1></div>
+    <div><span class="type">${fm ? FORMATOS[fm].nombre : nombreTipo(c.a)}${t.graded && c.a.juego !== 'tarjetas' ? ' · calificable' : ''}</span><h1>${esc(c.a.name)}</h1></div>
     ${c.est === undefined ? `<button class="btn btn-ghost" type="button" data-edit-activity="${c.a.id}">${ico('edit', 'ico-sm')}${c.a.type === 'pizarra' ? 'Cambiar nombre' : 'Editar'}</button>` : ''}
     <p class="hero-chips">${c.a.hidden ? chip('eyeoff', 'Oculto para estudiantes', 'warn') : ''}${chips}</p></header>`;
   return `<header class="card act-hero cat-${t.cat}">
@@ -155,15 +158,16 @@ function quizView(c: ActivityCtx): string {
   const notYet = c.now < opens;
   const isOpen = !notYet && c.now <= closes;
   const subs = submissionsFor({ ...a, due: closes }, c.now);
-  const s = summary(subs), dentro = ES_PROFESOR ? interior(a, !notYet) : '', nq = ES_PROFESOR && a.type === 'quiz' ? preguntasDe(a).length : 0;
+  const examen = ES_PROFESOR && a.type === 'quiz';
+  const s = summary(subs), dentro = ES_PROFESOR ? interior(a, notYet ? undefined : subs) : '', nq = ES_PROFESOR && a.type === 'quiz' ? preguntasDe(a).length : 0;
   if (nq) a.questions = nq;
   const bins = [[0, 10, 'g-c', '0–10'], [11, 13, 'g-b', '11–13'], [14, 17, 'g-a', '14–17'], [18, 20, 'g-ad', '18–20']] as const;
   const counts = bins.map(([lo, hi]) => subs.filter((x) => x.grade !== undefined && x.grade >= lo && x.grade <= hi).length);
   const maxC = Math.max(1, ...counts);
   const qs = a.type === 'quiz' ? quizQuestions(a) : [];
   const chips = chip('calendar', `${notYet ? 'Abre' : 'Abrió'}: ${fechaHora(opens)}`) + chip('clock', `Cierra: ${fechaHora(closes)}`, isOpen ? 'warn' : '') +
-    (a.questions ? chip('exam', `${a.questions} preguntas`) : '') + (a.minutes ? chip('timer', `${a.minutes} min`) : '') +
-    (a.attempts ? chip('checkc', `${a.attempts} intento${a.attempts > 1 ? 's' : ''}`) : '') + (a.competency ? chip('grade', `${ES_PROFESOR ? 'Cuenta en' : 'Va al registro:'} ${a.competency}`, 'comp') : '');
+    (examen ? '' : a.questions ? chip('exam', `${a.questions} preguntas`) : '') + (examen ? '' : a.minutes ? chip('timer', `${a.minutes} min`) : '') +
+    (a.attempts && !examen ? chip('checkc', `${a.attempts} intento${a.attempts > 1 ? 's' : ''}`) : '') + (a.competency ? chip('grade', `${ES_PROFESOR ? 'Cuenta en' : 'Va al registro:'} ${a.competency}`, 'comp') : '');
   const preview = dentro ? dentro : esPropia(a) ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas</h2><p class="muted">Todavía no tiene preguntas. </p></section>`
     : qs.length ? `<section class="card card-pad"><h2 class="sec-t">${ico('exam', 'ico-sm')}Preguntas (vista previa del docente)</h2>
     <ol class="q-list">${qs.map((q) => `<li><p>${esc(q.text)}</p><ul class="q-opts">${q.options.map((o, i) => `<li class="${i === q.correct ? 'ok' : ''}">${String.fromCharCode(97 + i)}) ${esc(o)}${i === q.correct ? ` ${ico('checkc', 'ico-sm')}` : ''}</li>`).join('')}</ul>
@@ -172,14 +176,14 @@ function quizView(c: ActivityCtx): string {
     : `<section class="card card-pad"><h2 class="sec-t">${ico('puzzle', 'ico-sm')}Vista previa</h2><div class="h5p-preview"><span>${ico('puzzle', 'ico-lg')}</span><p>${esc(a.description ?? 'Actividad interactiva')}</p><button class="btn btn-soft" type="button" data-toast="Abriendo la vista previa de la actividad interactiva…">Probar la actividad</button></div></section>`;
   const results = notYet ? `<section class="card card-pad"><div class="empty-week">${ico('calendar')}<div><b>Aún no abre.</b><span>Los resultados aparecerán aquí cuando los estudiantes lo rindan (${relativo(opens, c.now)}).</span></div></div></section>`
     : `<section class="card"><div class="card-head pad"><h2 class="sec-t">${ico('survey', 'ico-sm')}Resultados</h2><button class="btn btn-ghost" type="button" data-csv="resultados">${ico('download', 'ico-sm')}Exportar</button></div>
-    <div class="table-wrap"><table class="data subs"><thead><tr><th>Estudiante</th><th>Estado</th><th>Terminó</th><th>Tiempo</th><th>Nota</th></tr></thead><tbody>
-    ${subs.map((x, i) => { const r = rng(a.id + x.student.id + 't'); const [lbl, tone] = x.status === 'open' ? ['Aún no rinde', 'gray'] : x.status === 'missing' ? ['No rindió', 'red'] : ['Finalizado', 'green'];
+    <div class="table-wrap"><table class="data subs"><thead><tr><th>Estudiante</th><th>Estado</th><th>Terminó</th>${examen ? '<th>Nota</th><th>Respuestas</th>' : '<th>Tiempo</th><th>Nota</th>'}</tr></thead><tbody>
+    ${examen ? subs.map((x, i) => filaResultado(a, x, i, avatar(x.student.name, i), c.now)).join('') : subs.map((x, i) => { const r = rng(a.id + x.student.id + 't'); const [lbl, tone] = x.status === 'open' ? ['Aún no rinde', 'gray'] : x.status === 'missing' ? ['No rindió', 'red'] : ['Finalizado', 'green'];
       return `<tr><td><div class="person">${avatar(x.student.name, i)}<span><b>${esc(x.student.name)}</b><small>${x.student.code}</small></span></div></td><td><span class="chip ${tone}">${lbl}</span></td><td>${x.when ?? '—'}</td><td>${x.min ? `${x.min} min` : x.grade !== undefined && !esPropia(a) ? `${Math.round((a.minutes ?? 20) * (0.45 + r() * 0.5))} min` : '—'}</td><td>${x.grade !== undefined ? `<span class="grade ${gradeClass(x.grade)}">${x.grade}</span>` : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
   if (a.juego === 'tarjetas') return `${hero(c, chips)}<div class="act-grid"><div class="act-main">${description(a)}${preview}</div><aside class="act-side">${statCard('Resumen', [['Participantes', s.total], ['Repasaron', `${s.sent} de ${s.total}`], ['Nota', 'No lleva']])}</aside></div>`;
   return `${hero(c, chips)}
   <div class="act-grid">
-    <div class="act-main">${description(a)}${preview}${results}</div>
+    <div class="act-main">${examen ? avisosProfe(a, subs, c.now) : ''}${description(a)}${preview}${results}</div>
     <aside class="act-side">
       ${statCard('Resumen', [['Participantes', s.total], [notYet ? 'Abre' : 'Rindieron', notYet ? relativo(opens, c.now) : `${s.sent} de ${s.total}`], ['Promedio', s.graded ? `<span class="grade ${gradeClass(s.avg)}">${String(s.avg).replace('.', ',')}</span>` : '—'], ['Nota más alta', s.graded ? s.max : '—'], ['Nota más baja', s.graded ? s.min : '—'], ['Aprobados (11+)', s.graded ? `${s.approved} de ${s.graded}` : '—']])}
       ${!notYet && s.graded ? `<section class="card card-pad side-card"><h2 class="sec-t">${ico('survey', 'ico-sm')}Distribución de notas</h2>

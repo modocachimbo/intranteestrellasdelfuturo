@@ -6,6 +6,8 @@ import { ico } from '../core/icons';
 import { peso } from './archivos';
 import { fechaHora, relativo } from './calendar';
 import { entregaDe } from './entregas';
+import { tarjetaExamen } from './examen/alumno';
+import { finDe } from './examen/intentos';
 import { nivel, type Review } from './reviews';
 import { esc } from './render';
 import { corto, color } from './vista-profesor';
@@ -20,6 +22,7 @@ type Estado = (a: Activity) => MiEstado;
 const conNota = (a: Activity) => ['assign', 'quiz', 'h5p'].includes(a.type);
 /** La nota que el estudiante ya puede ver. */
 export function miNota({ sub, rv }: MiEstado): number | undefined {
+  if (sub.oculta) return undefined;
   return rv ? (rv.state === 'graded' && rv.grade !== null ? rv.grade : undefined) : sub.grade;
 }
 const entrego = (s: Submission) => s.status === 'ontime' || s.status === 'late';
@@ -29,7 +32,7 @@ export const visibles = (w: Week, now?: Date, mio?: Estado): Activity[] => w.act
   if (a.restriction) a = { ...a, restriction: a.restriction.replace('el estudiante entregue', 'entregues') };
   if (!mio || !conNota(a)) return { ...a, stat: undefined };
   const m = mio(a), n = miNota(m), repaso = a.juego === 'tarjetas';
-  return { ...a, stat: m.rv?.state === 'returned' ? 'Corrige y vuelve a entregar' : n !== undefined && !repaso ? `${n} tu nota` : entrego(m.sub) ? (repaso ? 'Listo ya repasaste' : 'Entregado en revisión') : now! < (a.open ?? now!) ? undefined : m.sub.status === 'missing' ? 'Faltó no entregaste' : 'Pendiente por hacer' };
+  return { ...a, stat: m.rv?.state === 'returned' ? 'Corrige y vuelve a entregar' : m.sub.examen?.some((i) => !finDe(a, i, m.sub.student.id, now)) ? 'A medias continúa' : n !== undefined && !repaso ? `${n} tu nota` : m.sub.oculta && entrego(m.sub) ? 'Entregado falta tu nota' : entrego(m.sub) ? (repaso ? 'Listo ya repasaste' : 'Entregado en revisión') : now! < (a.open ?? now!) ? undefined : m.sub.status === 'missing' ? 'Faltó no entregaste' : 'Pendiente por hacer' };
 });
 
 export const cabeceraEstudiante = (c: Course, yo?: Yo): string => `${yo ? '' : `<div class="pa-ojo" role="region" aria-label="Vista del estudiante">${ico('eye')}<b>Así lo ven tus estudiantes</b>
@@ -42,17 +45,17 @@ const redondo = (i: string) => `<div class="st-icon">${ico(i)}</div>`;
 
 /** Lo que se hace en una tarea, un examen o una actividad interactiva, según la fecha y lo que ya hizo. */
 export function entrega(a: Activity, now: Date, yo?: Yo, m?: MiEstado): string {
+  if (a.type === 'quiz') return tarjetaExamen(a, now, yo, m?.sub);
   const cierra = (a.due ?? a.close)!, abre = a.open ?? cierra, juego = tieneJuego(a), cerrada = now > cierra;
   const plazo = `${cerrada ? 'Cerró' : a.type === 'assign' ? 'Vence' : 'Cierra'} ${relativo(cierra, now)}`, fecha = fechaHora(cierra);
   if (now < abre) return tarjeta(redondo('clock'), 'Aún no abre', `Abre: ${fechaHora(abre)}`);
   const n = m && a.juego !== 'tarjetas' ? miNota(m) : undefined, mio = yo && entregaDe(a.id, yo.s.id), hecho = !!m && entrego(m.sub);
   const nota = n === undefined ? '' : `<div class="st-grade ${nivel(n).cls}"><b>${n}</b><span>de 20</span></div>`;
   if (a.type !== 'assign') {
-    const max = a.type === 'quiz' ? a.attempts ?? 1 : Infinity, van = mio?.intentos ?? (hecho ? 1 : 0), quedan = max - van;
     const boton = (t: string, practica: boolean) => (juego && !yo?.mira ? `<button class="btn btn-primary" type="button" data-jugar${practica ? '="practica"' : ''}>${t}</button>` : '');
-    const datos = a.type === 'quiz' ? `${a.questions} preguntas · ${a.minutes} minutos · ${max === 1 ? 'un intento' : `${max} intentos`}` : 'Puedes repetirla: vale tu mejor nota.';
+    const datos = 'Puedes repetirla: vale tu mejor nota.';
     if (cerrada) return tarjeta(nota || redondo('clock'), n !== undefined ? 'Tu nota' : yo && !hecho ? 'No lo hiciste a tiempo' : 'Plazo cerrado', `Cerró: ${fecha} ${juego ? 'Puedes practicar: ya no cambia la nota.' : ''}`, boton('Practicar', true));
-    if (hecho) return tarjeta(nota || redondo('checkc'), n !== undefined ? 'Tu nota' : 'Listo', a.type === 'quiz' ? (quedan > 0 ? `Te ${quedan === 1 ? 'queda 1 intento' : `quedan ${quedan} intentos`}. Vale tu mejor nota.` : 'Ya usaste tus intentos.') : `${plazo}. ${a.juego === 'tarjetas' ? 'Repasa las veces que quieras.' : 'Vale tu mejor nota.'}`, quedan > 0 ? boton('Intentar otra vez', false) : boton('Practicar', true));
+    if (hecho) return tarjeta(nota || redondo('checkc'), n !== undefined ? 'Tu nota' : 'Listo', `${plazo}. ${a.juego === 'tarjetas' ? 'Repasa las veces que quieras.' : 'Vale tu mejor nota.'}`, boton('Intentar otra vez', false));
     return tarjeta(redondo('timer'), plazo, `${fecha} ${a.juego === 'tarjetas' ? 'Es para repasar, no lleva nota.' : datos}`, boton('Comenzar', false));
   }
   // Tarea

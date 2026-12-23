@@ -3,7 +3,7 @@
    - Nuevos: vienen de Admisión (admitidos).
    - Estados: pendiente → solicitada (el padre confirmó en línea) → reserva (pagó reserva) → matriculado · no continúa · egresa. */
 import { VACIA, db } from './intranet';
-import { rng } from '../aula/data/students';
+import { rng } from '../aula/data/personas';
 import { getInst, gradoInfo } from './institucion';
 import type { Institucion } from './institucion';
 import { getUsuarios } from './usuarios';

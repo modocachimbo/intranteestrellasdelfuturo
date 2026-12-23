@@ -6,7 +6,9 @@ import { BANK } from './data/extras';
 import { FORMATOS, iconoArchivo } from './formatos';
 import type { Formato } from './formatos';
 import { JUEGOS } from './jugar';
-import { editorPregunta, filas, leerFilas, leerPregunta, respuesta, sirve } from './preguntas';
+import { correcta, sirve } from './examen/corregir';
+import { pts } from './examen/texto';
+import { editorPregunta, filas, leerFilas, leerPregunta, vestirEditor } from './preguntas';
 import { esc } from './render';
 import type { Activity, ActivityType, Adjunto, BankQuestion, Juego, Par, Unit } from './types';
 
@@ -33,12 +35,17 @@ export function prepararPartes(t: ActivityType, a: Activity | undefined, us: Uni
 }
 
 const titulo = (t: string, d = '') => `<div class="pp-t"><h3>${t}</h3>${d ? `<p>${d}</p>` : ''}</div>`;
+/** Cuánto vale cada una sobre 20. */
+function puntajes(): string {
+  const ps = preguntas.map((q) => q.puntos ?? 1), t = ps.reduce((n, p) => n + p, 0), libres = preguntas.filter((q) => q.type === 'Respuesta libre').length;
+  return !t ? 'Se califican solas, menos las de respuesta libre.' : `${ps.every((p) => p === ps[0]) ? `Cada una vale ${pts((ps[0] / t) * 20)} puntos` : 'Los puntajes se ajustan solos para sumar 20'}.${libres ? ` ${libres === 1 ? 'Una la calificas' : `${libres} las calificas`} tú.` : ''}`;
+}
 function pintar(): void {
   const f = $('#f-partes')!, enc = tipo === 'survey';
   let h = '';
   if (tipo === 'quiz' || enc) {
-    h = titulo(`Preguntas <small>${preguntas.length}</small>`, enc ? '' : preguntas.length ? `Cada una vale ${(20 / preguntas.length).toFixed(1).replace('.0', '').replace('.', ',')} puntos.` : 'Se corrigen solas.');
-    h += `<ol class="pp-qs">${preguntas.map((q, i) => (editando === i ? `<li class="abierta">${editorPregunta(q, enc)}${pieEditor(false)}</li>` : `<li><span><b>${esc(q.text)}</b><small>${enc ? (q.type === 'Opción múltiple' ? `${q.options?.length ?? 0} opciones` : 'Respuesta libre') : `${q.type} · ${esc(respuesta(q))}`}</small></span><button class="icon-btn" type="button" data-pp-editar="${i}" aria-label="Editar pregunta ${i + 1}">${ico('edit', 'ico-sm')}</button><button class="icon-btn" type="button" data-pp-quitar="${i}" aria-label="Quitar pregunta ${i + 1}">${ico('trash', 'ico-sm')}</button></li>`)).join('')}</ol>`;
+    h = titulo(`Preguntas <small>${preguntas.length}</small>`, enc ? '' : puntajes());
+    h += `<ol class="pp-qs">${preguntas.map((q, i) => (editando === i ? `<li class="abierta">${editorPregunta(q, enc)}${pieEditor(false)}</li>` : `<li><span><b>${esc(q.text)}</b><small>${enc ? (q.type === 'Opción múltiple' ? `${q.options?.length ?? 0} opciones` : 'Respuesta libre') : `${q.type} · ${q.type === 'Respuesta libre' ? 'la calificas tú' : esc(q.type === 'Calculada' ? q.answer : correcta(q).replace(/\n/g, ' · '))}`}</small></span><button class="icon-btn" type="button" data-pp-editar="${i}" aria-label="Editar pregunta ${i + 1}">${ico('edit', 'ico-sm')}</button><button class="icon-btn" type="button" data-pp-quitar="${i}" aria-label="Quitar pregunta ${i + 1}">${ico('trash', 'ico-sm')}</button></li>`)).join('')}</ol>`;
     if (editando === 'nueva') h += `<div class="pp-caja">${editorPregunta(undefined, enc)}${pieEditor(!enc)}</div>`;
     else if (editando === 'banco') h += banco();
     else if (editando === null) h += `<div class="pp-mas"><button class="btn btn-ghost" type="button" data-pp-nueva>${ico('plus', 'ico-sm')}Escribir pregunta</button>${enc ? '' : `<button class="btn btn-ghost" type="button" data-pp-banco>${ico('exam', 'ico-sm')}Usar una ya hecha</button>`}</div>`;
@@ -51,7 +58,7 @@ function pintar(): void {
     h = titulo(t, d) + `<ul class="pp-arch">${adjuntos.map((x, i) => `<li>${iconoArchivo(x)}<span><b>${esc(x.name)}</b><small>${formato(x)} · ${peso(x.size)}</small></span><button class="icon-btn" type="button" data-pp-sacar="${i}" aria-label="Quitar ${esc(x.name)}">${ico('trash', 'ico-sm')}</button></li>`).join('')}</ul>
       <label class="pp-subir">${ico('upload')}<span><b>${subiendo ? 'Guardando…' : adjuntos.length ? (tipo === 'file' || tipo === 'video' ? 'Cambiar por otro' : 'Agregar otro') : 'Elegir de tu equipo'}</b><small>o arrástralo aquí · hasta ${peso(MAXIMO)}</small></span><input type="file" id="f-archivos"${acepta ? ` accept="${acepta}"` : ''}${tipo === 'file' || tipo === 'video' ? '' : ' multiple'}></label><p class="pa-error" id="f-arch-error" role="alert" hidden></p>`;
   }
-  f.innerHTML = h; f.hidden = !h;
+  f.innerHTML = h; f.hidden = !h; vestirEditor(f);
 }
 const pieEditor = (guardar: boolean) => `<div class="pp-pie">${guardar ? '<label class="check"><input type="checkbox" id="pp-al-banco" checked>Guardarla para otros exámenes</label>' : ''}<button class="btn btn-ghost" type="button" data-pp-cancelar>Cancelar</button><button class="btn btn-soft" type="button" data-pp-lista>${ico('checkc', 'ico-sm')}Listo</button></div>`;
 function banco(): string {
