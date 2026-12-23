@@ -5,9 +5,10 @@ import { TYPES } from '../catalog';
 import { BANK } from '../data/extras';
 import { STUDENTS, rng, shortName, submissionsFor, summary } from '../data/students';
 import { esc } from '../render';
-import { getReview } from '../reviews';
+import { conNotas, gradedColumns, vale } from '../notas';
+import { calificacionesProfesor } from './calificaciones-profesor';
 import { ES_PROFESOR } from '../../core/intranet';
-import type { Activity, BankQuestion, Course, Period, Student, Week } from '../types';
+import type { BankQuestion, Course, Period, Student } from '../types';
 
 const gradeClass = (g: number) => (g >= 18 ? 'g-ad' : g >= 14 ? 'g-a' : g >= 11 ? 'g-b' : 'g-c');
 const tones = ['#E7EEFF', '#FFF1C7', '#DDF5F1', '#FCE7EF', '#EFE7FF'];
@@ -44,20 +45,10 @@ export function participantsView(c: Course): string {
 }
 
 // ---------- Calificaciones (libro del aula) ----------
-export interface GradeCol { a: Activity; week: Week; comp: string }
-export function gradedColumns(p: Period, now: Date): GradeCol[] {
-  const cols: GradeCol[] = [];
-  for (const u of p.units) for (const w of u.weeks) for (const a of w.activities) {
-    if (!TYPES[a.type].graded || !a.competency || a.hidden) continue;
-    const end = a.due ?? a.close;
-    if (end && (end < now || (ES_PROFESOR && submissionsFor(a, now).some((s) => s.grade !== undefined)))) cols.push({ a, week: w, comp: a.competency });
-  }
-  return cols;
-}
-
 export function gradebookView(c: Course, p: Period, now: Date): string {
+  if (ES_PROFESOR) return calificacionesProfesor(c, p, now);
   const cols = gradedColumns(p, now);
-  const subsBy = cols.map((col) => submissionsFor({ ...col.a, due: col.a.due ?? col.a.close }, now).map((x) => { const r = getReview(col.a.id, x.student.id); return r ? { ...x, grade: r.grade ?? undefined } : x; }));
+  const subsBy = cols.map((col) => conNotas(col.a, now));
   const comps = Array.from(new Set(cols.map((x) => x.comp))).sort();
   const cell = (g: number | undefined, status: string) => g !== undefined ? `<span class="grade ${gradeClass(g)}">${g}</span>`
     : status === 'missing' ? '<span class="grade g-miss" title="No entregó">NE</span>' : '<span class="grade g-x" title="Por calificar">…</span>';
@@ -73,9 +64,8 @@ export function gradebookView(c: Course, p: Period, now: Date): string {
   }).join('');
   const pending = subsBy.reduce((n, subs) => n + summary(subs).toGrade, 0);
   return `<section class="tab-view">
-    ${tabHead('grade', `Calificaciones · ${p.name}`, ES_PROFESOR ? 'Notas de las actividades del aula, de 0 a 20.' : `Notas de las actividades del aula (0–20). Pasan al Registro de notas oficial solo cuando las envías.`,
-      `<button class="btn btn-ghost" type="button" data-csv="calificaciones">${ico('download', 'ico-sm')}Exportar Excel (CSV)</button>${ES_PROFESOR ? '' : `<button class="btn btn-star" type="button" data-send-registry="${comps.join(', ')}">${ico('arrow', 'ico-sm')}Enviar al registro</button>`}`)}
-    ${bimestres(c, p)}
+    ${tabHead('grade', `Calificaciones · ${p.name}`, `Notas de las actividades del aula (0–20). Pasan al Registro de notas oficial solo cuando las envías.`,
+      `<button class="btn btn-ghost" type="button" data-csv="calificaciones">${ico('download', 'ico-sm')}Exportar Excel (CSV)</button><button class="btn btn-star" type="button" data-send-registry="${comps.join(', ')}">${ico('arrow', 'ico-sm')}Enviar al registro</button>`)}
     ${pending ? `<div class="bridge-strip" style="margin:0">${'<span class="ico-tile">' + ico('tasks') + '</span>'}<p><b>${pending} entregas por calificar.</b> Las celdas con “…” todavía no tienen nota; “NE” = no entregó (cuenta como 0 en el promedio).</p></div>` : ''}
     <section class="card table-wrap gradebook-wrap"><table class="data gradebook">
       <thead><tr><th class="sticky">Estudiante</th>
@@ -138,10 +128,10 @@ export function reportsView(c: Course, p: Period, now: Date): string {
     return { w, on, late, miss, tot: on + late + miss };
   });
   const T = perWeek.reduce((acc, x) => ({ on: acc.on + x.on, late: acc.late + x.late, miss: acc.miss + x.miss, tot: acc.tot + x.tot }), { on: 0, late: 0, miss: 0, tot: 0 });
-  const cols = gradedColumns(p, now);
+  const cols = gradedColumns(p, now), notas = cols.map((col) => conNotas(col.a, now));
   const avgs = STUDENTS.map((s, i) => {
     const vals: number[] = []; let missing = 0;
-    for (const col of cols) { const sub = submissionsFor({ ...col.a, due: col.a.due ?? col.a.close }, now)[i]; if (sub.grade !== undefined) vals.push(sub.grade); if (sub.status === 'missing') { missing++; vals.push(0); } }
+    for (const n of notas) { const v = vale(n[i]); if (v !== undefined) vals.push(v); if (n[i].status === 'missing' && n[i].grade === undefined) missing++; }
     return { s, avg: vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : 0, missing };
   });
   const risk = avgs.filter((x) => x.avg < 11 || x.missing >= 2).sort((a, b) => a.avg - b.avg);

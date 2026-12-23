@@ -35,7 +35,9 @@ import { currentAccount } from '../core/session';
 import { ME_INDEX } from '../student/data';
 import { studentView } from './views/student';
 import type { Review } from './reviews';
-import { bankRow, bankView, csv, gradebookView, gradedColumns, participantsView, questionDialog, reportsView } from './views/tabs';
+import { conNotas, gradedColumns } from './notas';
+import { alMostrarNotas } from './views/calificaciones-profesor';
+import { bankRow, bankView, csv, gradebookView, participantsView, questionDialog, reportsView } from './views/tabs';
 import { Store, allWeeks } from './store';
 import type { Modo } from './store';
 import { MIS_SECCIONES, label, linksRow, loadShares, saveShares, shareDialog } from './views/share';
@@ -241,6 +243,7 @@ function render(): void {
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
   if (ES_PROFESOR && r.startsWith('a-')) hidratar(root, findActivity(r.slice(2))!.a);
   ponerFoto();
+  alMostrarNotas();
   const tira = $('.pa-cortes'), elegida = $('.pa-cortes [aria-pressed=true]');
   if (tira && elegida) tira.scrollLeft = elegida.offsetLeft - tira.offsetLeft - (tira.clientWidth - elegida.offsetWidth) / 2;
   setEditing(state.editing, false);
@@ -902,7 +905,7 @@ function exportCsv(kind: string): void {
     download('participantes-quimica-3A.csv', csv([['Apellidos y nombres', 'Código', 'Grupo', 'Último acceso'], ...STUDENTS.map((s) => [s.name, s.code, s.group, s.lastAccess])]));
   } else if (kind === 'calificaciones') {
     const cols = gradedColumns(ES_PROFESOR ? libro() : currentPeriodObj(), NOW);
-    const subs = cols.map((c) => submissionsFor({ ...c.a, due: c.a.due ?? c.a.close }, NOW).map((x) => { const r = getReview(c.a.id, x.student.id); return r ? { ...x, grade: r.grade ?? undefined } : x; }));
+    const subs = cols.map((c) => conNotas(c.a, NOW));
     download('calificaciones-quimica-3A.csv', csv([['Estudiante', ...cols.map((c) => `${c.a.name} (${c.comp})`)], ...STUDENTS.map((s, i) => [s.name, ...subs.map((x) => x[i].grade ?? (x[i].status === 'missing' ? 'NE' : ''))])]));
   } else {
     const f = findActivity(state.route.slice(2));
