@@ -21,7 +21,7 @@ const VALE = { mejor: 'vale tu mejor nota', ultima: 'vale el último', promedio:
 export function reglas(a: Activity, sid?: string): string {
   const c = configDe(a), n = cuantas(a, preguntasDe(a).length), max = intentosDe(a, sid);
   const xs: [string, string][] = [
-    ['exam', `${n} ${n === 1 ? 'pregunta' : 'preguntas'}${c.volver ? '' : ', una a la vez'}${!c.volver ? '. No puedes regresar a la anterior' : ''}`],
+    ['exam', `${n} ${n === 1 ? 'pregunta' : 'preguntas'}${c.regresa ? '' : ', una por una. Al pasar a la siguiente ya no puedes regresar'}`],
     ['timer', c.tiempo === 'duracion' ? `${a.minutes ?? 20} minutos desde que comienzas. Si sales, el tiempo sigue` : c.tiempo === 'horario' ? 'Todos terminan a la hora de cierre' : 'Sin límite de tiempo hasta el cierre'],
     ['undo', `${veces(max)[0].toUpperCase()}${veces(max).slice(1)}${max > 1 ? `: ${VALE[c.vale]}` : ''}`],
     ['eye', `Ves tu nota ${cuandoVe(a)}`],

@@ -204,7 +204,7 @@ export interface ConfigExamen {
   mezclaPreguntas: boolean;
   mezclaOpciones: boolean;
   sacar: number;                 // cuántas le tocan a cada uno; 0 = todas
-  volver: boolean;               // puede regresar a la pregunta anterior
+  regresa: boolean;              // puede regresar a la pregunta anterior
   clave: string;
   vigilar: boolean;              // cuenta las veces que sale de la pantalla
   resultados: 'todos' | 'cierre' | 'terminar' | 'manual';

@@ -2,14 +2,14 @@
 import { TYPES } from '../catalog';
 import type { Activity, ConfigExamen } from '../types';
 
-const COMUN: ConfigExamen = { modo: 'cuestionario', tiempo: 'duracion', vale: 'mejor', mezclaPreguntas: true, mezclaOpciones: true, sacar: 0, volver: true, clave: '', vigilar: false, resultados: 'todos', muestra: 'todo', descuento: 0 };
+const COMUN: ConfigExamen = { modo: 'cuestionario', tiempo: 'duracion', vale: 'mejor', mezclaPreguntas: true, mezclaOpciones: true, sacar: 0, regresa: false, clave: '', vigilar: true, resultados: 'todos', muestra: 'todo', descuento: 0 };
 export const RECOMENDADO: Record<ConfigExamen['modo'], ConfigExamen & { minutos: number; intentos: number }> = {
   cuestionario: { ...COMUN, minutos: 20, intentos: 2 },
-  examen: { ...COMUN, modo: 'examen', vigilar: true, minutos: 45, intentos: 1 },
+  examen: { ...COMUN, modo: 'examen', minutos: 45, intentos: 1 },
 };
 export const MODOS: Record<ConfigExamen['modo'], [string, string]> = {
   cuestionario: ['Cuestionario', 'Para practicar o medir una clase: varios días, 2 intentos.'],
-  examen: ['Examen virtual', 'Formal: a una hora fija, 1 intento, y te avisa si salen de la pantalla.'],
+  examen: ['Examen virtual', 'Formal: a una hora fija, 1 intento.'],
 };
 export function configDe(a: Activity): ConfigExamen {
   const modo = a.examen?.modo ?? (/^\s*examen/i.test(a.name) ? 'examen' : 'cuestionario'), { minutos: _m, intentos: _i, ...base } = RECOMENDADO[modo];
