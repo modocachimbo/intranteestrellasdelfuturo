@@ -11,11 +11,20 @@ import type { Adjunto, BankQuestion, Par, TipoPregunta as Tipo } from './types';
 
 /** Agrupados para encontrarlos rápido, con lo que hace cada uno. */
 const GRUPOS: [string, [Tipo, string][]][] = [
-  ['Se corrigen solas', [['Opción múltiple', 'Una sola respuesta correcta.'], ['Varias correctas', 'Marcan todas las que correspondan. Marcar de más resta dentro de la pregunta.'], ['Verdadero / Falso', ''], ['Respuesta corta', 'Una palabra o frase. No importan las tildes ni las mayúsculas.'], ['Completar', 'Llenan los espacios en blanco de un texto.'], ['Relacionar', 'Unen cada término con su pareja.'], ['Ordenar', 'Ponen en orden los pasos de un proceso o experimento.'], ['Etiquetar imagen', 'Ponen el nombre a cada parte: una célula, un hueso, un equipo de laboratorio.']]],
+  ['Se corrigen solas', [['Opción múltiple', 'Una sola respuesta correcta.'], ['Varias correctas', 'Marcan todas las que correspondan. Marcar de más les resta.'], ['Verdadero / Falso', 'Deciden si la frase es cierta.'], ['Respuesta corta', 'Una palabra o frase. No importan las tildes ni las mayúsculas.'], ['Completar', 'Llenan los espacios en blanco de un texto.'], ['Relacionar', 'Unen cada término con su pareja.'], ['Ordenar', 'Ponen en orden los pasos de un proceso o experimento.'], ['Etiquetar imagen', 'Ponen el nombre a cada parte: una célula, un hueso, un equipo de laboratorio.']]],
   ['Física y Química', [['Numérica', 'Un número, con el margen de error que tú pongas y su unidad.'], ['Calculada', 'Cada estudiante recibe números distintos: copiar el resultado no sirve.'], ['Fórmula química', 'Aceptan H2SO4 y H₂SO₄. Las mayúsculas sí cuentan: Co no es CO.'], ['Balancear ecuación', 'Escriben los coeficientes de cada sustancia.']]],
   ['La calificas tú', [['Respuesta libre', 'Explican con sus palabras o mandan foto de su procedimiento.']]],
 ];
 export const TIPOS: Tipo[] = GRUPOS.flatMap((g) => g[1].map((x) => x[0]));
+/** Un signo por tipo: se reconoce antes de leer el nombre. */
+const SIGNOS: Record<Tipo, string> = { 'Opción múltiple': 'A·B', 'Varias correctas': '✓✓', 'Verdadero / Falso': 'V·F', 'Respuesta corta': 'abc', Completar: '[ _ ]', Relacionar: '⇄', Ordenar: '1·2·3', 'Etiquetar imagen': ico('pin', 'ico-sm'), Numérica: '9,8', Calculada: '{x}', 'Fórmula química': 'H₂O', 'Balancear ecuación': '2H₂', 'Respuesta libre': ico('pen', 'ico-sm') };
+export const signo = (t: Tipo) => SIGNOS[t];
+const COLORES = ['g-cielo', 'g-naranja', 'g-rosa'];
+/** Lo mínimo para elegir; la explicación completa está en el editor. */
+const BREVE: Record<Tipo, string> = { 'Opción múltiple': 'Una correcta', 'Varias correctas': 'Marcan todas', 'Verdadero / Falso': 'Cierto o no', 'Respuesta corta': 'Palabra o frase', Completar: 'Llenan espacios', Relacionar: 'Unen parejas', Ordenar: 'Pasos en orden', 'Etiquetar imagen': 'Nombran partes', Numérica: 'Número y unidad', Calculada: 'Datos distintos', 'Fórmula química': 'Símbolos', 'Balancear ecuación': 'Coeficientes', 'Respuesta libre': 'Texto o foto' };
+/** Color del grupo al que pertenece. */
+export const familia = (t: Tipo) => COLORES[GRUPOS.findIndex((g) => g[1].some((x) => x[0] === t))];
+export const galeria = () => `<div class="pp-tipos">${GRUPOS.map(([g, xs], i) => `<section class="${COLORES[i]}"><h4>${g}</h4><div>${xs.map(([t]) => `<button type="button" data-pp-tipo="${t}"><em>${SIGNOS[t]}</em><span><b>${t}</b><small>${BREVE[t]}</small></span></button>`).join('')}</div></section>`).join('')}</div>`;
 const ayuda = (t: Tipo) => GRUPOS.flatMap((g) => g[1]).find((x) => x[0] === t)?.[1] ?? '';
 export const plano = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
 
@@ -55,18 +64,18 @@ function cuerpo(tipo: Tipo, q: BankQuestion | undefined, encuesta: boolean): str
   }
 }
 
-export function editorPregunta(q?: BankQuestion, encuesta = false): string {
-  const tipo = q?.type ?? 'Opción múltiple', op = ([v, t]: [string, string]) => `<option value="${v}"${v === tipo ? ' selected' : ''}>${t}</option>`;
+export function editorPregunta(q?: BankQuestion, encuesta = false, nuevo: Tipo = 'Opción múltiple'): string {
+  const tipo = q?.type ?? nuevo, op = ([v, t]: [string, string]) => `<option value="${v}"${v === tipo ? ' selected' : ''}>${t}</option>`;
   const tipos = encuesta ? ([['Opción múltiple', 'Elegir una opción'], ['Respuesta corta', 'Respuesta libre']] as [string, string][]).map(op).join('') : GRUPOS.map(([g, xs]) => `<optgroup label="${g}">${xs.map((x) => op([x[0], x[0]])).join('')}</optgroup>`).join('');
-  const img = q?.imagen;
-  return `<div class="pe" data-id="${q?.id ?? ''}" data-encuesta="${encuesta ? 1 : ''}"${img ? ` data-img="${esc(JSON.stringify(img))}"` : ''}>
-    <label class="fld">Tipo de pregunta<select class="pe-tipo">${tipos}</select>${encuesta ? '' : `<span class="hint pe-ayuda">${ayuda(tipo)}</span>`}</label>
-    <label class="fld">Pregunta<textarea class="pe-texto" rows="2" placeholder="Escribe la pregunta…">${esc(q?.text ?? '')}</textarea></label>
-    ${encuesta ? '' : `<span class="pp-fmt"><button type="button" data-indice="_">X<sub>2</sub></button><button type="button" data-indice="^">X<sup>2</sup></button>${botonEcuacion()}${['°', 'Δ', '→', '⇌', 'µ', 'Ω', '±'].map((s) => `<button type="button" data-simbolo="${s}">${s}</button>`).join('')}</span><div class="pe-ve" hidden></div>
-    <div class="pe-imagen"><label class="btn btn-ghost">${ico('upload', 'ico-sm')}<span>${img ? 'Cambiar imagen' : 'Agregar imagen'}</span><input type="file" class="pe-img" accept="image/*"></label><span class="pe-img-n">${esc(img?.name ?? '')}</span><button class="icon-btn" type="button" data-img-menos aria-label="Quitar imagen"${img ? '' : ' hidden'}>${ico('trash', 'ico-sm')}</button></div>`}
-    <div class="pe-cuerpo">${cuerpo(tipo, q, encuesta)}</div>
-    ${encuesta ? '' : `<div class="pe-dos">${linea('pe-pts', 'Puntaje', String(q?.puntos ?? 1).replace('.', ','), '1', NUM)}<label class="fld">Explicación<textarea class="pe-exp" rows="2" placeholder="La ven con sus resultados: por qué es así">${esc(q?.explicacion ?? '')}</textarea></label></div>
-    ${q ? `<label class="check"><input type="checkbox" class="pe-anula"${q.anulada ? ' checked' : ''}>Anular: todos reciben el puntaje</label>` : ''}`}
+  const img = q?.imagen, elegirTipo = `<label class="fld">Tipo de pregunta<select class="pe-tipo">${tipos}</select>${encuesta ? '' : `<span class="hint pe-ayuda">${ayuda(tipo)}</span>`}</label>`;
+  return `<div class="pe${encuesta ? '' : ' pe-2'}" data-id="${q?.id ?? ''}" data-encuesta="${encuesta ? 1 : ''}"${img ? ` data-img="${esc(JSON.stringify(img))}"` : ''}>
+    <div class="pe-l">${encuesta ? elegirTipo : ''}<label class="fld">Pregunta<textarea class="pe-texto" rows="2" placeholder="Escribe la pregunta…">${esc(q?.text ?? '')}</textarea></label>
+    ${encuesta ? '' : `<span class="pp-fmt"><button type="button" data-indice="_">X<sub>2</sub></button><button type="button" data-indice="^">X<sup>2</sup></button>${botonEcuacion()}${['°', 'Δ', '→', '⇌', 'µ', 'Ω', '±'].map((s) => `<button type="button" data-simbolo="${s}">${s}</button>`).join('')}</span><div class="pe-ve" hidden></div>`}
+    <div class="pe-cuerpo">${cuerpo(tipo, q, encuesta)}</div></div>
+    ${encuesta ? '' : `<div class="pe-r">${elegirTipo}${linea('pe-pts', 'Puntaje', String(q?.puntos ?? 1).replace('.', ','), '1', NUM)}
+    <div class="fld"><span>Imagen</span><div class="pe-imagen"><label class="btn btn-ghost">${ico('foto', 'ico-sm')}<span>${img ? 'Cambiar imagen' : 'Agregar imagen'}</span><input type="file" class="pe-img" accept="image/*"></label><span class="pe-img-n">${esc(img?.name ?? '')}</span><button class="icon-btn" type="button" data-img-menos aria-label="Quitar imagen"${img ? '' : ' hidden'}>${ico('trash', 'ico-sm')}</button></div></div>
+    <label class="fld">Explicación<textarea class="pe-exp" rows="3" placeholder="La ven con sus resultados: por qué es así">${esc(q?.explicacion ?? '')}</textarea></label>
+    ${q ? `<label class="check"><input type="checkbox" class="pe-anula"${q.anulada ? ' checked' : ''}>Anular: todos reciben el puntaje</label>` : ''}</div>`}
     <p class="pa-error" role="alert" hidden></p></div>`;
 }
 

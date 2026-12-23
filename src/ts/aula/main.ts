@@ -407,7 +407,7 @@ function findActivity(id: string): { w: Week; a: Activity } | null {
 ($('#act-form') as HTMLFormElement).addEventListener('submit', (e) => {
   e.preventDefault();
   const name = ($('#f-name') as HTMLInputElement).value.trim();
-  if (!name || !target) { ($('#f-name') as HTMLInputElement).focus(); return; }
+  if (!target || (!name && !ES_PROFESOR)) { ($('#f-name') as HTMLInputElement).focus(); return; }
   const draft = (e as SubmitEvent).submitter?.getAttribute('value') === 'draft';
   const w = WEEKS.find((x) => x.id === target!.weekId)!;
   if (ES_PROFESOR) {

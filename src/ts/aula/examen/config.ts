@@ -8,7 +8,7 @@ export const RECOMENDADO: Record<ConfigExamen['modo'], ConfigExamen & { minutos:
   examen: { ...COMUN, modo: 'examen', minutos: 45, intentos: 1 },
 };
 export const MODOS: Record<ConfigExamen['modo'], [string, string]> = {
-  cuestionario: ['Cuestionario', 'Para practicar o medir una clase: varios días, 2 intentos.'],
+  cuestionario: ['Cuestionario', 'Práctica: varios días, 2 intentos.'],
   examen: ['Examen virtual', 'Formal: a una hora fija, 1 intento.'],
 };
 export function configDe(a: Activity): ConfigExamen {
