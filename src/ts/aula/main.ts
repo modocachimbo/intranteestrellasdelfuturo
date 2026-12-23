@@ -785,7 +785,7 @@ function goStudent(step: number, fromSave = false): void {
   const n = subs.length;
   const isPending = (k: number) => {
     const s = subs[k]; const r = getReview(f.a.id, s.student.id);
-    return (s.status === 'ontime' || s.status === 'late') && (r ? r.grade === null : s.grade === undefined);
+    return (s.status === 'ontime' || s.status === 'late') && (r ? r.grade === null && r.state !== 'returned' : s.grade === undefined);
   };
   let k = rvState.index;
   for (let t = 0; t < n; t++) {
@@ -1002,8 +1002,8 @@ document.addEventListener('click', (e) => {
     const f = findActivity(state.route.slice(2));
     if (!f) return;
     const subs = submissionsFor(f.a, NOW); let n = 0;
-    $$<HTMLInputElement>('table.subs input.nota').forEach((inp, i) => {
-      const v = inp.value === '' ? null : Math.round(Number(inp.value)), r = effectiveReview(subs[i], getReview(f.a.id, subs[i].student.id));
+    $$<HTMLInputElement>('.tp input.nota').forEach((inp) => {
+      const i = Number(inp.dataset.notaDe), v = inp.value === '' ? null : Math.max(0, Math.min(20, Math.round(Number(inp.value)))), r = effectiveReview(subs[i], getReview(f.a.id, subs[i].student.id));
       if (v === r.grade) return;
       const ya = new Date().toISOString();
       saveReview(f.a.id, subs[i].student.id, { ...r, grade: v, manual: true, rubric: [null, null, null, null], state: v === null ? 'draft' : 'graded', published: v === null ? undefined : ya, updated: ya }); n++;

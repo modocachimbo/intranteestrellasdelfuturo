@@ -97,6 +97,7 @@ export type Tono = 'lima' | 'oro' | 'verde' | 'cielo' | 'naranja' | 'rojo' | 'gr
 export const tonoNota = (n: number): Tono => (n >= 18 ? 'lima' : n >= 14 ? 'verde' : n >= 11 ? 'oro' : 'rojo');
 export const redondo = (i: string) => `<div class="st-icon">${ico(i)}</div>`;
 /** La nota dentro de un anillo que se llena según cuánto sacó de 20. */
-export const notaGrande = (n: number) => `<div class="st-grade al-aro" style="--n:${Math.max(0, Math.min(1, n / 20))}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="100"/></svg><p><b>${n}</b><span>de 20</span></p></div>`;
+export const aro = (n: number, de: number, que = '') => `<div class="st-grade al-aro" style="--n:${Math.max(0, Math.min(1, n / de))}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="100"/></svg><p><b>${n}</b><span>de ${de}</span>${que && `<span>${que}</span>`}</p></div>`;
+export const notaGrande = (n: number) => aro(n, 20);
 export const animo = (n: number) => (n >= 18 ? '¡Excelente!' : n >= 14 ? '¡Buen trabajo!' : n >= 11 ? 'Vas bien, falta un poco' : 'Toca repasar');
 export const tarjeta = (icono: string, h2: string, p: string, resto = '', tono: Tono = 'gris', sobre = '') => `<section class="card st-result al g-${tono}">${icono}<div class="st-grade-info">${sobre ? `<span class="al-sobre">${sobre}</span>` : ''}<h2>${h2}</h2>${p ? `<p>${p}</p>` : ''}</div>${resto}</section>`;

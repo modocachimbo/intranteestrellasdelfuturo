@@ -14,6 +14,7 @@ import { nombreTipo } from '../examen/config';
 import { preguntasDe } from '../examen/preguntas-de';
 import { avisosProfe, filaResultado } from '../examen/profesor';
 import { adjuntosDe, deMuestraFija, foro, grabacion, interior, plataforma, recurso, soloDocente, hilosDe, tieneJuego, vistoPor } from './contenido';
+import { tareaProfesor } from './tarea-profesor';
 import { pizarraVista } from '../pizarra/vista';
 import type { Pie } from '../pizarra/hoja';
 import type { Activity, ForumPost, Student, Submission, Week } from '../types';
@@ -98,6 +99,7 @@ function avatar(name: string, i: number): string {
 // ---------- Tarea ----------
 function assignView(c: ActivityCtx): string {
   const a = c.a;
+  if (ES_PROFESOR) return `${hero(c, chip('calendar', `Abre: ${fechaHora(a.open ?? a.due!)}`) + chip('clock', `Vence: ${fechaHora(a.due!)}`, c.now <= a.due! ? 'warn' : '') + (a.competency ? chip('grade', `Cuenta en ${a.competency}`, 'comp') : ''))}${tareaProfesor(a, c.now)}`;
   const subs = submissionsFor(a, c.now).map((x) => {
     const rv = getReview(a.id, x.student.id);
     return rv ? { ...x, grade: rv.grade ?? undefined, feedback: rv.feedback || x.feedback, returned: rv.state === 'returned', draft: rv.state === 'draft' && rv.grade !== null } : x;
@@ -112,12 +114,12 @@ function assignView(c: ActivityCtx): string {
       <td><div class="person">${avatar(x.student.name, i)}<span><b>${esc(x.student.name)}</b><small>${x.student.code}</small></span></div></td>
       <td><span class="chip ${tone}">${lbl}</span>${x.when ? `<small class="when">${x.when}</small>` : ''}</td>
       <td>${x.file ? `<a href="#r-${a.id}-${i}" class="file-link" title="Abrir el PDF para revisarlo aquí">${ico('file', 'ico-sm')}${x.file}</a>` : '<span class="muted">—</span>'}</td>
-      <td><input class="nota ${x.grade !== undefined ? gradeClass(x.grade) : 'g-x'}" type="number" min="0" max="20" inputmode="numeric" value="${x.grade ?? ''}" ${canGrade || ES_PROFESOR ? '' : 'disabled'} aria-label="Nota de ${esc(shortName(x.student))}"></td>
-      <td><a class="btn ${canGrade && x.grade === undefined ? 'btn-primary' : 'btn-ghost'} rv-btn" href="#r-${a.id}-${i}">${canGrade ? (x.grade === undefined ? 'Calificar' : 'Revisar') : esPropia(a) ? 'Calificar' : 'Ver'}</a>${x.feedback ? `<small class="when fb" title="${esc(x.feedback)}">“${esc(x.feedback.length > 34 ? x.feedback.slice(0, 32) + '…' : x.feedback)}”</small>` : ''}${(x as { returned?: boolean }).returned ? '<small class="when">Devuelta</small>' : (x as { draft?: boolean }).draft ? '<small class="when draft">Borrador · no publicada</small>' : x.grade !== undefined && canGrade ? '<small class="when pub">Publicada</small>' : ''}</td>
+      <td><input class="nota ${x.grade !== undefined ? gradeClass(x.grade) : 'g-x'}" type="number" min="0" max="20" inputmode="numeric" value="${x.grade ?? ''}" ${canGrade ? '' : 'disabled'} aria-label="Nota de ${esc(shortName(x.student))}"></td>
+      <td><a class="btn ${canGrade && x.grade === undefined ? 'btn-primary' : 'btn-ghost'} rv-btn" href="#r-${a.id}-${i}">${canGrade ? (x.grade === undefined ? 'Calificar' : 'Revisar') : 'Ver'}</a>${x.feedback ? `<small class="when fb" title="${esc(x.feedback)}">“${esc(x.feedback.length > 34 ? x.feedback.slice(0, 32) + '…' : x.feedback)}”</small>` : ''}${(x as { returned?: boolean }).returned ? '<small class="when">Devuelta</small>' : (x as { draft?: boolean }).draft ? '<small class="when draft">Borrador · no publicada</small>' : x.grade !== undefined && canGrade ? '<small class="when pub">Publicada</small>' : ''}</td>
     </tr>`;
   }).join('');
   const chips = chip('calendar', `Abre: ${fechaHora(a.open ?? due)}`) + chip('clock', `Vence: ${fechaHora(due)}`, isOpen ? 'warn' : '') +
-    (a.competency ? chip('grade', `${ES_PROFESOR ? 'Cuenta en' : 'Va al registro:'} ${a.competency}`, 'comp') : '') + chip('star', 'Nota sobre 20');
+    (a.competency ? chip('grade', `Va al registro: ${a.competency}`, 'comp') : '') + chip('star', 'Nota sobre 20');
   return `${hero(c, chips)}
   <div class="act-grid">
     <div class="act-main">
@@ -132,8 +134,8 @@ function assignView(c: ActivityCtx): string {
           </div></div>
         <div class="table-wrap"><table class="data subs"><thead><tr><th>Estudiante</th><th>Estado</th><th>Archivo</th><th>Nota</th><th>Revisión</th></tr></thead><tbody>${rows}</tbody></table></div>
         <div class="card-foot">
-          ${ES_PROFESOR ? `<button class="btn btn-ghost" type="button" data-csv="resultados">${ico('download', 'ico-sm')}Exportar notas</button>${s.sent < s.total ? `<button class="btn btn-ghost" type="button" data-copy="${esc(`${a.name} (${isOpen ? 'vence' : 'venció'}: ${fechaHora(due)}) Todavía falta que entreguen: ${subs.filter((x) => x.status === 'open' || x.status === 'missing').map((x) => shortName(x.student)).join(', ')}.`)}" data-copiado="Lista copiada: pégala en el WhatsApp del aula">${ico('copy', 'ico-sm')}Copiar quiénes faltan</button>` : ''}` : `<button class="btn btn-ghost" type="button" data-toast="Descargando las ${s.sent} entregas en un archivo ZIP…">${ico('download', 'ico-sm')}Descargar todas</button>
-          <button class="btn btn-ghost" type="button" data-toast="Se envió un recordatorio a los estudiantes que no entregaron.">${ico('bell', 'ico-sm')}Recordar a quienes faltan</button>`}
+          <button class="btn btn-ghost" type="button" data-toast="Descargando las ${s.sent} entregas en un archivo ZIP…">${ico('download', 'ico-sm')}Descargar todas</button>
+          <button class="btn btn-ghost" type="button" data-toast="Se envió un recordatorio a los estudiantes que no entregaron.">${ico('bell', 'ico-sm')}Recordar a quienes faltan</button>
           <span class="grow"></span>
           <button class="btn btn-ghost" type="button" data-save-grades>${ico('save', 'ico-sm')}Guardar notas rápidas</button>
           <a class="btn btn-primary" href="#r-${a.id}-${Math.max(0, subs.findIndex((x) => (x.status === 'ontime' || x.status === 'late') && x.grade === undefined))}">${ico('checkc', 'ico-sm')}${s.toGrade ? `Calificar entregas (${s.toGrade})` : 'Revisar entregas'}</a>
@@ -146,10 +148,10 @@ function assignView(c: ActivityCtx): string {
         [isOpen ? 'Faltan entregar' : 'Sin entregar', isOpen ? s.total - s.sent : s.missing, !isOpen && s.missing ? 'bad' : ''],
         ['Calificadas', `<span data-graded-count>${s.graded}</span> de ${s.sent}`], ['Promedio', s.graded ? `<span class="grade ${gradeClass(s.avg)}">${String(s.avg).replace('.', ',')}</span>` : '—'],
       ])}
-      ${ES_PROFESOR ? '' : `<section class="card card-pad side-card"><h2 class="sec-t">${ico('timer', 'ico-sm')}Tiempo</h2>
+      <section class="card card-pad side-card"><h2 class="sec-t">${ico('timer', 'ico-sm')}Tiempo</h2>
         <p class="big-time">${isOpen ? `Vence ${relativo(due, c.now)}` : `Venció ${relativo(due, c.now)}`}</p>
-        <p class="muted">${fechaLarga(due)}, ${hora(due)}</p></section>`}
-      ${a.competency && !ES_PROFESOR ? `<section class="card card-pad side-card bridge-mini"><h2 class="sec-t">${ico('grade', 'ico-sm')}Registro de notas</h2><p>Estas notas irán a <b>${a.competency}</b> ${ES_PROFESOR ? 'en Calificaciones' : 'cuando las envíes'}.</p><a class="btn btn-star" href="#calificaciones">Ir a Calificaciones ${ico('arrow', 'ico-sm')}</a></section>` : ''}
+        <p class="muted">${fechaLarga(due)}, ${hora(due)}</p></section>
+      ${a.competency ? `<section class="card card-pad side-card bridge-mini"><h2 class="sec-t">${ico('grade', 'ico-sm')}Registro de notas</h2><p>Estas notas irán a <b>${a.competency}</b> cuando las envíes.</p><a class="btn btn-star" href="#calificaciones">Ir a Calificaciones ${ico('arrow', 'ico-sm')}</a></section>` : ''}
     </aside>
   </div>`;
 }
