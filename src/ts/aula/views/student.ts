@@ -6,6 +6,7 @@ import { fechaHora } from '../calendar';
 import { shortName } from '../data/personas';
 import { esc } from '../render';
 import { ES_PROFESOR } from '../../core/intranet';
+import { animo, notaGrande, redondo, tarjeta, tonoNota } from '../examen/resultado';
 import { RUBRICA, nivel } from '../reviews';
 import { fmtNota } from '../../core/escala';
 import type { Nivel } from '../../core/escala';
@@ -37,7 +38,12 @@ export function studentView(c: StudentCtx): string {
     ['Archivo', sub.file ? `${ico('file', 'ico-sm')} ${esc(sub.file)}` : '—'],
   ];
 
-  const result = graded ? `
+  const marcas = marks ? `Tu docente dejó ${marks} ${marks === 1 ? 'marca' : 'marcas'} en tu trabajo.` : '';
+  const result = ES_PROFESOR ? (graded ? tarjeta(notaGrande(rv.grade!), animo(rv.grade!), `Calificado por ${esc(c.course.teacher)}${rv.published ? ` · ${fechaHora(new Date(rv.published))}` : ''}. ${marcas}`, '', tonoNota(rv.grade!), 'Tu nota')
+    : returned ? tarjeta(redondo('undo'), 'Corrige y vuelve a entregar', `Lee los comentarios de tu docente. ${marcas}`, c.asStudent ? `<div class="al-pie corto"><a class="btn btn-primary" href="#a-${a.id}">${ico('upload', 'ico-sm')}Volver a entregar</a></div>` : '', 'naranja')
+    : sent ? tarjeta(redondo('clock'), 'Tu docente está revisando tu trabajo', 'Verás tu nota aquí cuando la publique.', '', 'cielo')
+    : tarjeta(redondo('folder'), sub.status === 'missing' ? 'No entregaste esta tarea' : 'Aún no entregas', sub.status === 'missing' ? 'Conversa con tu docente si necesitas más plazo.' : 'Sube tu archivo antes de la fecha límite.', '', sub.status === 'missing' ? 'rojo' : 'lima'))
+    : graded ? `
     <section class="card st-result">
       <div class="st-grade ${lv!.cls} m-${nf!.modo}" aria-label="Nota ${nf!.main}${nf!.modo === 'ambas' ? `, ${nf!.letra}` : ''}"><b>${nf!.main}</b><span>${nf!.sub}</span></div>
       <div class="st-grade-info">
@@ -52,7 +58,7 @@ export function studentView(c: StudentCtx): string {
       <div class="st-icon">${ico('upload', '', 'transform:rotate(180deg)')}</div>
       <div class="st-grade-info"><span class="chip yellow">Devuelto para corregir</span><h2>Corrige y vuelve a entregar</h2>
         <p>Lee los comentarios de tu docente y las marcas en tu PDF.</p>
-        ${ES_PROFESOR ? (c.asStudent ? `<a class="btn btn-primary" href="#a-${a.id}">${ico('upload', 'ico-sm')}Volver a entregar</a>` : '') : `<button class="btn btn-primary" type="button" data-toast="Abriría la ventana para subir tu nuevo archivo (demo)">${ico('upload', 'ico-sm')}Volver a entregar</button>`}</div>
+        <button class="btn btn-primary" type="button" data-toast="Abriría la ventana para subir tu nuevo archivo (demo)">${ico('upload', 'ico-sm')}Volver a entregar</button></div>
     </section>`
     : sent ? `
     <section class="card st-result pending">

@@ -153,6 +153,7 @@ export interface Submission {
   adjuntos?: Adjunto[];
   texto?: string;
   min?: number;
+  detalle?: string[][];                // lo que respondió en un crucigrama o al relacionar
   // Cuestionario o examen en la intranet del profesor
   examen?: Intento[];
   porRevisar?: number;                 // respuestas libres sin calificar

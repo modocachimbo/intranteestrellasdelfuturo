@@ -11,10 +11,13 @@ import { calificar, correcta } from './corregir';
 import { analisis, cuandoVe, elegido, finDe, guardarIntentos, porCalificar, resultadosListos } from './intentos';
 import { preguntasDe } from './preguntas-de';
 import { hidratarFotos } from './rendir';
-import { revision } from './resultado';
+import { revisionJuego, cuentaJuego } from '../juego-resultado';
+import { conteo, mostrarRevision, notaGrande, revision, tarjeta, tonoNota, verRespuestas } from './resultado';
 import { pts, rico } from './texto';
 
 const clsNota = (g: number) => (g >= 18 ? 'g-ad' : g >= 14 ? 'g-a' : g >= 11 ? 'g-b' : 'g-c');
+/** La nota de un estudiante como la ve el profesor, con sus respuestas cerradas dentro. */
+const suNota = (n: number, dice: string, cuenta: string, rev: string) => tarjeta(notaGrande(n), n >= 18 ? 'Destacado' : n >= 14 ? 'Logrado' : n >= 11 ? 'En proceso' : 'Necesita apoyo', dice, `${cuenta}<div class="al-pie corto">${verRespuestas('btn-primary', 'sus respuestas', 'sus-respuestas')}</div>${rev}`, tonoNota(n), 'Su nota');
 const dato = (i: string, t: string, d: string) => `<li>${ico(i, 'ico-sm')}<span><b>${t}</b><small>${d}</small></span></li>`;
 
 /** Cómo quedó configurado, en una mirada. */
@@ -104,10 +107,10 @@ export function abrirIntento(i: number, m: Mano): void {
   fotos(d);
   const pinta = () => {
     s = leer();
-    const its = s.examen ?? [], it = its[k], fin = it && finDe(a, it, s.student.id, m.ahora), c = cierreDe(a, s.student.id), p = a.permisos?.[s.student.id];
+    const its = s.examen ?? [], it = its[k], fin = it && finDe(a, it, s.student.id, m.ahora), c = cierreDe(a, s.student.id), p = a.permisos?.[s.student.id], r = it && calificar(a, qs, it);
     d.querySelector('.win-head p')!.textContent = it ? `${fin ? `Terminó: ${fechaHora(fin)}` : 'Está rindiendo'}${it.salidas ? ` · salió ${it.salidas === 1 ? 'una vez' : `${it.salidas} veces`} de la pantalla` : ''}` : 'Todavía no lo rinde';
     body.innerHTML = `${its.length > 1 ? `<div class="filters" role="group" aria-label="Intentos">${its.map((x, j) => `<button class="filter" type="button" data-k="${j}" aria-pressed="${j === k}">Intento ${j + 1} · ${calificar(a, qs, x).nota}</button>`).join('')}</div>` : ''}
-      ${it && fin ? `<div class="pf-nota"><span class="grade ${clsNota(calificar(a, qs, it).nota)}">${calificar(a, qs, it).nota}</span><label class="fld">Comentario general<textarea id="pf-com" rows="2" placeholder="Lo ve junto a su nota">${esc(it.comentario ?? '')}</textarea></label></div>${revision(a, qs, it, { errores: true, respuestas: true, docente: true })}` : ''}
+      ${it && fin ? `${suNota(r!.nota, r!.pendientes ? `Falta calificar ${r!.pendientes === 1 ? 'una respuesta' : `${r!.pendientes} respuestas`}.` : 'Todo está calificado.', conteo(r!, it), revision(a, qs, it, { errores: true, respuestas: true, docente: true }))}<label class="fld pf-com">Comentario general<textarea id="pf-com" rows="2" placeholder="Lo ve junto a su nota">${esc(it.comentario ?? '')}</textarea></label>` : ''}
       <fieldset class="pf-mas"><legend>Otra oportunidad</legend><p class="hint">Solo para ${esc(shortName(s.student))}: por salud, porque se fue el internet o para recuperar.</p><div class="pe-dos"><label class="fld">Intentos de más<select id="pf-int">${[0, 1, 2, 3].map((n) => `<option${n === (p?.intentos ?? 0) ? ' selected' : ''}>${n}</option>`).join('')}</select></label><label class="fld">Puede rendir hasta<input type="datetime-local" id="pf-hasta" value="${local(c)}"></label></div><p class="pa-nota">${ico('lock', 'ico-sm')}Mientras le des plazo, los demás no verán las respuestas correctas todavía.</p></fieldset>`;
     hidratarFotos(body, qs, it ? [it] : []);
   };
@@ -115,7 +118,7 @@ export function abrirIntento(i: number, m: Mano): void {
   body.addEventListener('click', (e) => {
     const el = e.target as HTMLElement, t = el.closest<HTMLElement>('[data-k]'), b = el.closest<HTMLElement>('[data-poner]');
     if (t) { k = Number(t.dataset.k); pinta(); }
-    if (b) { const y = body.scrollTop, qid = b.closest<HTMLElement>('[data-q]')!.dataset.q!, ya = s.examen![k].manual?.[qid]; poner(a, s, k, qid, b.dataset.poner === '' ? null : { p: Number(b.dataset.poner), t: ya?.t }); cambio = true; pinta(); body.scrollTop = y; }
+    if (b) { const y = body.scrollTop, com = body.querySelector<HTMLTextAreaElement>('#pf-com')!.value, abiertas = [...body.querySelectorAll<HTMLElement>('.rs.abierta')].map((x) => x.dataset.q!), qid = b.closest<HTMLElement>('[data-q]')!.dataset.q!, ya = s.examen![k].manual?.[qid]; poner(a, s, k, qid, b.dataset.poner === '' ? null : { p: Number(b.dataset.poner), t: ya?.t }); cambio = true; pinta(); body.querySelector<HTMLTextAreaElement>('#pf-com')!.value = com; mostrarRevision(body.querySelector('.al')!, true, abiertas); body.scrollTop = y; }
   });
   pie.addEventListener('click', (e) => {
     if (!(e.target as HTMLElement).closest('[data-guarda]')) return;
@@ -126,17 +129,23 @@ export function abrirIntento(i: number, m: Mano): void {
     cambio = false; d.close(); m.guardar({ permisos: per }, 'Cambios guardados');
   });
   d.addEventListener('close', () => { if (cambio) m.dibujar(); });
-  body.addEventListener('change', marcarFallas);
   pinta();
 }
-/** "Solo lo que fallé": esconde las correctas. */
-export function marcarFallas(e: Event): void { const x = (e.target as HTMLElement).closest<HTMLInputElement>('[data-solo-fallas]'); x?.closest('.rs-caja')?.classList.toggle('fallas', x.checked); }
+
+/** Lo que respondió un estudiante en un crucigrama o al relacionar. */
+function abrirJuego(i: number, { a, ahora }: Mano): void {
+  const s = submissionsFor(a, ahora)[i], { body, pie } = ventana(s.student.name, s.when ? `Terminó: ${s.when}` : '', 'corta');
+  body.innerHTML = suNota(s.grade!, s.min ? `Le tomó ${s.min} min.` : 'Es su mejor intento.', cuentaJuego(a, s.detalle!), revisionJuego(a, s.detalle!, { respuestas: true, docente: true }));
+  pie.innerHTML = '<button class="btn btn-primary" type="button" data-cierra>Cerrar</button>';
+}
 
 /** Botones de la página del examen. Devuelve true si atendió el toque. */
 export function clicProfe(el: HTMLElement, m: Mano): boolean {
   const p = el.closest<HTMLElement>('[data-publicar]'), i = el.closest<HTMLElement>('[data-intento]');
   if (el.closest('[data-calificar]')) { abrirCalificar(m); return true; }
   if (p) { m.guardar({ publicado: !!p.dataset.publicar }, p.dataset.publicar ? 'Tus estudiantes ya ven su nota' : 'Resultados ocultos'); return true; }
+  const j = el.closest<HTMLElement>('[data-juego-de]');
+  if (j) { abrirJuego(Number(j.dataset.juegoDe), m); return true; }
   if (i) { abrirIntento(Number(i.dataset.intento), m); return true; }
   return false;
 }

@@ -8,7 +8,9 @@ import { fechaHora, relativo } from './calendar';
 import { entregaDe } from './entregas';
 import { tarjetaExamen } from './examen/alumno';
 import { finDe } from './examen/intentos';
-import { animo, notaGrande, redondo, tarjeta, tonoNota } from './examen/resultado';
+import { animo, notaGrande, redondo, tarjeta, tonoNota, verRespuestas } from './examen/resultado';
+import { cuentaJuego, revisionJuego } from './juego-resultado';
+import { RUBRICA, rubricFromGrade } from './reviews';
 import type { Review } from './reviews';
 import { esc } from './render';
 import { corto, color } from './vista-profesor';
@@ -50,17 +52,22 @@ export function entrega(a: Activity, now: Date, yo?: Yo, m?: MiEstado): string {
   const n = m && a.juego !== 'tarjetas' ? miNota(m) : undefined, mio = yo && entregaDe(a.id, yo.s.id), hecho = !!m && entrego(m.sub);
   const nota = n === undefined ? '' : notaGrande(n), tono = n === undefined ? undefined : tonoNota(n), sobre = n === undefined ? '' : 'Tu nota';
   if (a.type !== 'assign') {
-    const boton = (t: string, practica: boolean) => (juego && !yo?.mira ? `<div class="al-pie corto"><button class="btn btn-primary al-ir" type="button" data-jugar${practica ? '="practica"' : ''}>${t}${ico('arrow', 'ico-sm')}</button></div>` : '');
+    const det = n !== undefined && m!.sub.detalle?.length ? m!.sub.detalle : undefined;
+    const boton = (t: string, practica: boolean) => (juego && !yo?.mira ? `<button class="btn ${det ? 'btn-ghost' : 'btn-primary al-ir'}" type="button" data-jugar${practica ? '="practica"' : ''}>${t}${ico('arrow', 'ico-sm')}</button>` : ''), resto = (b: string) => `${det ? cuentaJuego(a, det) : ''}${b || det ? `<div class="al-pie corto">${b}${det ? verRespuestas() : ''}</div>` : ''}${det ? revisionJuego(a, det, { respuestas: cerrada }) : ''}`;
     const datos = 'Puedes repetirla: vale tu mejor nota.';
-    if (cerrada) return tarjeta(nota || redondo('clock'), n !== undefined ? animo(n) : yo && !hecho ? 'No lo hiciste a tiempo' : 'Plazo cerrado', `Cerró: ${fecha} ${juego ? 'Puedes practicar: ya no cambia la nota.' : ''}`, boton('Practicar', true), tono ?? (yo && !hecho ? 'rojo' : 'gris'), sobre);
-    if (hecho) return tarjeta(nota || redondo('checkc'), n !== undefined ? animo(n) : 'Listo', `${plazo}. ${a.juego === 'tarjetas' ? 'Repasa las veces que quieras.' : 'Vale tu mejor nota.'}`, boton('Intentar otra vez', false), tono ?? 'verde', sobre);
-    return tarjeta(redondo('timer'), plazo, `${fecha} ${a.juego === 'tarjetas' ? 'Es para repasar, no lleva nota.' : datos}`, boton('Comenzar', false), 'lima');
+    if (cerrada) return tarjeta(nota || redondo('clock'), n !== undefined ? animo(n) : yo && !hecho ? 'No lo hiciste a tiempo' : 'Plazo cerrado', `Cerró: ${fecha} ${juego ? 'Puedes practicar: ya no cambia la nota.' : ''}`, resto(boton('Practicar otra vez', true)), tono ?? (yo && !hecho ? 'rojo' : 'gris'), sobre);
+    if (hecho) return tarjeta(nota || redondo('checkc'), n !== undefined ? animo(n) : 'Listo', `${plazo}. ${a.juego === 'tarjetas' ? 'Repasa las veces que quieras.' : 'Vale tu mejor nota.'}`, resto(boton('Intentar otra vez', false)), tono ?? 'verde', sobre);
+    return tarjeta(redondo('timer'), plazo, `${fecha} ${a.juego === 'tarjetas' ? 'Es para repasar, no lleva nota.' : datos}`, resto(boton('Comenzar', false)), 'lima');
   }
   // Tarea
   const devuelta = m?.rv?.state === 'returned', mira = !!yo?.mira;
   const suyo = mio && (mio.adjuntos?.length || mio.texto) ? `<div class="co-adj co-mio">${mio.texto ? `<p class="desc">${esc(mio.texto)}</p>` : ''}${(mio.adjuntos ?? []).length ? `<ul class="file-list co-arch">${mio.adjuntos!.map((x) => `<li><span class="ic con-fm">${iconoArchivo(x)}</span><span class="grow">${esc(x.name)}<small>${peso(x.size)}</small></span></li>`).join('')}</ul>` : ''}</div>` : '';
-  const ver = yo && (n !== undefined || devuelta) ? `<a class="btn btn-ghost" href="#e-${a.id}-${yo.i}">${ico('eye', 'ico-sm')}Ver comentarios y correcciones</a>` : '';
-  if (n !== undefined) return tarjeta(nota, animo(n), esc(m!.rv?.feedback || m!.sub.feedback || 'Tu docente ya la revisó.'), `${suyo}${ver ? `<div class="al-pie corto">${ver}</div>` : ''}`, tono, sobre);
+  const enlace = (t: string) => `<a class="btn btn-ghost" href="#e-${a.id}-${yo!.i}">${ico('eye', 'ico-sm')}${t}</a>`, ver = yo && devuelta ? enlace('Ver comentarios y correcciones') : '';
+  if (n !== undefined) {
+    const pts = m!.rv ? m!.rv.rubric : rubricFromGrade(n), rubrica = pts.every((x) => x !== null) ? `<ul class="rs-rub">${RUBRICA.map((c, i) => { const p = pts[i]!, l = c.levels.find((x) => x[1] === p); return `<li class="${p > 3 ? 'bien' : p > 2 ? 'medio' : 'mal'}"><b>${c.name}</b><span>${p}<small> de 5</small></span><i style="--p:${p * 20}%"></i><p>${l ? `${l[0]}: ${l[2].toLowerCase()}` : ''}</p></li>`; }).join('')}</ul>` : '';
+    const abrir = yo && m!.sub.file ? enlace('Abrir mi trabajo con las marcas') : '', hay = rubrica || suyo || abrir;
+    return tarjeta(nota, animo(n), esc(m!.rv?.feedback || m!.sub.feedback || 'Tu docente ya la revisó.'), hay ? `<div class="al-pie corto">${verRespuestas('btn-primary', 'mis correcciones')}</div><section class="rs-caja" id="mis-respuestas" hidden><div class="rs-cab"><div><h2>${rubrica ? 'Cómo se calificó' : 'Tu trabajo'}</h2></div>${abrir}</div>${rubrica}${suyo}</section>` : '', tono, sobre);
+  }
   const form = mira ? '' : `<form class="card card-pad ent" id="entrega-form"><h2 class="sec-t">${ico('upload', 'ico-sm')}${hecho || devuelta ? 'Cambiar mi entrega' : 'Tu trabajo'}</h2>
     <ul class="pp-arch" id="ent-lista"></ul><label class="pp-subir">${ico('upload')}<span><b>Elegir archivos o tomar foto</b><small>PDF, fotos o Word</small></span><input type="file" id="ent-archivos" multiple></label>
     <label class="fld">Escribe algo a tu docente<textarea id="ent-texto" rows="2" placeholder="Opcional">${esc(devuelta ? '' : mio?.texto ?? '')}</textarea></label><p class="pa-error" id="ent-error" role="alert" hidden></p>

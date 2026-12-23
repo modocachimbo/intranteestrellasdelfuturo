@@ -3,6 +3,7 @@
 import { ES_PROFESOR } from '../../core/intranet';
 import { entregaDe } from '../entregas';
 import { conIntentos } from '../examen/intentos';
+import { detalleEjemplo, notaJuego } from '../juegos';
 import { getReview } from '../reviews';
 import type { Activity, Submission } from '../types';
 import { STUDENTS, esPropia, rng } from './personas';
@@ -27,7 +28,7 @@ function conEntrega(a: Activity, s: Submission): Submission {
   const e = entregaDe(a.id, s.student.id), limite = a.due ?? a.close;
   if (!e || e.respuestas) return s;
   const r = getReview(a.id, s.student.id), at = new Date(e.at);
-  return { student: s.student, status: limite && at > limite ? 'late' : 'ontime', when: fmt(at), file: e.adjuntos?.[0]?.name, adjuntos: e.adjuntos, texto: e.texto, min: e.min, grade: r ? r.grade ?? undefined : e.nota, feedback: r?.feedback || undefined };
+  return { student: s.student, status: limite && at > limite ? 'late' : 'ontime', when: fmt(at), file: e.adjuntos?.[0]?.name, adjuntos: e.adjuntos, texto: e.texto, min: e.min, detalle: e.detalle, grade: r ? r.grade ?? undefined : e.nota, feedback: r?.feedback || undefined };
 }
 function deBase(a: Activity, now: Date): Submission[] {
   // Lo propio: sin entrega en línea, cuenta como entregado cuando el profesor le pone nota (por ejemplo, un trabajo en papel)
@@ -56,6 +57,7 @@ function deBase(a: Activity, now: Date): Submission[] {
       if (auto || gradedSoFar < gradedCount) {
         const g = clamp(st.ability + (r() - 0.5) * 6 - (status === 'late' ? 1 : 0));
         sub.grade = g;
+        if (a.type === 'h5p' && a.pares?.length && a.juego && a.juego !== 'tarjetas') { sub.detalle = detalleEjemplo(a, g, rng(a.id + st.id + 'juego')); sub.grade = notaJuego(a, sub.detalle); }
         if (!auto) {
           gradedSoFar++;
           const pool = g >= 16 ? FEEDBACK_ALTO : g >= 12 ? FEEDBACK_MEDIO : FEEDBACK_BAJO;

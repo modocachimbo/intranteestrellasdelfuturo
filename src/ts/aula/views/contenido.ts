@@ -14,7 +14,7 @@ import { InkViewer } from '../pdfink';
 import { hojasDe, vestir } from '../pizarra/hoja';
 import { abrirExamen } from '../examen/alumno';
 import { preguntasDe } from '../examen/preguntas-de';
-import { clicProfe, marcarFallas, preguntasProfe, resumenConfig } from '../examen/profesor';
+import { clicProfe, preguntasProfe, resumenConfig } from '../examen/profesor';
 import { hidratarFotos } from '../examen/rendir';
 import { rico } from '../examen/texto';
 import { esc } from '../render';
@@ -63,7 +63,7 @@ async function mostrar(donde: HTMLElement, x: Adjunto): Promise<void> {
 export function hidratar(raiz: ParentNode, a: Activity): void {
   const abre = raiz.querySelector<HTMLElement>('[data-abre]'), x = a.adjuntos?.find((y) => y.id === abre?.dataset.abre);
   if (abre && x) { ubicar(abre, x.id); void mostrar(abre, x); }
-  if (a.type === 'quiz') { hidratarFotos(raiz, preguntasDe(a), entregasDe(a.id).flatMap((e) => e.examen ?? [])); raiz.removeEventListener('change', marcarFallas); raiz.addEventListener('change', marcarFallas); }
+  if (a.type === 'quiz') { hidratarFotos(raiz, preguntasDe(a), entregasDe(a.id).flatMap((e) => e.examen ?? [])); }
   if (a.type === 'pizarra') void vestir(raiz, hojasDe(a), a.adjuntos);
   raiz.querySelectorAll<HTMLImageElement>('img[data-adj]').forEach((img) => { const y = a.adjuntos?.find((z) => z.id === img.dataset.adj); if (y) void urlDe(y).then((u) => { if (u) img.src = u; else img.replaceWith('Imagen subida en otro equipo.'); }); });
 }
@@ -197,13 +197,13 @@ export function clicContenido(el: HTMLElement, m: Mano): boolean {
   const rx = b('rendir') ?? (a.type === 'quiz' ? b('jugar') : null);
   if (rx) { if (!m.familia) abrirExamen(rx.dataset.rendir ?? 'practica', m); return true; }
   if (b('cerrar-prueba')) { const j = document.getElementById('jugar')!; j.hidden = true; j.innerHTML = ''; return true; }
-  if (!m.est && a.type === 'quiz' && clicProfe(el, m)) return true;
+  if (!m.est && (a.type === 'quiz' || a.type === 'h5p') && clicProfe(el, m)) return true;
   if (b('jugar')) {
     const j = document.getElementById('jugar'), yo = m.yo, cuenta = yo && b('jugar')!.dataset.jugar !== 'practica';
     if (j) {
-      iniciar(j, a, cuenta ? (nota, min) => {
-        const e = entregaDe(a.id, yo.id), mejor = nota === undefined ? undefined : Math.max(nota, e?.nota ?? 0);
-        const ok = guardarEntrega(a.id, yo.id, { at: e && mejor === e.nota ? e.at : m.ahora.toISOString(), nota: mejor, min, intentos: (e?.intentos ?? 0) + 1 });
+      iniciar(j, a, cuenta ? (nota, min, detalle) => {
+        const e = entregaDe(a.id, yo.id), mejor = nota === undefined ? undefined : Math.max(nota, e?.nota ?? 0), sirve = nota !== undefined && nota === mejor;
+        const ok = guardarEntrega(a.id, yo.id, { at: e && !sirve && mejor !== undefined ? e.at : m.ahora.toISOString(), nota: mejor, min: sirve || !e ? min : e.min, detalle: sirve ? detalle : e?.detalle, intentos: (e?.intentos ?? 0) + 1 });
         m.aviso(!ok ? 'No se pudo guardar: el navegador no tiene espacio.' : nota === undefined ? 'Repaso completado' : 'Tu nota quedó guardada');
       } : undefined);
       j.scrollIntoView({ block: 'center' }); if (m.est) b('jugar')!.closest('.st-result')?.remove();

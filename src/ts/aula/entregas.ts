@@ -9,6 +9,7 @@ export interface Entrega {
   adjuntos?: Adjunto[];
   texto?: string;
   nota?: number;              // la mejor, si se corrige sola
+  detalle?: string[][];       // lo que respondió en ese juego (ver juegos.ts)
   intentos?: number;
   min?: number;               // minutos que tomó
   respuestas?: string[];      // encuesta

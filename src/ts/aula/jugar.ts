@@ -1,6 +1,10 @@
 /* Lo que el estudiante hace dentro del aula: resolver un crucigrama, relacionar, repasar con tarjetas.
    En la intranet del profesor sirve para probarlo; el resultado se ve en el momento y no se guarda. */
 import { ico } from '../core/icons';
+import { animo, notaGrande, tarjeta, tonoNota, verRespuestas } from './examen/resultado';
+import { cuentaJuego, revisionJuego } from './juego-resultado';
+import { letras, notaJuego } from './juegos';
+import type { Detalle } from './juegos';
 import { mezclar } from './preguntas';
 import { rico } from './examen/texto';
 import { esc } from './render';
@@ -13,26 +17,33 @@ export const JUEGOS: Record<Juego, [string, string]> = {
 };
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode) => r.querySelector(s) as T | null;
-/** Avisa el resultado (0 a 20; sin nota en las tarjetas) y los minutos. Vacío cuando solo se prueba o practica. */
-export type Fin = (nota: number | undefined, min: number) => void;
+/** Avisa el resultado (0 a 20; sin nota en las tarjetas), los minutos y lo que respondió. Vacío cuando solo se prueba o practica. */
+export type Fin = (nota: number | undefined, min: number, detalle?: Detalle) => void;
 let alFin: Fin | undefined, empezo = 0, contado = false;
-const listo = (n?: number) => { if (!contado) { contado = true; alFin?.(n, Math.max(1, Math.round((Date.now() - empezo) / 60000))); } };
-const nota20 = (x: number) => Math.round(x * 20);
-const cierre = (n: number, texto: string) => `<div class="ex-fin" role="status" tabindex="-1"><b class="grade ${n >= 18 ? 'g-ad' : n >= 14 ? 'g-a' : n >= 11 ? 'g-b' : 'g-c'}">${n}</b><div><h2>${n >= 14 ? '¡Muy bien!' : n >= 11 ? 'Vas en camino' : 'Hay que repasar'}</h2><p>${texto}</p></div><button class="btn btn-ghost" type="button" ${alFin ? 'data-seguir' : 'data-otra'}>${alFin ? 'Continuar' : `${ico('undo', 'ico-sm')}Intentar otra vez`}</button></div>`;
+const listo = (n?: number, d?: Detalle) => { if (!contado) { contado = true; alFin?.(n, Math.max(1, Math.round((Date.now() - empezo) / 60000)), d); } };
+/** La nota al terminar. Al practicar se revisa aquí mismo; si cuenta, se revisa al volver a la actividad. */
+function cierre(caja: HTMLElement, a: Activity, d: Detalle, texto: string): void {
+  const n = notaJuego(a, d);
+  listo(n, d);
+  $('.ju-fin', caja)?.remove();
+  caja.insertAdjacentHTML('afterbegin', `<div class="ju-fin" role="group" aria-label="Resultado" tabindex="-1">${tarjeta(notaGrande(n), animo(n), texto, `${cuentaJuego(a, d)}<div class="al-pie corto">${alFin ? `<button class="btn btn-primary" type="button" data-seguir>Continuar${ico('arrow', 'ico-sm')}</button>` : `<button class="btn btn-ghost" type="button" data-otra>${ico('undo', 'ico-sm')}Intentar otra vez</button>${verRespuestas()}`}</div>${alFin ? '' : revisionJuego(a, d, { respuestas: true })}`, tonoNota(n), alFin ? 'Tu nota' : 'Nota de la práctica')}</div>`);
+  $('.ju-fin', caja)!.focus();
+}
 
 /** Pone la actividad en la página y la deja lista para usarse. */
 export function iniciar(caja: HTMLElement, a: Activity, fin?: Fin): void {
   alFin = fin; empezo = Date.now(); contado = false;
   caja.hidden = false;
-  if (a.juego === 'crucigrama') crucigrama(caja, a.pares ?? []);
+  if (a.juego === 'crucigrama') crucigrama(caja, a);
   else if (a.juego === 'tarjetas') tarjetas(caja, a.pares ?? []);
-  else relacionar(caja, a.pares ?? []);
+  else relacionar(caja, a);
   caja.onclick = (e) => { if ((e.target as HTMLElement).closest('[data-otra]')) iniciar(caja, a, fin); };
   caja.scrollIntoView({ block: 'nearest' });
 }
 
 // ---------- Relacionar ----------
-function relacionar(caja: HTMLElement, pares: Par[]): void {
+function relacionar(caja: HTMLElement, a: Activity): void {
+  const pares = a.pares ?? [], detalle: Detalle = pares.map((p) => [...p]);
   const boton = (t: string, k: number, lado: string) => `<button type="button" data-${lado}="${k}" aria-pressed="false">${rico(t)}</button>`;
   caja.innerHTML = `<section class="card card-pad ju"><p class="ju-ayuda">Toca un término y después su pareja.</p><div class="ju-rel"><div>${pares.map((p, k) => boton(p[0], k, 'izq')).join('')}</div><div>${mezclar(pares.map((p, k) => ({ p, k }))).map(({ p, k }) => boton(p[1], k, 'der')).join('')}</div></div><p class="sr-only" role="status"></p></section>`;
   let izq: HTMLElement | null = null, der: HTMLElement | null = null, bien = 0, mal = 0;
@@ -46,9 +57,9 @@ function relacionar(caja: HTMLElement, pares: Par[]): void {
     const par = [izq, der], ok = izq.dataset.izq === der.dataset.der, est = $('[role=status]', caja)!;
     izq = der = null;
     par.forEach((x) => { x.setAttribute('aria-pressed', 'false'); x.classList.add(ok ? 'bien' : 'mal'); });
-    if (ok) bien++; else { mal++; setTimeout(() => par.forEach((x) => x.classList.remove('mal')), 700); }
+    if (ok) bien++; else { mal++; detalle[Number(par[0].dataset.izq)].push(pares[Number(par[1].dataset.der)][1]); setTimeout(() => par.forEach((x) => x.classList.remove('mal')), 700); }
     est.textContent = ok ? 'Correcto' : 'No es su pareja';
-    if (bien === pares.length) { listo(nota20(bien / (bien + mal))); $('.ju-ayuda', caja)!.remove(); caja.insertAdjacentHTML('afterbegin', cierre(nota20(bien / (bien + mal)), mal ? `Las uniste todas con ${mal} ${mal === 1 ? 'error' : 'errores'}.` : 'Las uniste todas sin errores.')); $('.ex-fin', caja)!.focus(); }
+    if (bien === pares.length) { caja.innerHTML = ''; cierre(caja, a, detalle, mal ? `Las uniste todas con ${mal} ${mal === 1 ? 'error' : 'errores'}.` : 'Las uniste todas sin errores.'); }
   });
 }
 
@@ -67,11 +78,10 @@ function tarjetas(caja: HTMLElement, pares: Par[]): void {
 }
 
 // ---------- Crucigrama ----------
-const letras = (s: string) => s.toUpperCase().replace(/Ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'Ñ').replace(/[^A-ZÑ0-9]/g, '');
-interface Puesta { w: string; pista: string; f: number; c: number; v: boolean; n: number }
+interface Puesta { t: string; w: string; pista: string; f: number; c: number; v: boolean; n: number }
 /** Cruza las palabras por sus letras; la que no cruza con ninguna va suelta debajo. */
 export function armar(pares: Par[]): Puesta[] {
-  const xs = pares.map(([t, pista]) => ({ w: letras(t), pista })).filter((x) => x.w.length > 1).sort((a, b) => b.w.length - a.w.length);
+  const xs = pares.map(([t, pista]) => ({ t, w: letras(t), pista })).filter((x) => x.w.length > 1).sort((a, b) => b.w.length - a.w.length);
   const m = new Map<string, string>(), out: Puesta[] = [], k = (f: number, c: number) => `${f},${c}`;
   const cabe = (w: string, f: number, c: number, v: boolean): number => {
     const [df, dc] = v ? [1, 0] : [0, 1];
@@ -83,7 +93,7 @@ export function armar(pares: Par[]): Puesta[] {
     }
     return cruces === w.length ? 0 : cruces;
   };
-  const poner = (x: { w: string; pista: string }, f: number, c: number, v: boolean) => { [...x.w].forEach((l, i) => m.set(k(f + (v ? i : 0), c + (v ? 0 : i)), l)); out.push({ ...x, f, c, v, n: 0 }); };
+  const poner = (x: { t: string; w: string; pista: string }, f: number, c: number, v: boolean) => { [...x.w].forEach((l, i) => m.set(k(f + (v ? i : 0), c + (v ? 0 : i)), l)); out.push({ ...x, f, c, v, n: 0 }); };
   const lados = () => { const p = [...m.keys()].map((s) => s.split(',').map(Number)); return { f0: Math.min(...p.map((q) => q[0])), f1: Math.max(...p.map((q) => q[0])), c0: Math.min(...p.map((q) => q[1])), c1: Math.max(...p.map((q) => q[1])) }; };
   let cola = xs;
   while (cola.length) {
@@ -109,8 +119,8 @@ export function armar(pares: Par[]): Puesta[] {
   out.forEach((x) => { const s = k(x.f, x.c); if (!nums.has(s)) nums.set(s, nums.size + 1); x.n = nums.get(s)!; });
   return out;
 }
-function crucigrama(caja: HTMLElement, pares: Par[]): void {
-  const ps = armar(pares), alto = Math.max(...ps.map((p) => (p.v ? p.f + p.w.length : p.f + 1))), ancho = Math.max(...ps.map((p) => (p.v ? p.c + 1 : p.c + p.w.length)));
+function crucigrama(caja: HTMLElement, a: Activity): void {
+  const ps = armar(a.pares ?? []), alto = Math.max(...ps.map((p) => (p.v ? p.f + p.w.length : p.f + 1))), ancho = Math.max(...ps.map((p) => (p.v ? p.c + 1 : p.c + p.w.length)));
   const casillas = new Map<string, { l: string; n?: number }>();
   for (const p of ps) [...p.w].forEach((l, i) => { const s = `${p.f + (p.v ? i : 0)},${p.c + (p.v ? 0 : i)}`, x = casillas.get(s) ?? { l }; if (!i) x.n = p.n; casillas.set(s, x); });
   const pistas = (v: boolean, t: string) => { const xs = ps.filter((p) => p.v === v); return xs.length ? `<div><h3>${t}</h3><ol>${xs.map((p) => `<li value="${p.n}" data-p="${ps.indexOf(p)}"><button type="button">${esc(p.pista)} <small>(${p.w.length})</small></button></li>`).join('')}</ol></div>` : ''; };
@@ -135,9 +145,8 @@ function crucigrama(caja: HTMLElement, pares: Par[]): void {
   $('.ju-pistas', caja)!.addEventListener('click', (e) => { const li = (e.target as HTMLElement).closest<HTMLElement>('li'); if (li) { const p = ps[Number(li.dataset.p)]; vertical = p.v; casilla(p, 0)!.focus(); marca(casilla(p, 0)!); } });
   $('[data-revisar]', caja)!.addEventListener('click', () => {
     casillas.forEach((x, s) => { const i = $<HTMLInputElement>(`[data-s="${s}"]`, caja)!; i.classList.toggle('bien', i.value === x.l); i.classList.toggle('mal', !!i.value && i.value !== x.l); });
-    const ok = ps.filter((p) => [...p.w].every((l, i) => casilla(p, i)!.value === l)).length;
-    contado = false; listo(nota20(ok / ps.length));   // se puede corregir y volver a comprobar: vale la mejor
-    $('.ex-fin', caja)?.remove();
-    caja.insertAdjacentHTML('afterbegin', cierre(nota20(ok / ps.length), `${ok} de ${ps.length} palabras correctas.${ok < ps.length ? ' Corrige las casillas en rojo.' : ''}`)); $('.ex-fin', caja)!.focus();
+    const detalle = ps.map((p) => [p.t, p.pista, [...p.w].map((_, i) => casilla(p, i)!.value || '_').join('')]), ok = ps.filter((p, k) => detalle[k][2] === p.w).length;
+    contado = false;   // se puede corregir y volver a comprobar: vale la mejor
+    cierre(caja, a, detalle, `${ok} de ${ps.length} palabras correctas.${ok < ps.length ? ' Corrige las casillas en rojo.' : ''}`);
   });
 }
