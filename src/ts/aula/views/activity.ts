@@ -2,6 +2,7 @@
 import { nombreDe } from '../estructura';
 import { ico } from '../../core/icons';
 import { TYPES } from '../catalog';
+import { FORMATOS, formatoDeActividad, hoja } from '../formatos';
 import { fechaHora, fechaLarga, hora, relativo } from '../calendar';
 import { ES_PROFESOR } from '../../core/intranet';
 import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
@@ -41,9 +42,9 @@ const gradeClass = (g: number) => (g >= 18 ? 'g-ad' : g >= 14 ? 'g-a' : g >= 11 
 
 // ---------- Piezas comunes ----------
 function hero(c: ActivityCtx, chips: string): string {
-  const t = TYPES[c.a.type];
-  if (ES_PROFESOR) return `<header class="pa-hero cat-${t.cat}"><span class="ic">${ico(t.icon)}</span>
-    <div><span class="type">${t.name}${t.graded && c.a.juego !== 'tarjetas' ? ' · calificable' : ''}</span><h1>${esc(c.a.name)}</h1></div>
+  const t = TYPES[c.a.type], fm = formatoDeActividad(c.a);
+  if (ES_PROFESOR) return `<header class="pa-hero cat-${t.cat}"><span class="ic${fm ? ' con-fm' : ''}">${fm ? hoja(fm) : ico(t.icon)}</span>
+    <div><span class="type">${fm ? FORMATOS[fm].nombre : t.name}${t.graded && c.a.juego !== 'tarjetas' ? ' · calificable' : ''}</span><h1>${esc(c.a.name)}</h1></div>
     ${c.est === undefined ? `<button class="btn btn-ghost" type="button" data-edit-activity="${c.a.id}">${ico('edit', 'ico-sm')}${c.a.type === 'pizarra' ? 'Cambiar nombre' : 'Editar'}</button>` : ''}
     <p class="hero-chips">${c.a.hidden ? chip('eyeoff', 'Oculto para estudiantes', 'warn') : ''}${chips}</p></header>`;
   return `<header class="card act-hero cat-${t.cat}">

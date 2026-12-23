@@ -5,6 +5,8 @@ import { misAulas } from '../profesor/aulas';
 import type { AulaProf } from '../profesor/aulas';
 import { COMPETENCIAS, TYPES } from './catalog';
 import { MEET } from './data/quimica-3a';
+import { FORMATOS, hoja } from './formatos';
+import type { Formato } from './formatos';
 import { escucharPartes, leerPartes, prepararPartes } from './partes';
 import { corte, forma, nombreDe, parte, tramosDe, unidades } from './estructura';
 import { esc } from './render';
@@ -23,11 +25,16 @@ const cabeza = (id: string, icono: string, titulo: string, sub: string, idIcono 
 
 /** Todo lo que se puede agregar, a la vista: lo que hace el estudiante y lo que solo consulta. */
 const ELEGIR: [string, [ActivityType, string][]][] = [
-  ['Actividades', [['assign', 'Suben un trabajo y lo calificas'], ['quiz', 'Preguntas con nota automática'], ['h5p', 'Crucigrama o relacionar'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
-  ['Recursos', [['pizarra', 'Para presentar y escribir en clase'], ['file', 'PDF, Word, PowerPoint, imagen'], ['video', 'De YouTube o tu equipo'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
+  ['Actividades', [['assign', 'Entregan y calificas'], ['quiz', 'Con nota automática'], ['h5p', 'Crucigrama o relacionar'], ['forum', 'Debate o consultas'], ['live', 'Clase por Meet o Zoom'], ['survey', 'Opinión rápida del aula'], ['glossary', 'Términos entre todos']]],
+  ['Recursos', [['pizarra', 'Presenta y escribe en clase'], ['video', 'De YouTube o tu equipo'], ['url', 'Sitio web o simulador'], ['folder', 'Varios archivos juntos'], ['page', 'Texto escrito en el aula']]],
 ];
-export const elegirTipo = (): string => `<dialog class="win" id="win-chooser" aria-labelledby="win-chooser-t">${cabeza('win-chooser', 'plus', '¿Qué quieres agregar?', '')}
-  <div class="win-body pa-elegir">${ELEGIR.map(([t, xs]) => `<section><h3>${t}</h3><div>${xs.map(([id, d]) => `<button class="chooser-item cat-${TYPES[id].cat}" type="button" data-type="${id}"><span class="ic">${ico(TYPES[id].icon)}</span><span><b>${TYPES[id].name}</b><small>${d}</small></span></button>`).join('')}</div></section>`).join('')}</div></dialog>`;
+const ARCHIVOS: Formato[] = ['pdf', 'word', 'powerpoint', 'excel', 'imagen', 'audio', 'otro'];
+export const elegirTipo = (): string => {
+  const [act, rec] = ELEGIR.map(([t, xs]) => `<section><h3>${t}</h3><div>${xs.map(([id, d]) => `<button class="chooser-item cat-${TYPES[id].cat}" type="button" data-type="${id}"><span class="ic">${ico(TYPES[id].icon)}</span><span><b>${TYPES[id].name}</b><small>${d}</small></span></button>`).join('')}</div></section>`);
+  const arch = `<section class="el-arch"><h3>Archivos</h3><div>${ARCHIVOS.map((f) => `<button class="chooser-item" type="button" data-type="file" data-formato="${f}">${hoja(f)}<b>${FORMATOS[f].nombre}</b></button>`).join('')}</div></section>`;
+  return `<dialog class="win" id="win-chooser" aria-labelledby="win-chooser-t">${cabeza('win-chooser', 'plus', '¿Qué quieres agregar?', '')}
+  <div class="win-body pa-elegir">${act}${arch}${rec}</div></dialog>`;
+};
 
 export function formulario(): string {
   return `<dialog class="win corta" id="win-form" aria-labelledby="win-form-t"><form id="act-form" class="win-form">
@@ -57,7 +64,7 @@ export function formulario(): string {
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const con = (d: Date, h: number, m: number) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x; };
 /** Prepara el formulario: vacío para algo nuevo o con todo lo que ya tenía la actividad. */
-export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sala: string, us: Unit[], u: Unit | undefined, crear: (q: BankQuestion) => void): void {
+export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sala: string, us: Unit[], u: Unit | undefined, crear: (q: BankQuestion) => void, fm?: Formato): void {
   const entrega = CON_ENTREGA.includes(type);
   const ver: Record<string, boolean> = { enlace: CON_ENLACE.includes(type), desde: entrega || type === 'live', entrega, examen: type === 'quiz', minutos: type === 'quiz' || type === 'live', grabacion: type === 'live', dentro: type === 'url', solo: type === 'forum', formato: type === 'page' };
   document.querySelectorAll<HTMLElement>('#act-form [data-solo]').forEach((x) => { x.hidden = !ver[x.dataset.solo!]; });
@@ -65,6 +72,7 @@ export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sal
   $('#f-from-t')!.textContent = type === 'live' ? 'Fecha y hora' : 'Disponible desde';
   $('#f-due-t')!.textContent = type === 'assign' ? 'Fecha de entrega' : 'Cierra';
   $('#f-url-h')!.textContent = type === 'live' ? 'Sala de Meet o Zoom.' : type === 'video' ? 'De YouTube, Vimeo o Drive.' : type === 'url' ? '' : 'Opcional: si el archivo está en Drive, pega aquí su enlace.';
+  $('#act-form')!.classList.toggle('con-archivo', type === 'file');
   $('#win-form-note')!.textContent = '';
   $('#f-error')!.hidden = true;
   campo('f-name').value = a?.name ?? '';
@@ -74,7 +82,7 @@ export function llenar(type: ActivityType, w: Week, a: Activity | undefined, sal
   campo('f-due').value = local(a?.close ?? a?.due ?? con(w.end, 23, 59));
   campo('f-min').value = String(a?.minutes ?? (type === 'live' ? 90 : 20)); campo('f-int').value = String(a?.attempts ?? 1); $('#f-min-t')!.textContent = type === 'live' ? 'Duración en minutos' : 'Minutos';
   campo('f-grab').value = a?.grabacion ?? ''; campo('f-dentro').checked = !!a?.dentro; campo('f-solo').checked = !!a?.soloDocente;
-  prepararPartes(type, a, us, u, crear);
+  prepararPartes(type, a, us, u, crear, fm);
   const [c, d] = (a?.competency ?? 'C1 · D1').split(' · ');
   campo('f-comp').value = c; campo('f-des').value = d ?? 'D1';
 }

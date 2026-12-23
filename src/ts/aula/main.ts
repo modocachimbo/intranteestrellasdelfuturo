@@ -1,6 +1,8 @@
 /* Aula virtual: estado, rutas (#b4, #s30, #a-12, #participantes…), modo edición y ventanas. */
 import { ES_PROFESOR, VACIA, db } from '../core/intranet';
 import { TYPES } from './catalog';
+import { FORMATOS, formatoDeActividad, hoja } from './formatos';
+import type { Formato } from './formatos';
 import { fechaHora, hora, now as nowFn, today } from './calendar';
 import { QUIMICA_3A } from './data/quimica-3a';
 import { BANK } from './data/extras';
@@ -362,7 +364,7 @@ function filterChooser(f: string, q = ''): void {
 const toLocalInput = (d: Date, h: number, m: number) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
-function openForm(type: ActivityType, weekId: string, edit?: Activity): void {
+function openForm(type: ActivityType, weekId: string, edit?: Activity, elegido?: Formato): void {
   const t = TYPES[type];
   const w = WEEKS.find((x) => x.id === weekId)!;
   currentType = type;
@@ -372,7 +374,10 @@ function openForm(type: ActivityType, weekId: string, edit?: Activity): void {
   $('#win-form-sub')!.textContent = `En: ${nombreDe(w)} · ${w.title}`;
   $('#win-form-ic')!.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#i-${t.icon}"></use></svg>`;
   if (ES_PROFESOR) {
-    llenar(type, w, edit && { ...edit, preguntas: ['quiz', 'survey'].includes(type) ? preguntasDe(edit) : undefined }, store.enlace, course.periods.flatMap((p) => p.units), unidadDe(w), guardarPregunta);
+    const fm = edit ? formatoDeActividad(edit) : elegido;
+    if (fm) { $('#win-form-t')!.textContent = `${edit ? 'Editar' : 'Agregar'}: ${fm === 'pdf' ? 'PDF' : ['word', 'powerpoint', 'excel'].includes(fm) ? FORMATOS[fm].nombre : FORMATOS[fm].nombre.toLowerCase()}`; $('#win-form-ic')!.innerHTML = hoja(fm); }
+    $('#win-form-ic')!.classList.toggle('con-fm', !!fm);
+    llenar(type, w, edit && { ...edit, preguntas: ['quiz', 'survey'].includes(type) ? preguntasDe(edit) : undefined }, store.enlace, course.periods.flatMap((p) => p.units), unidadDe(w), guardarPregunta, fm);
     if (chooser.open) chooser.close();
     form.showModal(); setTimeout(() => $('#f-name')?.focus(), 50);
     return;
@@ -908,7 +913,7 @@ document.addEventListener('click', (e) => {
   const tabF = el.closest<HTMLElement>('.chooser-tabs [data-filter]');
   if (tabF) { filterChooser(tabF.dataset.filter!, ($('#chooser-q') as HTMLInputElement).value); return; }
   const item = el.closest<HTMLElement>('.chooser-item');
-  if (item && target) { openForm(item.dataset.type as ActivityType, target.weekId); return; }
+  if (item && target) { openForm(item.dataset.type as ActivityType, target.weekId, undefined, item.dataset.formato as Formato | undefined); return; }
 
   const mn = mano();
   if (mn && clicContenido(el, mn)) return;

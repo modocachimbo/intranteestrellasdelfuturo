@@ -1,6 +1,7 @@
 /* El aula del profesor como la usa el estudiante.
    - Con su cuenta (`yo`): resuelve, entrega, escribe y ve su nota.
    - Con el ojito, desde la cuenta del profesor: la misma vista en general, sin datos de nadie y sin guardar nada. */
+import { iconoArchivo } from './formatos';
 import { ico } from '../core/icons';
 import { peso } from './archivos';
 import { fechaHora, relativo } from './calendar';
@@ -56,7 +57,7 @@ export function entrega(a: Activity, now: Date, yo?: Yo, m?: MiEstado): string {
   }
   // Tarea
   const devuelta = m?.rv?.state === 'returned', mira = !!yo?.mira;
-  const suyo = mio && (mio.adjuntos?.length || mio.texto) ? `<div class="co-adj co-mio">${mio.texto ? `<p class="desc">${esc(mio.texto)}</p>` : ''}${(mio.adjuntos ?? []).length ? `<ul class="file-list co-arch">${mio.adjuntos!.map((x) => `<li><span class="ic">${ico('file')}</span><span class="grow">${esc(x.name)}<small>${peso(x.size)}</small></span></li>`).join('')}</ul>` : ''}</div>` : '';
+  const suyo = mio && (mio.adjuntos?.length || mio.texto) ? `<div class="co-adj co-mio">${mio.texto ? `<p class="desc">${esc(mio.texto)}</p>` : ''}${(mio.adjuntos ?? []).length ? `<ul class="file-list co-arch">${mio.adjuntos!.map((x) => `<li><span class="ic con-fm">${iconoArchivo(x)}</span><span class="grow">${esc(x.name)}<small>${peso(x.size)}</small></span></li>`).join('')}</ul>` : ''}</div>` : '';
   const ver = yo && (n !== undefined || devuelta) ? `<a class="btn btn-ghost" href="#e-${a.id}-${yo.i}">${ico('eye', 'ico-sm')}Ver comentarios y correcciones</a>` : '';
   if (n !== undefined) return tarjeta(nota, 'Tu nota', esc(m!.rv?.feedback || m!.sub.feedback || 'Tu docente ya la revisó.'), `${suyo}${ver}`, '');
   const form = mira ? '' : `<form class="card card-pad ent" id="entrega-form"><h2 class="sec-t">${ico('upload', 'ico-sm')}${hecho || devuelta ? 'Cambiar mi entrega' : 'Tu trabajo'}</h2>

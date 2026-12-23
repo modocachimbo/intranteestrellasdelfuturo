@@ -1,8 +1,10 @@
 /* Lo que lleva por dentro cada actividad del profesor, dentro del formulario de agregar y editar:
    preguntas del examen o la encuesta, palabras del juego, términos del glosario y archivos. */
 import { ico } from '../core/icons';
-import { clase, formato, guardarArchivo, MAXIMO, peso } from './archivos';
+import { formato, guardarArchivo, MAXIMO, peso } from './archivos';
 import { BANK } from './data/extras';
+import { FORMATOS, iconoArchivo } from './formatos';
+import type { Formato } from './formatos';
 import { JUEGOS } from './jugar';
 import { editorPregunta, filas, leerFilas, leerPregunta, respuesta, sirve } from './preguntas';
 import { esc } from './render';
@@ -16,14 +18,14 @@ const CON_ARCHIVOS: Partial<Record<ActivityType, [string, string, string]>> = {
   page: ['Imágenes', 'image/*', 'Aparecen debajo del texto.'],
   assign: ['Material de apoyo', '', 'Opcional. Por ejemplo, la ficha que deben resolver.'],
 };
-let tipo: ActivityType = 'assign';
+let tipo: ActivityType = 'assign', formato0: Formato | undefined;
 let preguntas: BankQuestion[] = [], adjuntos: Adjunto[] = [], pares: Par[] = [], juego: Juego = 'relacionar', autores = new Map<string, string>();
 let editando: number | 'nueva' | 'banco' | null = null;
 let unidades: Unit[] = [], unidad = 1, alCrear: (q: BankQuestion) => void = () => { /* se asigna al abrir */ }, subiendo = 0;
 
 /** Prepara las partes de una actividad nueva o de la que se va a editar. */
-export function prepararPartes(t: ActivityType, a: Activity | undefined, us: Unit[], u: Unit | undefined, crear: (q: BankQuestion) => void): void {
-  tipo = t; unidades = us; unidad = u?.number ?? 1; alCrear = crear; editando = null; subiendo = 0;
+export function prepararPartes(t: ActivityType, a: Activity | undefined, us: Unit[], u: Unit | undefined, crear: (q: BankQuestion) => void, f?: Formato): void {
+  tipo = t; formato0 = f; unidades = us; unidad = u?.number ?? 1; alCrear = crear; editando = null; subiendo = 0;
   preguntas = (a?.preguntas ?? []).map((q) => ({ ...q })); adjuntos = [...(a?.adjuntos ?? [])]; juego = a?.juego ?? 'relacionar';
   pares = t === 'glossary' ? (a?.terminos ?? []).map((x) => [x.t, x.d] as Par) : [...(a?.pares ?? [])];
   autores = new Map((a?.terminos ?? []).map((x) => [x.t, x.por]));
@@ -45,8 +47,8 @@ function pintar(): void {
       ${titulo('Palabras y pistas', 'Con las mismas palabras puedes cambiar de tipo cuando quieras.')}${filas(pares, 'Palabra', 'Pista o significado', 3)}`;
   } else if (tipo === 'glossary') h = titulo('Términos', 'Puedes empezar con algunos y seguir agregando.') + filas(pares, 'Término', 'Significado', 1);
   else if (CON_ARCHIVOS[tipo]) {
-    const [t, acepta, d] = CON_ARCHIVOS[tipo]!;
-    h = titulo(t, d) + `<ul class="pp-arch">${adjuntos.map((x, i) => `<li>${ico(clase(x) === 'video' ? 'video' : 'file')}<span><b>${esc(x.name)}</b><small>${formato(x)} · ${peso(x.size)}</small></span><button class="icon-btn" type="button" data-pp-sacar="${i}" aria-label="Quitar ${esc(x.name)}">${ico('trash', 'ico-sm')}</button></li>`).join('')}</ul>
+    const fm = tipo === 'file' && formato0 ? FORMATOS[formato0] : undefined, [t, acepta, d] = fm ? [fm.nombre, fm.ext.map((x) => `.${x}`).join(','), fm.ayuda] : CON_ARCHIVOS[tipo]!;
+    h = titulo(t, d) + `<ul class="pp-arch">${adjuntos.map((x, i) => `<li>${iconoArchivo(x)}<span><b>${esc(x.name)}</b><small>${formato(x)} · ${peso(x.size)}</small></span><button class="icon-btn" type="button" data-pp-sacar="${i}" aria-label="Quitar ${esc(x.name)}">${ico('trash', 'ico-sm')}</button></li>`).join('')}</ul>
       <label class="pp-subir">${ico('upload')}<span><b>${subiendo ? 'Guardando…' : adjuntos.length ? (tipo === 'file' || tipo === 'video' ? 'Cambiar por otro' : 'Agregar otro') : 'Elegir de tu equipo'}</b><small>o arrástralo aquí · hasta ${peso(MAXIMO)}</small></span><input type="file" id="f-archivos"${acepta ? ` accept="${acepta}"` : ''}${tipo === 'file' || tipo === 'video' ? '' : ' multiple'}></label><p class="pa-error" id="f-arch-error" role="alert" hidden></p>`;
   }
   f.innerHTML = h; f.hidden = !h;
@@ -89,7 +91,7 @@ export function leerPartes(oculta: boolean): { x: Partial<Activity> } | { error:
     return pares.length >= 3 || oculta ? { x: { juego: j, pares } } : { error: 'Escribe al menos tres palabras con su pista.' };
   }
   if (tipo === 'glossary') return pares.some((p) => !p[0] || !p[1]) ? { error: 'Hay un término sin significado.' } : { x: { terminos: pares.map(([t, d]) => ({ t, d, por: autores.get(t) ?? 'Prof. Javier Rojas' })) } };
-  return { x: CON_ARCHIVOS[tipo] ? { adjuntos } : {} };
+  return { x: CON_ARCHIVOS[tipo] ? { adjuntos, ...(tipo === 'file' && formato0 ? { formato: formato0 } : {}) } : {} };
 }
 
 export function escucharPartes(): void {

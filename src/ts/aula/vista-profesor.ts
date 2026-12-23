@@ -4,6 +4,7 @@ import { ico } from '../core/icons';
 import { ES_PROFESOR } from '../core/intranet';
 import { misAulas } from '../profesor/aulas';
 import { TYPES } from './catalog';
+import { FORMATOS, formatoDeActividad, hoja } from './formatos';
 import { rangeShort } from './calendar';
 import { corte, cuantas, forma, nombreDe, parte, unidades } from './estructura';
 import { bienvenida, portada } from './portada';
@@ -74,11 +75,12 @@ export function curso(d: Datos): string {
     <main class="li-cuerpo" id="aula-content">${cabeza}${cuerpo}</main></div>`;
 }
 
+const icono = (a: Activity) => { const f = formatoDeActividad(a); return f ? `<span class="ic con-fm">${hoja(f)}</span>` : `<span class="ic">${ico(TYPES[a.type].icon)}</span>`; };
 /** Dentro de un recurso o actividad: arriba el camino de regreso y debajo, en dos columnas, lo demás de la semana. */
 export function dentro(w: Week, acts: Activity[], abierta: Activity, html: string): string {
   const i = acts.findIndex((a) => a.id === abierta.id);
   return `<main class="pa-dentro g-${color}"><a class="ind-v" href="#${w.number ? w.id : 'semana0'}">${ico('arrow', 'ico-sm')}${w.number ? `<b>${nombreDe(w)}</b>` : ''}${esc(w.title)}</a>
     ${html}
     ${acts.length > 1 ? `<nav class="pa-otros" aria-labelledby="otros-t"><h2 id="otros-t">${w.number ? `Todo ${{ semana: 'de esta semana', tema: 'de este tema', clase: 'de esta clase' }[forma.parte]}` : 'Todo de la presentación'}</h2>
-      <ol>${acts.map((a, k) => `<li><a href="#a-${a.id}" class="cat-${TYPES[a.type].cat}${a.hidden ? ' oculta' : ''}"${k === i ? ' aria-current="page"' : ''}><span class="ic">${ico(TYPES[a.type].icon)}</span><span class="t">${esc(a.name)}<small>${TYPES[a.type].name}</small></span>${k === i ? '<em>Estás aquí</em>' : k === i + 1 ? '<em class="sigue">Sigue</em>' : ''}</a></li>`).join('')}</ol></nav>` : ''}</main>`;
+      <ol>${acts.map((a, k) => `<li><a href="#a-${a.id}" class="cat-${TYPES[a.type].cat}${a.hidden ? ' oculta' : ''}"${k === i ? ' aria-current="page"' : ''}>${icono(a)}<span class="t">${esc(a.name)}<small>${FORMATOS[formatoDeActividad(a)!]?.nombre ?? TYPES[a.type].name}</small></span>${k === i ? '<em>Estás aquí</em>' : k === i + 1 ? '<em class="sigue">Sigue</em>' : ''}</a></li>`).join('')}</ol></nav>` : ''}</main>`;
 }

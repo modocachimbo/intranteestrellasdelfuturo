@@ -2,6 +2,7 @@
 import { ico } from '../core/icons';
 import { ES_PROFESOR } from '../core/intranet';
 import { CATEGORIES, COMPETENCIAS, TYPES } from './catalog';
+import { FORMATOS, formatoDeActividad, hoja } from './formatos';
 import { rangeLong, rangeShort } from './calendar';
 import type { Activity, Course, Period, Unit, Week } from './types';
 
@@ -104,16 +105,16 @@ export function indexPanel(c: Course, view: string, today: Date, allWeeks: Week[
 
 // ---------- Actividades ----------
 export function activity(x: Activity): string {
-  const t = TYPES[x.type];
+  const t = TYPES[x.type], fm = ES_PROFESOR ? formatoDeActividad(x) : undefined;
   const stat = x.stat ? (() => { const [n, ...r] = x.stat!.split(' '); return `<span class="stat">${esc(n)}<small>${esc(r.join(' '))}</small></span>`; })() : '';
   const comp = t.graded && x.competency ? `<span class="chip-comp">${esc(x.competency)}</span>` : '';
   return `<li class="act cat-${t.cat}${x.hidden ? ' hidden-act' : ''}" id="${x.id}" data-id="${x.id}" data-type="${x.type}">
     <span class="drag edit-only" title="Mover">${ico('drag')}</span>
-    <span class="ic">${ico(t.icon)}</span>
+    <span class="ic${fm ? ' con-fm' : ''}">${fm ? hoja(fm) : ico(t.icon)}</span>
     <div class="info">
-      <span class="type">${t.name}${t.graded && x.juego !== 'tarjetas' ? ' · calificable' : ''}${comp}</span>
+      <span class="type">${fm ? FORMATOS[fm].nombre : t.name}${t.graded && x.juego !== 'tarjetas' ? ' · calificable' : ''}${comp}</span>
       <a class="name" href="#a-${x.id}">${esc(x.name)}</a>
-      ${x.info ? `<div class="dates"><span>${ico('clock')}${esc(x.info)}</span></div>` : ''}
+      ${x.info ? `<div class="dates"><span>${fm ? '' : ico('clock')}${esc(fm ? x.info.replace(/^[A-Z0-9]{2,5} · /, '') : x.info)}</span></div>` : ''}
       ${x.restriction ? `<span class="restrict">${ico('lock')}${esc(x.restriction)}</span>` : ''}
       ${x.hidden ? `<span class="restrict muted">${ico('eyeoff')}Oculto para estudiantes</span>` : ''}
     </div>

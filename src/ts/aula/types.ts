@@ -30,6 +30,8 @@ export interface Activity {
   hidden?: boolean;
   /** Competencia y desempeño a los que va la nota (si es calificable). */
   competency?: string;
+  /** Formato elegido al crear un archivo: pdf, word, excel… (ver formatos.ts). */
+  formato?: string;
   /** Indicaciones o descripción (texto). */
   description?: string;
 

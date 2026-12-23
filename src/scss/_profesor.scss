@@ -5,7 +5,7 @@ $corte: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 1
 html:root[data-diseno='profesor'] {
   --f-titulo: 'Barlow Condensed', 'Arial Narrow', sans-serif; --f-texto: 'Nunito', system-ui, sans-serif;
   --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 14px; --menu-w: 256px;
-  --g-lima: var(--n-principal); --g-oro: #FFC800; --g-cielo: #4CC3FF; --g-uva: #B98AFF; --g-rojo: #FF6B6B; --g-naranja: #FF9A3D;
+  --g-lima: var(--n-principal); --g-oro: #FFC800; --g-cielo: #4CC3FF; --g-uva: #B98AFF; --g-rojo: #FF6B6B; --g-naranja: #FF9A3D; --g-verde: #35C97A; --g-rosa: #FF7AB8; --g-gris: #A9A3C2;
 
   body { background: var(--n-fondo); }
   h1, h2 { font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: 0; line-height: 1.05; }
@@ -157,10 +157,18 @@ html:root[data-diseno='profesor'] {
 
   // Lo que pide atención en la lista se ve de lejos; lo demás baja la voz
   .pa-semana .act { .stat { color: var(--n-texto-2); font-weight: 800; small { color: var(--n-texto-3); font-weight: 700; } &.ojo { padding: 5px 12px; border-radius: 7px; background: color-mix(in srgb, var(--g-rojo) 20%, var(--n-sup)); color: #FFB3B3; font-size: 17px; font-weight: 900; line-height: 1.15; text-align: center; small { color: inherit; font-size: 12px; } } } &:hover { border-color: color-mix(in srgb, var(--cat) 55%, #fff); } }
-  .pa-elegir { display: grid; gap: 16px; h3 { margin: 0 0 8px; font: 800 14px/1 var(--f-texto); color: var(--n-texto-2); text-transform: none; } section > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Iconos de formato: hoja con su dibujo y la etiqueta PDF, DOC, PPT… */
+  .fm { display: block; flex: none; width: 34px; height: 34px; overflow: visible; color: var(--fm); .p { fill: color-mix(in srgb, var(--fm) 16%, var(--n-sup)); stroke: var(--fm); stroke-width: 1.6; stroke-linejoin: round; } .d { fill: color-mix(in srgb, var(--fm) 55%, var(--n-sup)); } .e { fill: var(--fm); } text { fill: var(--n-fondo); font: 900 9.5px/1 'Barlow Condensed', sans-serif; letter-spacing: .3px; } }
+  @each $c in rojo, cielo, naranja, verde, uva, rosa, oro, gris { .fm-#{$c} { --fm: var(--g-#{$c}); } }
+  .con-fm { background: none !important; }
+  #act-form.con-archivo #f-partes { order: -1; margin: 0; padding: 0; border: 0; } #act-form.con-archivo #f-desc { min-height: 64px; }   /* en un archivo, lo primero es subirlo */
+  #win-chooser { width: min(1080px, calc(100vw - 32px)); }
+  .pa-elegir .el-arch > div { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .pa-elegir .el-arch .chooser-item { flex-direction: column; justify-content: center; gap: 7px; min-height: 92px; padding: 10px 4px; text-align: center; .fm { width: 44px; height: 44px; } b { font-size: 14.5px; } }
+  .pa-elegir { display: grid; gap: 16px; h3 { margin: 0 0 8px; font: 800 14px/1 var(--f-texto); color: var(--n-texto-2); text-transform: none; } section > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
     .chooser-item { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; min-height: 62px; padding: 8px 10px; border-radius: 9px; background: var(--n-fondo); border-color: var(--n-borde); text-align: left; &:hover, &:focus-visible { transform: none; box-shadow: none; border-color: color-mix(in srgb, var(--cat) 55%, #fff); background: var(--n-alto); }
       .ic { width: 42px; height: 42px; flex: none; border-radius: 9px; } b { display: block; color: var(--n-texto); font-size: 15.5px; font-weight: 900; line-height: 1.2; } small { color: var(--n-texto-2); font-size: 13px; font-weight: 600; line-height: 1.25; } } }
-  @media (max-width: 760px) { .pa-elegir { padding: 14px; section > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chooser-item { min-height: 56px; small { display: none; } .ic { width: 36px; height: 36px; } b { font-size: 14.5px; } } } }
+  @media (max-width: 760px) { .pa-elegir { padding: 14px; section > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chooser-item { min-height: 56px; small { display: none; } .ic { width: 36px; height: 36px; } b { font-size: 14.5px; } } .el-arch > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } .el-arch .chooser-item b { font-size: 12.5px; } } }
 
   // Lo que va dentro de cada actividad: formulario (pp, pe), página (co), examen (ex) y juegos (ju)
   @mixin campo { width: 100%; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--n-borde-2); border-radius: 8px; background: var(--n-fondo); color: var(--n-texto); font: 500 14.5px var(--f-texto); &:focus { outline: none; border-color: var(--n-principal); } }

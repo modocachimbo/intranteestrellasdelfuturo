@@ -1,4 +1,5 @@
 /* Formulario con el que el estudiante entrega una tarea desde su cuenta. */
+import { iconoArchivo } from './formatos';
 import { ico } from '../core/icons';
 import { formato, guardarArchivo, MAXIMO, peso } from './archivos';
 import { entregaDe, guardarEntrega } from './entregas';
@@ -13,7 +14,7 @@ export function conectarEntrega(a: Activity, yo: Student, ahora: Date, listo: ()
   let xs: Adjunto[] = [...(previa?.adjuntos ?? [])], subiendo = 0;
   const lista = f.querySelector('#ent-lista')!, err = f.querySelector<HTMLElement>('#ent-error')!;
   const mal = (t: string) => { err.textContent = t; err.hidden = !t; };
-  const pinta = () => { lista.innerHTML = xs.map((x, i) => `<li>${ico('file')}<span><b>${esc(x.name)}</b><small>${formato(x)} · ${peso(x.size)}</small></span><button class="icon-btn" type="button" data-ent-quitar="${i}" aria-label="Quitar ${esc(x.name)}">${ico('trash', 'ico-sm')}</button></li>`).join(''); };
+  const pinta = () => { lista.innerHTML = xs.map((x, i) => `<li>${iconoArchivo(x)}<span><b>${esc(x.name)}</b><small>${formato(x)} · ${peso(x.size)}</small></span><button class="icon-btn" type="button" data-ent-quitar="${i}" aria-label="Quitar ${esc(x.name)}">${ico('trash', 'ico-sm')}</button></li>`).join(''); };
   pinta();
   f.querySelector<HTMLInputElement>('#ent-archivos')!.addEventListener('change', async (e) => {
     const el = e.target as HTMLInputElement, fs = [...(el.files ?? [])], grande = fs.find((x) => x.size > MAXIMO);

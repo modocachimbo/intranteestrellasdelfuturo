@@ -7,6 +7,7 @@ import { cuantosVieron, entregaDe, entregasDe, guardarEntrega } from '../entrega
 import { ENCUESTA, GLOSARIO, forumPosts, quizQuestions } from '../data/extras';
 import { esPropia, rng, shortName } from '../data/students';
 import { JUEGOS, iniciar } from '../jugar';
+import { iconoArchivo } from '../formatos';
 import { InkViewer } from '../pdfink';
 import { hojasDe, vestir } from '../pizarra/hoja';
 import { respuesta } from '../preguntas';
@@ -20,8 +21,7 @@ const falta = (a: Activity, est: boolean, t: string, b: string) => `<section cla
 const https = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : '');
 
 // ---------- Archivos ----------
-const icono = (x: Adjunto) => ({ pdf: 'file', imagen: 'eye', video: 'video', audio: 'megaphone', otro: 'file' })[clase(x)];
-const lista = (xs: Adjunto[]) => `<ul class="file-list co-arch">${xs.map((x) => `<li><span class="ic">${ico(icono(x))}</span><span class="grow">${esc(x.name)}<small>${formato(x)} · ${peso(x.size)}</small></span>${clase(x) !== 'otro' && xs.length > 1 ? `<button class="btn btn-ghost" type="button" data-ver="${x.id}">${ico('eye', 'ico-sm')}Ver</button>` : ''}<button class="btn btn-ghost" type="button" data-bajar="${x.id}">${ico('download', 'ico-sm')}Descargar</button></li>`).join('')}</ul>`;
+const lista = (xs: Adjunto[]) => `<ul class="file-list co-arch">${xs.map((x) => `<li><span class="ic con-fm">${iconoArchivo(x)}</span><span class="grow">${esc(x.name)}<small>${formato(x)} · ${peso(x.size)}</small></span>${clase(x) !== 'otro' && xs.length > 1 ? `<button class="btn btn-ghost" type="button" data-ver="${x.id}">${ico('eye', 'ico-sm')}Ver</button>` : ''}<button class="btn btn-ghost" type="button" data-bajar="${x.id}">${ico('download', 'ico-sm')}Descargar</button></li>`).join('')}</ul>`;
 export const adjuntosDe = (a: Activity): string => (a.adjuntos?.length ? `<div class="co-adj">${lista(a.adjuntos)}<div class="co-visor" hidden></div></div>` : '');
 function archivos(a: Activity, est: boolean): string {
   const xs = a.adjuntos ?? [], url = https(a.url);
