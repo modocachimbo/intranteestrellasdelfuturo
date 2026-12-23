@@ -36,6 +36,7 @@ import { ME_INDEX } from '../student/data';
 import { studentView } from './views/student';
 import type { Review } from './reviews';
 import { conNotas, gradedColumns } from './notas';
+import { informesProfesor, participantesProfesor } from './views/aula-profesor';
 import { alMostrarNotas } from './views/calificaciones-profesor';
 import { bankRow, bankView, csv, gradebookView, participantsView, questionDialog, reportsView } from './views/tabs';
 import { Store, allWeeks } from './store';
@@ -234,10 +235,10 @@ function render(): void {
     if (i < 0) { state.route = 'curso'; render(); return; }
     const html = activityView({ a: list[i].a, week: list[i].week, prev: list[i - 1] ?? null, next: list[i + 1] ?? null, now: NOW, pie: PIE, hoja: state.hoja });
     body = ES_PROFESOR ? conIndice(list[i].week, list[i].a, html) : `<div class="page-pad">${html}</div>`;
-  } else if (r === 'participantes') { tab = r; body = `<div class="page-pad">${participantsView(course)}</div>`; }
+  } else if (r === 'participantes') { tab = r; body = `<div class="page-pad">${ES_PROFESOR ? participantesProfesor(course, currentPeriodObj(), NOW) : participantsView(course)}</div>`; }
   else if (r === 'calificaciones') { tab = r; body = `<div class="page-pad">${gradebookView(course, ES_PROFESOR ? libro() : currentPeriodObj(), NOW)}</div>`; }
   else if (r === 'banco') { tab = r; body = `<div class="page-pad">${bankView()}</div>`; }
-  else if (r === 'informes') { tab = r; body = `<div class="page-pad">${reportsView(course, ES_PROFESOR ? libro() : currentPeriodObj(), NOW)}</div>`; }
+  else if (r === 'informes') { tab = r; body = `<div class="page-pad">${ES_PROFESOR ? informesProfesor(course, libro(), NOW) : reportsView(course, currentPeriodObj(), NOW)}</div>`; }
   else body = courseShell();
   root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo)) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);

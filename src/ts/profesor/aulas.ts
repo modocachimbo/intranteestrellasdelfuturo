@@ -15,7 +15,7 @@ export type Grupo = 'lima' | 'oro' | 'cielo' | 'uva';
 export interface AulaProf { id: string; sede: Sede; corto: string; seccion: string; anio: string; grado: string; largo: string; n: number; revisar: number; notas: number; hora: string; g: Grupo; lista: boolean }
 
 /** Datos de ejemplo hasta conectar las notas y el horario: por revisar, % de notas registradas y primera clase de la semana. */
-const EJEMPLO: Record<string, [number, number, string]> = { 'mazo-s1-A': [2, 82, 'Lun 09:35'], 'mazo-s2-A': [4, 74, 'Mar 09:35'], 'mazo-s2-B': [0, 90, 'Mié 11:20'], 'mazo-s3-A': [3, 61, 'Lun 07:50'], 'mazo-s4-A': [1, 55, 'Mar 13:00'], 'mazo-s5-A': [2, 48, 'Lun 11:20'], 'sanmartin-s3-A': [5, 66, 'Lun 14:15'], 'sanmartin-s4-B': [0, 71, ''] };
+const EJEMPLO: Record<string, [number, number, string]> = { 'mazo-s1-A': [2, 82, 'Lun 07:45'], 'mazo-s2-A': [4, 74, 'Mar 07:45'], 'mazo-s2-B': [0, 90, 'Mar 10:20'], 'mazo-s3-A': [3, 61, 'Lun 10:20'], 'mazo-s4-A': [1, 55, 'Mié 10:20'], 'mazo-s5-A': [2, 48, 'Jue 07:45'], 'sanmartin-s3-A': [5, 66, 'Lun 14:15'], 'sanmartin-s4-B': [0, 71, ''] };
 /** Única sección que ya tiene su aula virtual armada. */
 const CON_AULA = 'mazo-s3-A';
 const GRUPOS: Grupo[] = ['lima', 'lima', 'oro', 'cielo', 'uva', 'oro'];
@@ -51,9 +51,6 @@ export function escucharColegios(pintar: () => void): void {
   });
 }
 export const visibles = () => { const c = colegioElegido(); return misAulas().filter((a) => !c || a.sede.id === c); };
-
-export const elemento = (a: AulaProf, conColegio = false) => `<a class="pf-elem g-${a.g}" href="${enlaceAula(a)}" aria-label="${esc(`${INTRANET.lugar} ${a.grado}, ${a.sede.name}: ${a.n} estudiantes, ${a.revisar} por revisar, ${a.notas} % de notas`)}">
-  <span class="n">${a.n}</span>${a.revisar ? `<span class="r">${a.revisar} por revisar</span>` : '<span class="r ok">al día</span>'}<b>${esc(a.corto)}</b><span class="t">${esc(conColegio ? a.sede.name : INTRANET.lugar)}</span><span class="p"><i style="width:${a.notas}%"></i></span><small>Notas ${a.notas} %</small></a>`;
 
 // ---------- Páginas ----------
 const grupos = (pinta: (a: AulaProf) => string, clase: string) => {

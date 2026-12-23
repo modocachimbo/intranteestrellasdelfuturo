@@ -6,6 +6,7 @@ import { QUIMICA_3A } from '../aula/data/quimica-3a';
 import { STUDENTS, esPropia, rng, submissionsFor } from '../aula/data/students';
 import { getReview } from '../aula/reviews';
 import { Store, allWeeks } from '../aula/store';
+import { conNotas, gradedColumns, promedio as media, vale } from '../aula/notas';
 import { nombreTipo } from '../aula/examen/config';
 import type { Activity, Submission } from '../aula/types';
 
@@ -67,7 +68,7 @@ export const promedio = (xs: (number | null)[]) => { const v = xs.filter((x): x 
 
 // ---------- Tareas ----------
 export type EstadoTarea = 'pendiente' | 'entregada' | 'calificada' | 'devuelta' | 'vencida';
-export interface Tarea { id: string; curso: Curso; name: string; tipo: 'Tarea' | 'Examen virtual' | 'Cuestionario' | 'Actividad interactiva'; due?: Date; estado: EstadoTarea; nota?: number; when?: string; href?: string; semana?: number }
+export interface Tarea { id: string; curso: Curso; name: string; tipo: 'Tarea' | 'Examen virtual' | 'Cuestionario' | 'Actividad interactiva'; due?: Date; estado: EstadoTarea; nota?: number; when?: string; href?: string; semana?: number; abre?: Date; puesta?: Date; comentario?: string }
 
 function estadoDe(a: Activity, sub: Submission): { estado: EstadoTarea; nota?: number } {
   if (sub.oculta && sub.status !== 'open' && sub.status !== 'missing') return { estado: 'entregada' };   // el docente todavía no muestra los resultados
@@ -79,11 +80,37 @@ function estadoDe(a: Activity, sub: Submission): { estado: EstadoTarea; nota?: n
   return sub.grade !== undefined ? { estado: 'calificada', nota: sub.grade } : { estado: 'entregada' };
 }
 
+/** Cuándo salió la nota: el día que la puso el docente o, en los ejemplos, al cerrar la actividad. */
+const notaPuesta = (a: Activity): Date | undefined => { const r = getReview(a.id, ME.id)?.updated, d = r ? new Date(r) : undefined; return d && !Number.isNaN(d.getTime()) ? d : a.due ?? a.close; };
+
 /** En la intranet del profesor, el estudiante ve lo que el profesor agregó, cambió u ocultó en su aula. */
 let alDia = !ES_PROFESOR;
+function ponerAlDia(): void {
+  if (alDia) return;
+  alDia = true;
+  new Store(QUIMICA_3A.id).apply(QUIMICA_3A);
+}
+/** En la intranet del profesor el promedio sale de las notas del aula: lo mismo que él ve en Calificaciones, sin lo que aún no publica. */
+export function ponerNotas(): void {
+  if (!ES_PROFESOR) return;
+  ponerAlDia();
+  const now = nowFn();
+  for (const c of CURSOS) c.notas = QUIMICA_3A.periods.map((p) => (ME_INDEX < 0 ? null : media(gradedColumns(p, now).map((x) => conNotas(x.a, now)[ME_INDEX]).filter((s) => !s.oculta).map(vale)) ?? null));
+}
+
+export interface NotaAula { a: Activity; semana: number; competencia: string; estado: 'nota' | 'revision' | 'falta' | 'pendiente'; nota?: number; comentario?: string }
+/** Cada actividad con nota de un bimestre, como la ve el estudiante. */
+export function notasDelBimestre(i: number): NotaAula[] {
+  ponerAlDia();
+  const now = nowFn();
+  return ME_INDEX < 0 ? [] : gradedColumns(QUIMICA_3A.periods[i], now).map(({ a, week, comp }) => {
+    const s = conNotas(a, now)[ME_INDEX], nota = s.oculta ? undefined : s.grade;
+    return { a, semana: week.number, competencia: comp, nota, comentario: nota === undefined ? undefined : getReview(a.id, ME.id)?.feedback || s.feedback, estado: nota !== undefined ? 'nota' : s.status === 'missing' ? 'falta' : s.status === 'open' ? 'pendiente' : 'revision' };
+  });
+}
 
 export function tareas(): Tarea[] {
-  if (!alDia) { new Store(QUIMICA_3A.id).apply(QUIMICA_3A); alDia = true; }
+  ponerAlDia();
   const NOW = nowFn();
   const qui = CURSOS.find((c) => c.id === 'qui')!;
   const out: Tarea[] = [];
@@ -92,7 +119,8 @@ export function tareas(): Tarea[] {
     const sub = submissionsFor(a, NOW)[ME_INDEX];
     const e = estadoDe(a, sub);
     out.push({ id: a.id, curso: qui, name: a.name, tipo: a.type === 'assign' ? 'Tarea' : a.type === 'quiz' ? (ES_PROFESOR ? (nombreTipo(a) as 'Cuestionario') : 'Examen virtual') : 'Actividad interactiva', due: a.due ?? a.close, ...e, when: sub.when,
-      href: ES_PROFESOR ? `curso.html#a-${a.id}` : a.type === 'assign' ? `curso.html#e-${a.id}-${ME_INDEX}` : undefined, semana: w.number });
+      href: ES_PROFESOR ? `curso.html#a-${a.id}` : a.type === 'assign' ? `curso.html#e-${a.id}-${ME_INDEX}` : undefined, semana: w.number, abre: a.open,
+      ...(e.estado === 'calificada' ? { puesta: notaPuesta(a), comentario: getReview(a.id, ME.id)?.feedback || sub.feedback } : {}) });
   }
   // Otras materias (ejemplo, todavía sin aula virtual)
   const d = (days: number, h = 23, m = 59) => { const x = new Date(NOW); x.setDate(x.getDate() + days); x.setHours(h, m, 0, 0); return x; };
@@ -120,10 +148,10 @@ const HORARIO_BASE: { hora: string; dias: (string | null)[] }[] = [
 
 export const HORARIO = ES_PROFESOR ? HORARIO_BASE.map((h) => ({ ...h, dias: h.dias.map((d) => (d === 'qui' ? d : null)) })).filter((h) => h.dias.some(Boolean)) : HORARIO_BASE;
 
-export interface Comunicado { t: string; from: string; when: string; body: string; nuevo?: boolean }
+export interface Comunicado { t: string; from: string; when: string; body: string; nuevo?: boolean; ir?: [string, string] }
 export const COMUNICADOS: Comunicado[] = ES_PROFESOR ? [
-  { t: 'Cierre de tareas del IV bimestre', from: 'Prof. Javier Rojas', when: 'Hace 2 días', body: 'Revisa tus tareas pendientes de Química y entrégalas antes del cierre del bimestre.', nuevo: true },
-  { t: 'Material de repaso', from: 'Prof. Javier Rojas', when: 'Hace 4 días', body: 'Ya puedes repasar con las lecturas y diapositivas del aula virtual.' },
+  { t: 'Cierre de tareas del IV bimestre', from: 'Prof. Javier Rojas', when: 'Hace 2 días', body: 'Revisa tus tareas pendientes de Química y entrégalas antes del cierre del bimestre.', nuevo: true, ir: ['Ver mis tareas', '#tareas'] },
+  { t: 'Material de repaso', from: 'Prof. Javier Rojas', when: 'Hace 4 días', body: 'Ya puedes repasar con las lecturas y diapositivas del aula virtual.', ir: ['Abrir el aula', 'curso.html'] },
 ] : [
   { t: 'Clausura del año escolar 2026', from: 'Dirección', when: 'Ayer', body: 'La clausura será el viernes 18 de diciembre a las 9:00 a. m. en la losa de la Sede Mazo. Asistir con uniforme de gala.', nuevo: true },
   { t: 'Simulacro de admisión · 5.º y 4.º de secundaria', from: 'Coordinación académica', when: 'Hace 2 días', body: 'El viernes 20 de noviembre a las 8:00 a. m. Traer lápiz 2B, borrador y DNI. Las aulas se publican el día anterior.', nuevo: true },

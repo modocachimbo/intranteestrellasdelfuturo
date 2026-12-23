@@ -5,7 +5,9 @@ import { fmtNota, getEscala } from '../core/escala';
 import { ico, injectSprite } from '../core/icons';
 import { currentAccount } from '../core/session';
 import { markCurrent, mountShell } from '../core/shell';
-import { ALUMNO, ALUMNO_NOMBRE, ASISTENCIA, COMUNICADOS, CURSOS, HIJOS, HORARIO, NIVEL, promedio, tareas } from './data';
+import { ALUMNO, ALUMNO_NOMBRE, ASISTENCIA, COMUNICADOS, CURSOS, HIJOS, HORARIO, NIVEL, ponerNotas, promedio, tareas } from './data';
+import { inicioAlumno } from './inicio-alumno';
+import { comunicadosAlumno, horarioAlumno, notasAlumno, tareasAlumno } from './pantallas';
 import { getInst, gradoInfo } from '../core/institucion';
 import { avisoTexto, hora, marcasDe } from '../core/asistencia';
 import { carneHtml } from '../core/carne';
@@ -176,6 +178,7 @@ function tareaRow(t: Tarea, now: Date): string {
 }
 
 function inicio(now: Date): string {
+  if (ES_PROFESOR) return inicioAlumno((esPadre() ? acc!.name : ALUMNO_NOMBRE || acc!.name).split(' ')[0], `${SEC.corto} · ${SEC.sede}`, esPadre() ? ALUMNO_NOMBRE : '', padreBar() + (moduloActivo('carnes') ? llegada() : '') + (moduloActivo('matricula') ? matriculaCard() : '') + (moduloActivo('tramites') ? tramAviso() : ''));
   const ts = tareas();
   const pend = ts.filter((t) => t.estado === 'pendiente' || t.estado === 'devuelta').sort((a, b) => (a.due?.getTime() ?? 0) - (b.due?.getTime() ?? 0));
   const recientes = ts.filter((t) => t.estado === 'calificada').slice(-4).reverse();
@@ -235,6 +238,7 @@ function cursos(): string {
 }
 
 function tareasView(now: Date, filtro: string): string {
+  if (ES_PROFESOR) return tareasAlumno(filtro, esPadre());
   const ts = tareas();
   const groups: [string, string, (t: Tarea) => boolean][] = [
     ['pendientes', 'Por entregar', (t) => t.estado === 'pendiente' || t.estado === 'devuelta'],
@@ -253,7 +257,8 @@ function tareasView(now: Date, filtro: string): string {
   </main>`;
 }
 
-function notasView(): string {
+function notasView(sub: string): string {
+  if (ES_PROFESOR) return notasAlumno(sub, esPadre());
   const e = getEscala();
   const proms = CURSOS.map((c) => promedio(c.notas));
   const general = promedio(proms);
@@ -274,7 +279,8 @@ function notasView(): string {
   </main>`;
 }
 
-function horarioView(now: Date): string {
+function horarioView(now: Date, sub: string): string {
+  if (ES_PROFESOR) return horarioAlumno(sub);
   const d = now.getDay() - 1;
   return `${band('clock', 'Horario', `${SEC.corto} · ${SEC.sede}`)}
   <main class="content overlap stu">${padreBar()}
@@ -299,6 +305,12 @@ function tramitesView(): string {
 }
 
 function comunicadosView(): string {
+  if (ES_PROFESOR) {
+    const nuevo = !db.getItem('com-visto');
+    db.setItem('com-visto', '1');   // al abrirlos dejan de contar en el menú
+    document.querySelector('[data-nav="comunicados"] .count')?.remove();
+    return comunicadosAlumno(nuevo);
+  }
   return `${band('megaphone', 'Comunicados', 'Avisos del colegio para ti y tu familia')}
   <main class="content overlap stu">${padreBar()}<section class="stack">${COMUNICADOS.map((c) => `<article class="card card-pad comm${c.nuevo ? ' nuevo' : ''}">
     <div class="comm-h"><span class="ico-tile${c.nuevo ? ' y' : ''}">${ico('megaphone')}</span><div><b>${c.t}</b><small>${c.from} · ${c.when}</small></div>${c.nuevo ? '<span class="chip yellow">Nuevo</span>' : ''}</div>
@@ -314,11 +326,12 @@ function start(): void {
     const [base, sub] = h.split('-');
     const r = TITLES[base] && (base !== 'carne' || moduloActivo('carnes')) && (base !== 'tramites' || moduloActivo('tramites')) ? base : 'inicio';
     const now = nowFn();
-    root.innerHTML = r === 'cursos' ? cursos() : r === 'tareas' ? tareasView(now, sub ?? 'pendientes') : r === 'notas' ? notasView()
-      : r === 'horario' ? horarioView(now) : r === 'comunicados' ? comunicadosView() : r === 'carne' ? carneView() : r === 'tramites' ? tramitesView() : inicio(now);
+    ponerNotas();
+    root.innerHTML = r === 'cursos' ? cursos() : r === 'tareas' ? tareasView(now, sub ?? (ES_PROFESOR ? '' : 'pendientes')) : r === 'notas' ? notasView(sub ?? '')
+      : r === 'horario' ? horarioView(now, sub ?? '') : r === 'comunicados' ? comunicadosView() : r === 'carne' ? carneView() : r === 'tramites' ? tramitesView() : inicio(now);
     markCurrent(r);
     document.title = `${TITLES[r]} · ${INTRANET.corto}`;
-    if (base !== 'tareas' || !sub) window.scrollTo(0, 0);
+    if (!sub) window.scrollTo(0, 0);
   };
   document.addEventListener('click', (e) => {
     const hj = (e.target as HTMLElement).closest<HTMLElement>('[data-hijo]');

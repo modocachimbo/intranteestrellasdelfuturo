@@ -67,7 +67,7 @@ export const NAV_ESTUDIANTE: NavGroup[] = [
     { id: 'tramites', label: 'Trámites', href: 'estudiante.html#tramites', icon: 'file' },
   ].filter((x) => (x.id !== 'carne' || moduloActivo('carnes')) && (x.id !== 'tramites' || moduloActivo('tramites'))) },
   { title: 'Comunicación', items: [
-    { id: 'comunicados', label: 'Comunicados', href: 'estudiante.html#comunicados', icon: 'megaphone', count: 2 },
+    { id: 'comunicados', label: 'Comunicados', href: 'estudiante.html#comunicados', icon: 'megaphone', count: !ES_PROFESOR ? 2 : db.getItem('com-visto') ? 0 : 1 },
   ] },
 ];
 

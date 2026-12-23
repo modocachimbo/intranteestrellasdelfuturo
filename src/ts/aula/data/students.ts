@@ -45,7 +45,8 @@ function deBase(a: Activity, now: Date): Submission[] {
     const pLate = 0.08;
     const roll = r();
     let status: Submission['status'];
-    if (isOpen) status = roll < 0.55 + (st.ability - 12) / 20 ? 'ontime' : 'open';
+    if (ES_PROFESOR && a.open && a.open > now) status = 'open';   // todavía no abre: nadie pudo entregar
+    else if (isOpen) status = roll < 0.55 + (st.ability - 12) / 20 ? 'ontime' : 'open';
     else status = roll < pMissing ? 'missing' : roll < pMissing + pLate ? 'late' : 'ontime';
     const sub: Submission = { student: st, status };
     if (status === 'ontime' || status === 'late') {

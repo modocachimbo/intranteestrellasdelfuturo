@@ -211,8 +211,8 @@ function forumView(c: ActivityCtx): string {
   if (ES_PROFESOR) {
     const xs = hilosDe(c.a), solo = soloDocente(c.a), resp = xs.reduce((n, p) => n + (p.replies?.length ?? 0), 0);
     const est = new Set(xs.flatMap((p) => [p, ...(p.replies ?? [])]).filter((p) => p.role === 'estudiante').map((p) => p.author)).size;
-    const h = `${hero(c, chip('chat', `${xs.length} ${xs.length === 1 ? 'tema' : 'temas'}`) + chip(solo ? 'megaphone' : 'users', solo ? 'Solo el docente publica' : 'Todos participan'))}`;
-    return c.est !== undefined ? `${h}${description(c.a)}${foro(c.a, true, c.yo)}` : `${h}<div class="act-grid"><div class="act-main">${description(c.a)}${foro(c.a, false)}</div><aside class="act-side">${statCard('Participación', [['Temas', xs.length], ['Respuestas', resp], ['Estudiantes que participaron', `${est} de ${STUDENTS.length}`]])}</aside></div>`;
+    const chips = chip('chat', `${xs.length} ${solo ? (xs.length === 1 ? 'aviso' : 'avisos') : xs.length === 1 ? 'tema' : 'temas'}`) + (solo ? chip('megaphone', 'Solo el docente publica') : chip('edit', `${resp} ${resp === 1 ? 'respuesta' : 'respuestas'}`) + (c.est === undefined ? chip('users', `Participaron ${est} de ${STUDENTS.length}`) : ''));
+    return `${hero(c, chips)}<div class="fo">${description(c.a)}${foro(c.a, c.est !== undefined, c.yo)}</div>`;
   }
   const posts = forumPosts(c.a);
   const people = new Set(posts.flatMap((p) => [p.author, ...(p.replies ?? []).map((r) => r.author)])).size;
@@ -306,7 +306,7 @@ function resourceView(c: ActivityCtx): string {
   }
   if (!ES_PROFESOR && c.est !== undefined && a.type === 'survey') main = '<section class="card card-pad"><p>Tus respuestas son anónimas.</p><button class="btn btn-primary" type="button" data-toast="Es una vista previa: aquí respondería el estudiante.">Responder la encuesta</button></section>';
   const viewed = ES_PROFESOR ? vistoPor(a) : a.stat ?? `Visto por ${18 + Math.floor(rng(a.id)() * 13)}`;
-  if (ES_PROFESOR) return `${hero(c, c.est === undefined ? chip('eye', `${viewed} de ${STUDENTS.length}`) : '')}${description(a)}${main}`;
+  if (ES_PROFESOR) return `${hero(c, c.est === undefined ? a.type === 'survey' ? '' : chip('eye', `${viewed} de ${STUDENTS.length}`) : '')}${description(a)}${main}`;
   return `${hero(c, chip(t.icon, t.name) + (c.est === undefined ? chip('eye', viewed) : ''))}
   <div class="act-grid">
     <div class="act-main">${description(a)}${main}</div>

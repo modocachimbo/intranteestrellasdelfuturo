@@ -7,7 +7,7 @@ import { ico } from '../../core/icons';
 import { clase, formato, peso, urlDe } from '../archivos';
 import { cuantosVieron, entregaDe, entregasDe, guardarEntrega } from '../entregas';
 import { GLOSARIO, forumPosts } from '../data/extras';
-import { esPropia, rng, shortName } from '../data/personas';
+import { STUDENTS, esPropia, rng, shortName } from '../data/personas';
 import { JUEGOS, iniciar } from '../jugar';
 import { iconoArchivo } from '../formatos';
 import { InkViewer } from '../pdfink';
@@ -111,19 +111,28 @@ export const tieneJuego = (a: Activity) => (a.type === 'quiz' ? preguntasDe(a).l
 
 function encuesta(a: Activity, est: boolean, yo?: Student): string {
   const qs = preguntasDe(a);
-  if (yo && entregaDe(a.id, yo.id)) return `<section class="card card-pad co-falta"><p><b>¡Gracias!</b> Ya respondiste esta encuesta.</p></section>`;
+  const mia = yo && entregaDe(a.id, yo.id);
+  if (mia) return `<section class="en-gracias">${ico('checkc')}<div><h2>¡Gracias por responder!</h2><p>Ya respondiste esta encuesta y cuenta en el resultado del aula.</p>
+    ${mia.respuestas?.length ? `<details><summary class="btn btn-ghost">${ico('eye', 'ico-sm')}Ver mis respuestas</summary><dl>${qs.map((q, i) => `<div><dt>${rico(q.text)}</dt><dd>${esc(mia.respuestas![i] ?? '–')}</dd></div>`).join('')}</dl></details>` : ''}</div></section>`;
   if (!qs.length) return falta(a, est, 'Todavía no tiene preguntas.', 'Agregar preguntas');
-  if (est) return `<form class="card card-pad ex" id="encuesta"><ol class="ex-lista">${qs.map((q, i) => `<li><p>${rico(q.text)}</p>${q.type === 'Opción múltiple' ? `<div class="ex-ops">${q.options!.map((o) => `<label><input type="radio" name="e${i}" value="${esc(o)}" required><span>${rico(o)}</span></label>`).join('')}</div>` : `<textarea class="ex-texto" name="e${i}" rows="2" required aria-label="Tu respuesta" placeholder="Escribe tu respuesta"></textarea>`}</li>`).join('')}</ol><button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}Enviar respuestas</button></form>`;
-  const reales = entregasDe(a.id).map((e) => e.respuestas ?? []), base = esPropia(a) ? 0 : 29, total = base + reales.length, r = rng(a.id + 'enc');
+  if (est) return `<form class="en-form" id="encuesta"><ol>${qs.map((q, i) => `<li><h2>${rico(q.text)}</h2>${q.type === 'Opción múltiple' ? `<div class="en-ops">${q.options!.map((o, k) => `<label class="g-${COLORES[k % COLORES.length]}"><input type="radio" name="e${i}" value="${esc(o)}" required><i>${String.fromCharCode(65 + k)}</i><span>${rico(o)}</span></label>`).join('')}</div>` : `<textarea name="e${i}" rows="2" required aria-label="Tu respuesta" placeholder="Escribe tu respuesta"></textarea>`}</li>`).join('')}</ol><button class="btn btn-star" type="submit">${ico('checkc', 'ico-sm')}Enviar respuestas</button></form>`;
+  const { reales, base, total } = respuestasDe(a), r = rng(a.id + 'enc');
   const filas = qs.map((q, i) => {
-    if (q.type !== 'Opción múltiple') return `<div class="survey-q"><b>${rico(q.text)}</b>${reales.length || base ? `<ul class="co-libres">${[...reales.map((x) => x[i]).filter(Boolean), ...(base ? ['Los experimentos en grupo'] : [])].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="muted small">Respuesta libre</p>'}</div>`;
+    if (q.type !== 'Opción múltiple') {
+      const libres = [...reales.map((x) => x[i]).filter(Boolean), ...(base ? ['Los experimentos en grupo', 'Hacer jabón', 'Ver cómo cambian los colores'] : [])], li = (xs: string[]) => `<ul>${xs.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+      return `<section class="card en-q"><header><i>${i + 1}</i><h2>${rico(q.text)}</h2><small>Respuesta libre</small></header>${libres.length ? li(libres.slice(0, 4)) : '<p class="muted">Sin respuestas todavía.</p>'}${libres.length > 4 ? `<details><summary>Ver ${libres.length - 4} más</summary>${li(libres.slice(4))}</details>` : ''}</section>`;
+    }
     const pesos = q.options!.map(() => 0.3 + r()), suma = pesos.reduce((x, y) => x + y, 0), v = pesos.map((p) => Math.floor((p / suma) * base));
     if (base) v[v.indexOf(Math.max(...v))] += base - v.reduce((x, y) => x + y, 0);
     reales.forEach((x) => { const k = q.options!.indexOf(x[i]); if (k >= 0) v[k]++; });
-    return `<div class="survey-q"><b>${rico(q.text)}</b>${q.options!.map((o, k) => `<div class="hit"><span>${rico(o)}</span><div class="progress"><span style="width:${total ? Math.round((v[k] / total) * 100) : 0}%"></span></div><b>${v[k]}</b></div>`).join('')}</div>`;
+    const mayor = Math.max(...v), pct = (n: number) => (total ? Math.round((n / total) * 100) : 0);
+    return `<section class="card en-q"><header><i>${i + 1}</i><h2>${rico(q.text)}</h2></header>${q.options!.map((o, k) => `<div class="en-barra g-${COLORES[k % COLORES.length]}${v[k] === mayor && mayor ? ' gana' : ''}"><u style="width:${pct(v[k])}%"></u><span>${rico(o)}</span><small>${v[k]}</small><b>${pct(v[k])} %</b></div>`).join('')}</section>`;
   }).join('');
-  return caja('survey', total ? `${total} ${total === 1 ? 'respuesta' : 'respuestas'}` : 'Sin respuestas todavía', filas, editar(a, 'Editar preguntas'));
+  return `<div class="en-total"><b>${total}</b><span>${total === 1 ? 'respuesta' : 'respuestas'}<small>${total ? `de ${STUDENTS.length} estudiantes` : 'Sin respuestas todavía'}</small></span><i><u style="width:${Math.min(100, (total / STUDENTS.length) * 100)}%"></u></i>${editar(a, 'Editar preguntas')}</div><div class="en-res">${filas}</div>`;
 }
+const COLORES = ['cielo', 'oro', 'uva', 'verde', 'rosa', 'naranja'];
+/** Las respuestas de verdad y, en las encuestas de ejemplo, cuántas inventadas se suman. */
+export function respuestasDe(a: Activity) { const reales = entregasDe(a.id).map((e) => e.respuestas ?? []), base = esPropia(a) ? 0 : 29; return { reales, base, total: base + reales.length }; }
 
 function glosario(a: Activity, est: boolean): string {
   const xs = terminosDe(a).map((x, i) => ({ ...x, i })).sort((x, y) => x.t.localeCompare(y.t, 'es'));
@@ -135,15 +144,17 @@ function glosario(a: Activity, est: boolean): string {
 export const soloDocente = (a: Activity) => a.soloDocente ?? (!esPropia(a) && a.name.toLowerCase().includes('aviso'));
 export const hilosDe = (a: Activity): ForumPost[] => a.hilos ?? forumPosts(a);
 const siglas = (n: string) => (n === PROFE ? 'JR' : n.split(' ').map((x) => x[0]).slice(0, 2).join(''));
+const colorDe = (n: string) => COLORES[[...n].reduce((x, c) => x + c.charCodeAt(0), 0) % COLORES.length];
 function mensaje(p: ForumPost, ruta: string, est: boolean, cerrado: boolean, yo?: Student): string {
-  return `<article class="post ${p.role}${ruta.includes('.') ? ' reply' : ''}" data-ruta="${ruta}"><header><span class="avatar sm">${siglas(p.author)}</span><div><b>${esc(p.author)}</b>${p.role === 'docente' ? '<span class="chip blue">Docente</span>' : ''}<small>${esc(p.when)}</small></div></header><p>${conEcuaciones(p.text, esc)}</p>
+  const rs = (p.replies ?? []).map((r, i) => mensaje(r, `${ruta}.${i}`, est, cerrado, yo)), antes = rs.length > 3 ? rs.length - 2 : 0;   // de una conversación larga se ven las dos últimas
+  return `<article class="post ${p.role}${ruta.includes('.') ? ' reply' : ''}" data-ruta="${ruta}"><header><span class="avatar sm g-${colorDe(p.author)}">${siglas(p.author)}</span><div><b>${esc(p.author)}</b>${p.role === 'docente' ? '<span class="chip blue">Docente</span>' : ''}<small>${esc(p.when)}</small></div></header><p>${conEcuaciones(p.text, esc)}</p>
     <div class="post-actions">${ruta.includes('.') || (est && cerrado) ? '' : `<button class="link-btn" type="button" data-foro-responder>${ico('chat', 'ico-sm')}Responder</button>`}${est && !(yo && p.role === 'estudiante' && p.author === shortName(yo) && !p.replies?.length) ? '' : `<button class="link-btn" type="button" data-foro-quitar>${ico('trash', 'ico-sm')}Eliminar</button>`}</div>
-    ${(p.replies ?? []).map((r, i) => mensaje(r, `${ruta}.${i}`, est, cerrado, yo)).join('')}</article>`;
+    ${antes ? `<details class="fo-antes"><summary>Ver ${antes} respuestas anteriores</summary>${rs.slice(0, antes).join('')}</details>` : ''}${rs.slice(antes).join('')}</article>`;
 }
 export function foro(a: Activity, est: boolean, yo?: Student): string {
-  const xs = hilosDe(a), solo = soloDocente(a);
-  return `${est && solo ? '' : `<form class="card card-pad composer" id="foro-form"><h2 class="sec-t">${ico('plus', 'ico-sm')}${solo ? 'Nuevo aviso' : 'Nuevo tema'}</h2><textarea id="foro-t" aria-label="Mensaje" placeholder="${solo ? 'Escribe un aviso para el aula…' : 'Escribe tu mensaje…'}" required></textarea><div class="composer-foot">${botonEcuacion('btn btn-ghost')}<button class="btn btn-primary" type="submit">${ico('chat', 'ico-sm')}Publicar</button></div></form>`}
-    ${xs.length ? `<div class="posts">${xs.map((p, i) => mensaje(p, String(i), est, solo, yo)).join('')}</div>` : `<section class="card card-pad co-falta"><p>${solo ? 'Todavía no hay avisos.' : 'Todavía nadie escribe. El primer mensaje anima a los demás.'}</p></section>`}`;
+  const xs = hilosDe(a), solo = soloDocente(a), ms = xs.map((p, i) => mensaje(p, String(i), est, solo, yo));
+  return `${est && solo ? '' : `<form class="composer fo-nuevo" id="foro-form"><span class="avatar sm">${yo ? siglas(shortName(yo)) : est ? ico('user', 'ico-sm') : 'JR'}</span><textarea id="foro-t" rows="1" aria-label="${solo ? 'Nuevo aviso' : 'Nuevo tema'}" placeholder="${solo ? 'Escribe un aviso para el aula…' : 'Escribe tu opinión o una pregunta…'}" required></textarea><div class="composer-foot">${botonEcuacion('btn btn-ghost')}<button class="btn btn-star" type="submit">${ico('chat', 'ico-sm')}Publicar</button></div></form>`}
+    ${ms.length ? `<div class="posts">${ms.slice(0, 6).join('')}${ms.length > 6 ? `<details class="fo-antes"><summary>Ver ${ms.length - 6} temas más</summary>${ms.slice(6).join('')}</details>` : ''}</div>` : `<section class="card card-pad co-falta"><p>${solo ? 'Todavía no hay avisos.' : 'Todavía nadie escribe. El primer mensaje anima a los demás.'}</p></section>`}`;
 }
 
 // ---------- Recurso según su tipo ----------

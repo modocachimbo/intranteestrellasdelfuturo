@@ -5,6 +5,7 @@ import { mountShell } from './core/shell';
 import { currentAccount } from './core/session';
 import { wireLogin } from './core/login';
 import { aulaVirtualProfesor } from './profesor/aulas';
+import { horarioProfesor } from './profesor/horario';
 import { inicioProfesor } from './profesor/inicio';
 
 declare global {
@@ -31,7 +32,7 @@ else arrancar();
 
 function arrancar(): void {
   injectSprite();
-  const PROFESOR: Record<string, () => void> = { inicio: inicioProfesor, 'aula-virtual': aulaVirtualProfesor };
+  const PROFESOR: Record<string, () => void> = { inicio: inicioProfesor, 'aula-virtual': aulaVirtualProfesor, horario: horarioProfesor };
   if (!VACIA && document.documentElement.dataset.diseno === 'profesor') PROFESOR[location.pathname.split('/').pop()!.replace('.html', '').replace('panel', 'inicio')]?.();
   sinClases();
   mountShell();
