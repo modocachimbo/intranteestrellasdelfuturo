@@ -6,9 +6,10 @@ import { misAulas } from '../profesor/aulas';
 import { TYPES } from './catalog';
 import { rangeShort } from './calendar';
 import { corte, cuantas, forma, nombreDe, parte, unidades } from './estructura';
+import { bienvenida, portada } from './portada';
 import { COURSE_TABS, STATE_LABEL, activity, esc } from './render';
 import type { WeekState } from './render';
-import type { Activity, Course, Unit, Week } from './types';
+import type { Activity, Adjunto, Course, Unit, Week } from './types';
 
 const seccion = ES_PROFESOR ? misAulas().find((a) => a.lista) : undefined;
 export const color = seccion?.g ?? 'lima';
@@ -32,9 +33,11 @@ export function cabecera(c: Course, tab: string, porRevisar: number, modo: strin
 export interface Pendiente { a: Activity; n: number }
 interface Datos { course: Course; actual: Week; view: string; vistaActual: string; estado: (w: Week) => WeekState; pendientes: Pendiente[];
   /** Lo que se ve en cada semana y cuáles están abiertas. */
-  acts: (w: Week) => Activity[]; abiertas: Set<string>; est: boolean }
+  acts: (w: Week) => Activity[]; abiertas: Set<string>; est: boolean;
+  /** Imagen de la portada, si el profesor puso la suya. */
+  imagen?: Adjunto }
 
-const grupo = (titulo: string, xs: Activity[]) => (xs.length ? `<h3>${titulo}<small>${xs.length}</small></h3><ul class="acts-list">${xs.map((a) => activity(a).replace('<span class="stat">', `<span class="stat${/por calificar/.test(a.stat ?? '') ? ' ojo' : ''}">`)).join('')}</ul>` : '');
+const grupo = (titulo: string, xs: Activity[]) => (xs.length ? `<div class="po-g"><h3>${titulo}<small>${xs.length}</small></h3><ul class="acts-list">${xs.map((a) => activity(a).replace('<span class="stat">', `<span class="stat${/por calificar/.test(a.stat ?? '') ? ' ojo' : ''}">`)).join('')}</ul></div>` : '');
 
 const esMaterial = (a: Activity) => a.type === 'live' || TYPES[a.type].group === 'res';
 const partes = (acts: Activity[]) => grupo('Clase y materiales', acts.filter(esMaterial)) + grupo('Actividades', acts.filter((a) => !esMaterial(a)));
@@ -48,7 +51,7 @@ export function curso(d: Datos): string {
   const boton = (id: string, t: string, sub: string) => `<button type="button" data-view="${id}" aria-pressed="${d.view === id}" title="${esc(sub)}"${id === d.vistaActual ? ' class="actual"' : ''}><b>${esc(t)}</b><small>${esc(sub)}</small></button>`;
   const fila = (w: Week) => {
     const acts = d.acts(w), st = d.estado(w), n = acts.filter((a) => pend.has(a.id)).length, i = todas.indexOf(w), ahora = conFecha && w.number > 0 && st !== 'future' && st !== 'past';
-    return `<details class="li-sem" id="${w.id}" data-semana="${w.id}" data-abre="${w.id}"${d.abiertas.has(w.id) || !w.number ? ' open' : ''}><summary><b>${w.number}</b><span class="t">${esc(w.title)}${conFecha || !w.number ? `<small>${w.number ? `${nombreDe(w)} · ${rangeShort(w.start, w.end)}` : 'Todo el año'}</small>` : ''}</span>
+    return `<details class="li-sem" id="${w.id}" data-semana="${w.id}" data-abre="${w.id}"${d.abiertas.has(w.id) ? ' open' : ''}><summary><b>${w.number}</b><span class="t">${esc(w.title)}${conFecha || !w.number ? `<small>${w.number ? `${nombreDe(w)} · ${rangeShort(w.start, w.end)}` : 'Todo el año'}</small>` : ''}</span>
         ${ahora ? `<span class="tag tag-${st}">${STATE_LABEL[st]}</span>` : ''}${n ? `<em>${n} por calificar</em>` : ''}<span class="cu">${acts.length ? `${acts.length} ${acts.length === 1 ? 'elemento' : 'elementos'}` : 'Sin contenido'}</span>
         ${d.est ? '' : `<span class="li-ed">${mini(`data-cambia-tema="${w.id}"`, 'edit', `Cambiar ${nombreDe(w)}`)}${w.number ? mini(`data-sube="${w.id}"`, 'chevron', `Subir: ${w.title}`, i === 0) + mini(`data-baja="${w.id}"`, 'chevron', `Bajar: ${w.title}`, i === todas.length - 1) : ''}</span>`}${ico('chevron')}</summary>
       <div class="pa-semana">${acts.length ? partes(acts) : `<p class="li-nada">${d.est ? 'Tu docente todavía no publica nada aquí.' : 'Todavía no hay nada aquí. Agrega tu primera ficha, video o tarea.'}</p>`}
@@ -66,13 +69,16 @@ export function curso(d: Datos): string {
       ${mostradas.length > 1 ? `<button class="btn btn-ghost" type="button" data-lista-todo="${cerrada ? 'abrir' : 'cerrar'}">${cerrada ? 'Abrir todo' : 'Cerrar todo'}</button>` : ''}
       ${d.est ? '' : `${p ? `<button class="btn btn-ghost edit-only" type="button" data-cambia-corte="${p.id}">${ico('edit', 'ico-sm')}Nombre del bimestre</button>` : ''}<button class="btn btn-ghost edit-only" type="button" id="organizar">${ico('gear', 'ico-sm')}Organizar</button>`}</header>` : '';
   const cuerpo = p ? p.units.map((x, i) => `${i ? `<header class="li-barra">${titulo(x)}</header>` : ''}${x.weeks.map(fila).join('')}${nuevoTema(x)}`).join('') + nuevoCorte
-    : u ? (u.weeks.length ? u.weeks.map(fila).join('') : '<p class="li-nada">Todavía no tiene nada.</p>') + nuevoTema(u) + nuevoCorte : fila(intro);
+    : u ? (u.weeks.length ? u.weeks.map(fila).join('') : '<p class="li-nada">Todavía no tiene nada.</p>') + nuevoTema(u) + nuevoCorte : portada(d.course, d.acts(intro), d.est, d.imagen, partes(d.acts(intro).filter((a) => a.id !== bienvenida(d.acts(intro))?.id)) + (d.est ? '' : `<div class="li-pie">${agregar(intro)}</div>`));
   return `<div class="pa-lista g-${color}"><nav class="pa-cortes${porBimestre ? '' : ' muchos'}" aria-label="Partes del curso">${boton('s0', 'Inicio', 'Presentación')}${cortes.join('')}</nav>
     <main class="li-cuerpo" id="aula-content">${cabeza}${cuerpo}</main></div>`;
 }
 
-/** Dentro de un recurso o actividad: a la izquierda queda lo demás de la semana, para pasar de uno a otro sin regresar. */
-export const dentro = (w: Week, acts: Activity[], abierta: Activity, html: string): string => `<div class="pa-cuerpo pa-dentro"><nav class="pa-ind" aria-label="Contenido de ${esc(nombreDe(w))}">
-      <a class="ind-v" href="#${w.id}">${ico('arrow', 'ico-sm')}<span><small>${nombreDe(w)}</small>${esc(w.title)}</span></a>
-      <ul>${acts.map((a) => `<li><a href="#a-${a.id}" class="cat-${TYPES[a.type].cat}${a.hidden ? ' oculta' : ''}"${a.id === abierta.id ? ' aria-current="page"' : ''}>${ico(TYPES[a.type].icon, 'ico-sm')}<span>${esc(a.name)}</span></a></li>`).join('')}</ul></nav>
-    <main class="pa-main">${html}</main></div>`;
+/** Dentro de un recurso o actividad: arriba el camino de regreso y debajo, en dos columnas, lo demás de la semana. */
+export function dentro(w: Week, acts: Activity[], abierta: Activity, html: string): string {
+  const i = acts.findIndex((a) => a.id === abierta.id);
+  return `<main class="pa-dentro g-${color}"><a class="ind-v" href="#${w.number ? w.id : 'semana0'}">${ico('arrow', 'ico-sm')}${w.number ? `<b>${nombreDe(w)}</b>` : ''}${esc(w.title)}</a>
+    ${html}
+    ${acts.length > 1 ? `<nav class="pa-otros" aria-labelledby="otros-t"><h2 id="otros-t">${w.number ? `Todo ${{ semana: 'de esta semana', tema: 'de este tema', clase: 'de esta clase' }[forma.parte]}` : 'Todo de la presentación'}</h2>
+      <ol>${acts.map((a, k) => `<li><a href="#a-${a.id}" class="cat-${TYPES[a.type].cat}${a.hidden ? ' oculta' : ''}"${k === i ? ' aria-current="page"' : ''}><span class="ic">${ico(TYPES[a.type].icon)}</span><span class="t">${esc(a.name)}<small>${TYPES[a.type].name}</small></span>${k === i ? '<em>Estás aquí</em>' : k === i + 1 ? '<em class="sigue">Sigue</em>' : ''}</a></li>`).join('')}</ol></nav>` : ''}</main>`;
+}

@@ -20,7 +20,7 @@ import { cabeceraEstudiante, entrega, visibles } from './vista-estudiante';
 import type { MiEstado, Yo } from './vista-estudiante';
 import { conectarEntrega } from './entregar';
 import { marcarVisto } from './entregas';
-import { clase, urlDe } from './archivos';
+import { MAXIMO, clase, guardarArchivo, urlDe } from './archivos';
 import { abrirClases, abrirCopiar, abrirCorte, abrirTema, ajustarClases, arrastrar, copiar, elegirTipo, escucharFormulario, formulario, idsEnPantalla, leer, llenar, nombreModo, ordenar, resumenCopia, ventanaCopiar, ventanas } from './edicion-profesor';
 import type { Pendiente } from './vista-profesor';
 import { clicContenido, envioContenido, hidratar, plataforma, preguntasDe, resumen, soltarVisor } from './views/contenido';
@@ -166,7 +166,7 @@ const PIE = pieDe(course);
 
 function courseShell(): string {
   if (ES_PROFESOR) {
-    return curso({ course, actual: currentWeek, view: state.view, vistaActual: vistaDe(currentWeek), estado: estadoDe, pendientes: pendientes(), abiertas: state.abiertas, est: state.ojo,
+    return curso({ course, actual: currentWeek, view: state.view, vistaActual: vistaDe(currentWeek), estado: estadoDe, pendientes: pendientes(), abiertas: state.abiertas, est: state.ojo, imagen: store.portada,
       acts: (w) => (state.ojo ? visibles(w, NOW, yo && miEstado) : w.activities) });
   }
   return `${toolbar(course, state.view, CURRENT_PERIOD, state.indexOpen)}
@@ -194,7 +194,13 @@ function renderOjo(): void {
   } else { state.route = 'curso'; body = courseShell(); }
   root.innerHTML = cabeceraEstudiante(course, yo) + body;
   if (k >= 0) { hidratar(root, visto[k].a); if (yo && !yo.mira) conectarEntrega(visto[k].a, yo.s, NOW, () => { render(); window.scrollTo(0, 0); }, toast); }
+  ponerFoto();
   document.body.classList.remove('editing');
+}
+/** La imagen que el profesor puso en la portada. */
+function ponerFoto(): void {
+  const img = $<HTMLImageElement>('#po-foto');
+  if (img && store.portada) void urlDe(store.portada).then((u) => { if (u) img.src = u; else img.replaceWith('Imagen subida en otro equipo.'); });
 }
 function mirar(ojo: boolean): void {
   state.ojo = ojo;
@@ -227,6 +233,7 @@ function render(): void {
   root.innerHTML = (ES_PROFESOR ? cabecera(course, tab, pendientes().length, nombreModo(store.modo)) : banner(course, progressYear(), tab)) + body;
   const lr = $('#links-row'); if (lr) lr.innerHTML = linksRow(course);
   if (ES_PROFESOR && r.startsWith('a-')) hidratar(root, findActivity(r.slice(2))!.a);
+  ponerFoto();
   const tira = $('.pa-cortes'), elegida = $('.pa-cortes [aria-pressed=true]');
   if (tira && elegida) tira.scrollLeft = elegida.offsetLeft - tira.offsetLeft - (tira.clientWidth - elegida.offsetWidth) / 2;
   setEditing(state.editing, false);
@@ -532,6 +539,12 @@ if (ES_PROFESOR) {
     go(id);
   });
   $('#corte-borrar')!.addEventListener('click', () => { const id = $('#corte-form')!.dataset.id!; cerrar('corte'); rearmar((ts) => { ts.splice(ts.findIndex((x) => x.id === id), 1); }, `${corte().uno}: eliminado del curso`); });
+  root.addEventListener('change', (e) => {
+    const x = e.target as HTMLInputElement, f = x.files?.[0];
+    if (x.id !== 'po-archivo' || !f) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type) || f.size > MAXIMO) { toast('Elige una foto JPG, PNG o WebP de hasta 50 MB.'); return; }
+    guardarArchivo(f).then((a) => { const ok = store.setPortada(a); render(); toast(ok ? 'Imagen de la portada cambiada' : 'No se pudo guardar: el navegador no tiene espacio.'); }, () => toast('No se pudo guardar la imagen en este navegador.'));
+  });
   $('#clases-form')!.addEventListener('change', () => { $('#c-enlace-f')!.hidden = ($('#clases-form [name=modo]:checked') as HTMLInputElement).value === 'presencial'; });
   $('#clases-form')!.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -907,6 +920,7 @@ document.addEventListener('click', (e) => {
   }
   const lt = el.closest<HTMLElement>('[data-lista-todo]');
   if (lt) { for (const w of enVista()) if (lt.dataset.listaTodo === 'abrir') state.abiertas.add(w.id); else state.abiertas.delete(w.id); render(); $('[data-lista-todo]')?.focus(); return; }
+  if (el.closest('#po-original')) { store.setPortada(); render(); toast('Volvió la ilustración'); return; }
   const mv = el.closest<HTMLElement>('[data-sube], [data-baja]');
   if (mv) { e.preventDefault(); mover((mv.dataset.sube ?? mv.dataset.baja)!, mv.dataset.sube ? -1 : 1); return; }
   const cc = el.closest<HTMLElement>('[data-cambia-corte], [data-nuevo-corte]');

@@ -2,7 +2,7 @@
 import { db } from '../core/intranet';
 import { aplicarForma, forma } from './estructura';
 import type { Forma, Tramo } from './estructura';
-import type { Activity, BankQuestion, Course, Week } from './types';
+import type { Activity, Adjunto, BankQuestion, Course, Week } from './types';
 
 /** Cómo se dictan las clases de una sección. */
 export type Modo = 'presencial' | 'virtual' | 'mixta';
@@ -19,6 +19,7 @@ interface Changes {
   modo?: Modo;
   enlace?: string;                      // sala de Meet o Zoom de la sección
   bank?: BankQuestion[];                // banco completo, desde el primer cambio
+  portada?: Adjunto;                    // imagen de la presentación del curso
   forma?: Forma;                        // bimestres o módulos, semanas o temas, y su orden
   avisoNotas?: boolean;                 // ocultó "Notas listas"
 }
@@ -87,6 +88,8 @@ export class Store {
   edit(id: string, cambios: Partial<Activity>): boolean { this.ch.edited[id] = { ...this.ch.edited[id], ...cambios }; return this.save(); }
   setOrder(w: Week): void { this.ch.order[w.id] = w.activities.map((a) => a.id); this.save(); }
   setTitle(id: string, t: string): void { this.ch.titles[id] = t; this.save(); }
+  get portada(): Adjunto | undefined { return this.ch.portada; }
+  setPortada(a?: Adjunto): boolean { this.ch.portada = a; return this.save(); }
   get forma(): Forma | undefined { return this.ch.forma; }
   setForma(cambios: Partial<Forma>): void { this.ch.forma = { ...forma, ...this.ch.forma, ...cambios }; Object.assign(forma, this.ch.forma); this.save(); }
   /** La misma forma para otra sección que todavía no tiene la suya. */

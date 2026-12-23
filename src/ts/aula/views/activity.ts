@@ -315,7 +315,7 @@ export function activityView(c: ActivityCtx): string {
   return `<div class="act-view cat-${t.cat}">
     ${ES_PROFESOR ? '' : `<nav class="act-crumbs" aria-label="Ruta"><a href="#${c.week.id}">${ico('arrow', 'ico-sm', 'transform:rotate(180deg)')}${weekLabel(c.week)} · ${esc(c.week.title)}</a></nav>`}
     ${body}
-    ${pager(c)}
+    ${ES_PROFESOR ? '' : pager(c)}
   </div>`;
 }
 
