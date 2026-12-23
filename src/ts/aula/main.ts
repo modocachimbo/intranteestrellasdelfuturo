@@ -751,8 +751,12 @@ function rerenderReview(keepScroll = true): void {
   const y = window.scrollY;
   const sc = viewer?.el.querySelector('.pdfv-scroll');
   const vy = sc?.scrollTop ?? 0, vx = sc?.scrollLeft ?? 0;
+  const py = $('.rq-cuerpo')?.scrollTop ?? 0, abiertos = $$<HTMLDetailsElement>('.rq-mas').map((d) => d.open), { crit, pts } = (document.activeElement as HTMLElement | null)?.dataset ?? {};
   const html = renderReview();
   if (html) { root.innerHTML = html; mountViewer(); }
+  $$<HTMLDetailsElement>('.rq-mas').forEach((d, k) => { d.open = abiertos[k] ?? d.open; });
+  if ($('.rq-cuerpo')) $('.rq-cuerpo')!.scrollTop = py;
+  if (crit) $(`[data-crit="${crit}"][data-pts="${pts}"]`)?.focus({ preventScroll: true });
   if (keepScroll) { window.scrollTo(0, y); if (sc) { sc.scrollTop = vy; sc.scrollLeft = vx; } }
 }
 

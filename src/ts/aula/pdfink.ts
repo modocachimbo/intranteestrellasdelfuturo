@@ -155,6 +155,7 @@ export class InkViewer {
 
   destroy(): void {
     this.destroyed = true;
+    clearTimeout(this.renderTimer);
     this.ro?.disconnect();
     document.removeEventListener('keydown', this.keyHandler);
     document.body.classList.remove('pdfv-lock');
@@ -197,7 +198,7 @@ export class InkViewer {
         <button type="button" class="pv icon" data-pv="full" aria-label="${this.full ? 'Salir de pantalla completa' : 'Pantalla completa'}" title="Pantalla completa">${ico(this.full ? 'close' : 'expand', 'ico-sm')}</button>
         <button type="button" class="pv icon" data-pv="more" aria-label="Más opciones" aria-haspopup="true" title="Más opciones">${ico('dots', 'ico-sm')}</button>
         <div class="pv-menu" hidden>
-          <button type="button" data-pv="open-file">${ico('folder', 'ico-sm')}Abrir otro PDF para probar…</button>
+          ${ES_PROFESOR ? '' : `<button type="button" data-pv="open-file">${ico('folder', 'ico-sm')}Abrir otro PDF para probar…</button>`}
           <a href="${this.o.url}" download="${this.o.fileName ?? 'entrega.pdf'}">${ico('download', 'ico-sm')}Descargar original</a>
           <input type="file" accept="application/pdf,.pdf" hidden>
         </div>
@@ -219,6 +220,7 @@ export class InkViewer {
       this.doc = doc;
       await this.build();
     } catch (err) {
+      if (this.destroyed) return;   // se cambió de estudiante antes de que abriera
       if (!isFallback && this.o.fallbackUrl && src.url) { void this.open({ url: this.o.fallbackUrl }, true); return; }
       const file = location.protocol === 'file:';
       this.wrap.innerHTML = `<div class="pdfv-error">${ico('file', 'ico-lg')}<b>No se pudo abrir el PDF</b><span>${file ? 'Abre la página desde la web (GitHub Pages) o un servidor local: el navegador bloquea leer PDFs desde file://.' : 'Revisa tu conexión e inténtalo de nuevo.'}</span></div>`;
@@ -268,6 +270,7 @@ export class InkViewer {
   private async paint(): Promise<void> {
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     for (const p of this.pages) {
+      if (this.destroyed) return;
       const cssW = parseFloat(p.el.style.width);
       if (p.rendered === cssW * dpr) continue;
       p.task?.cancel?.();
