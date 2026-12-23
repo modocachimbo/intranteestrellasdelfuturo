@@ -385,7 +385,7 @@ function openForm(type: ActivityType, weekId: string, edit?: Activity, elegido?:
     llenar(type, w, edit && { ...edit, preguntas: ['quiz', 'survey'].includes(type) ? preguntasDe(edit) : undefined }, store.enlace, course.periods.flatMap((p) => p.units), unidadDe(w), guardarPregunta, fm, modo);
     if (type === 'quiz') $('#win-form-t')!.textContent = `${edit ? 'Editar' : 'Agregar'}: ${(edit ? nombreTipo(edit) : MODOS_EXAMEN[modo ?? 'cuestionario'][0]).toLowerCase()}`;
     if (chooser.open) chooser.close();
-    form.showModal(); setTimeout(() => $('#f-name')?.focus(), 50);
+    form.showModal(); $('#f-name')?.focus();
     return;
   }
   $('#win-form-note')!.textContent = 'Se guarda en este navegador hasta conectar la base de datos.';

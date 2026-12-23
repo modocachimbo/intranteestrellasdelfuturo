@@ -130,6 +130,8 @@ export const ICONS: Record<string, [string, string]> = {
   expand: ['', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'],
   text: ['<rect x="4" y="4" width="16" height="16" rx="3"/>', '<path d="M8 8h8M12 8v9"/>'],
   aula: ['<path d="M3 4h18v12H3z"/>', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20.5h8M12 16v4.5"/><path d="M10.5 7.5v5l4-2.5z"/>'],
+  idea: ['<path d="M12 3a6.5 6.5 0 0 0-3.800 11.800L9 17.500h6l.8-2.700A6.500 6.500 0 0 0 12 3z"/>', '<path d="M12 3a6.500 6.500 0 0 0-3.800 11.800L9 17.500h6l.8-2.700A6.500 6.500 0 0 0 12 3zM9.500 21h5"/>'],
+  tic: ['', '<path d="M5 12.500l4.500 4.500L19 7.500"/>'], raya: ['', '<path d="M6 12h12"/>'],
   foto: ['<path d="M3 5h18v14H3z"/>', '<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.500" cy="10" r="1.700"/><path d="M4 18l5.500-5 3.500 3 3-2.500 4.500 4"/>'],
   pizarra: ['<path d="M3 4h18v11H3z"/>', '<rect x="3" y="4" width="18" height="11.5" rx="1.5"/><path d="M12 2v2M8 21l2-5.500M16 21l-2-5.500M7 11.500l3-3 2.500 2L17 7"/>'],
   // Panel de administración

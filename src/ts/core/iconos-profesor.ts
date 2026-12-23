@@ -24,6 +24,7 @@ export const ICONOS_PROFESOR: Record<string, string> = {
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 15a1.5 1.5 0 0 1 2.5-1.7L8 15"/>',
   dice: `<rect x="4" y="4" width="16" height="16"/>${punto(9, 9)}${punto(15, 9)}${punto(9, 15)}${punto(15, 15)}`,
   expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  idea: '<path d="M12 3a6.500 6.500 0 0 0-3.800 11.800L9 17.500h6l.8-2.700A6.500 6.500 0 0 0 12 3z"/><path d="M9.500 21h5"/>', tic: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', raya: '<path d="M6 12h12"/>',
   foto: '<path d="M3 5h18v14H3z"/><circle cx="8.500" cy="10" r="1.700"/><path d="M4 18l5.500-5 3.500 3 3-2.500 4.500 4"/>',
   pizarra: '<path d="M3 4h18v11.500H3z"/><path d="M12 2v2M8 21l2-5.500M16 21l-2-5.500M7 11.500l3-3 2.500 2L17 7"/>',
   // Con la misma línea
@@ -90,7 +91,7 @@ export const RELLENO: Record<string, string> = {
   hand: '<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11h6v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.6 15a1.5 1.5 0 0 1 2.5-1.7L8 15z"/>', dice: '<path d="M4 4h16v16H4z"/>', check: '<path d="M4 4h16v16H4z"/>', checkc: '<circle cx="12" cy="12" r="9"/>',
   flag: '<path d="M6 4h12l-3 4.5 3 4.5H6"/>',
   star: '<path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L12 17l-5.6 3.2 1.3-6.3L3 9.6l6.3-.7z"/>', chat: '<path d="M3 3h12v9H8l-3 3v-3H3z"/>', megaphone: '<path d="M3 9h5l9-5v15l-9-5H3z"/>', logout: '<path d="M5 4h9v16H5z"/>',
-  search: '<circle cx="10.5" cy="10.5" r="6.5"/>', bell: '<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 1.5H4z"/>', edit: '<path d="M13 6l5 5L8 21H3v-5z"/>', pen: '<path d="M16 3l5 5L8 21H3v-5z"/>', stylus: '<path d="M16 3l5 5L8 21H3v-5z"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/>', idea: '<path d="M12 3a6.500 6.500 0 0 0-3.800 11.800L9 17.500h6l.8-2.700A6.500 6.500 0 0 0 12 3z"/>', bell: '<path d="M6 17v-6a6 6 0 0 1 12 0v6l2 1.5H4z"/>', edit: '<path d="M13 6l5 5L8 21H3v-5z"/>', pen: '<path d="M16 3l5 5L8 21H3v-5z"/>', stylus: '<path d="M16 3l5 5L8 21H3v-5z"/>',
   trash: '<path d="M6 7h12l-1 14H7z"/>', print: '<path d="M3 8h18v9h-4v-3H7v3H3z"/>', save: '<path d="M4 4h13l3 3v13h-4v-6H8v6H4z"/>', flask: '<path d="M7.5 15h9l3.5 5.5H4z"/>', grid: '<path d="M4 4h6v6H4zM14 14h6v6h-6z"/>',
   video: '<path d="M3 6h12v12H3z"/>', folder: '<path d="M3 12h18v8H3z"/>', cake: '<path d="M4 12h16v9H4z"/>', school: '<path d="M4 21V10l8-5 8 5v11h-6v-5h-4v5z"/>', pin: '<path d="M12 22s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z"/>',
   inicial: '<path d="M8 3h8v8H8z"/>', primaria: '<path d="M8 14h8v7H8z"/>', secundaria: '<path d="M12 4 2 9l10 5 10-5z"/>', survey: '<path d="M10 8h4v13h-4z"/>', puzzle: '<path d="M4 9h12v12H4z"/>', copy: '<path d="M8 8h13v13H8z"/>',

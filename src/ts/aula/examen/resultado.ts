@@ -1,35 +1,61 @@
 /* Resultado de un intento, pregunta por pregunta: qué respondió, cuál era la correcta y por qué. */
-import { nivel } from '../reviews';
+import { ico } from '../../core/icons';
 import { esc } from '../render';
 import type { Activity, BankQuestion, Intento } from '../types';
 import { bonita } from './calculo';
 import { configDe } from './config';
 import { calificar, correcta, enPalabras, enunciado, opciones, respondida, trozos } from './corregir';
-import type { Parte } from './corregir';
+import type { Corregido, Parte } from './corregir';
 import { figura } from './rendir';
 import { pts, rico } from './texto';
 
 export interface Ver { errores: boolean; respuestas: boolean; docente?: boolean }
-const ESTADO = { bien: 'Correcta', medio: 'En parte', mal: 'Incorrecta', vacia: 'Sin responder', espera: 'Por calificar', anulada: 'Anulada: punto para todos' };
+type Estado = 'bien' | 'medio' | 'mal' | 'vacia' | 'espera' | 'anulada';
+const ESTADO: Record<Estado, [texto: string, icono: string]> = { bien: ['Correcta', 'tic'], medio: ['En parte', 'swap'], mal: ['Incorrecta', 'close'], vacia: ['Sin responder', 'raya'], espera: ['Por calificar', 'clock'], anulada: ['Anulada: punto para todos', 'star'] };
+const estadoDe = ({ q, bien }: Parte, it: Intento): Estado => (q.anulada ? 'anulada' : bien === null ? 'espera' : !respondida(q, it.resp[q.id] ?? [], it.fotos?.[q.id]?.length ?? 0) ? 'vacia' : bien === 1 ? 'bien' : bien > 0 ? 'medio' : 'mal');
 const formal = (q: BankQuestion, t: string) => (['Fórmula química', 'Balancear ecuación'].includes(q.type) ? esc(bonita(t)).replace(/\n/g, '<br>') : rico(t));
 const texto = (q: BankQuestion) => (q.type === 'Completar' ? trozos(q.text).join('_____') : q.text);
 
 function una(p: Parte, k: number, it: Intento, v: Ver, mezcla: boolean): string {
   const { q } = p, suya = it.resp[q.id] ?? [], fotos = it.fotos?.[q.id] ?? [], hay = respondida(q, suya, fotos.length), m = it.manual?.[q.id];
-  const est = q.anulada ? 'anulada' : p.bien === null ? 'espera' : !hay ? 'vacia' : p.bien === 1 ? 'bien' : p.bien > 0 ? 'medio' : 'mal', ok = correcta(q, it.semilla), t = ESTADO[est];
+  const est = estadoDe(p, it), ok = correcta(q, it.semilla), [t, icono] = ESTADO[est];
   const conOps = ['Opción múltiple', 'Varias correctas', 'Verdadero / Falso'].includes(q.type), buenas = q.type === 'Varias correctas' ? q.correctas ?? [] : q.type === 'Verdadero / Falso' ? [/^v/i.test(q.answer) ? 'Verdadero' : 'Falso'] : [q.answer];
-  const cuerpo = conOps ? `<ul class="rs-ops">${opciones(q, it.semilla, mezcla).map((o, i) => { const s = suya.includes(o), b = v.respuestas && buenas.includes(o); return `<li class="${s ? (buenas.includes(o) ? 'si' : 'no') : b ? 'era' : ''}"><i>${String.fromCharCode(65 + i)}</i><span>${rico(o)}</span>${s ? `<small>${v.docente ? 'Su respuesta' : 'Tu respuesta'}</small>` : b ? '<small>Era esta</small>' : ''}</li>`; }).join('')}</ul>`
-    : `<dl class="rs-par"><div><dt>${v.docente ? 'Respondió' : 'Respondiste'}</dt><dd>${hay ? `${suya.some((x) => x?.trim()) ? formal(q, enPalabras(q, suya)) : ''}` : '—'}</dd></div>${v.respuestas && q.type !== 'Respuesta libre' && est !== 'bien' ? `<div class="ok"><dt>Correcta</dt><dd>${formal(q, ok)}</dd></div>` : ''}${v.docente && q.type === 'Respuesta libre' && q.answer ? `<div class="ok"><dt>Debe tener</dt><dd>${rico(q.answer)}</dd></div>` : ''}</dl>`;
-  return `<li class="rs ${est}" data-q="${esc(q.id)}"><header><b>${k + 1}</b><span class="rs-e">${t}</span><span class="rs-p">${p.bien === null ? '—' : pts(p.puntos)} de ${pts(p.de)}</span></header>
+  const cuerpo = conOps ? `<ul class="rs-ops">${opciones(q, it.semilla, mezcla).map((o, i) => { const s = suya.includes(o), b = v.respuestas && buenas.includes(o); return `<li class="${s ? (buenas.includes(o) ? 'si' : 'no') : b ? 'era' : ''}"><i>${String.fromCharCode(65 + i)}</i><span>${rico(o)}</span>${s ? `<small>${v.docente ? 'Su respuesta' : 'Tu respuesta'}${ico(buenas.includes(o) ? 'tic' : 'close', 'ico-sm')}</small>` : b ? `<small>Era esta${ico('tic', 'ico-sm')}</small>` : ''}</li>`; }).join('')}</ul>`
+    : `<div class="rs-par"><div class="suya"><small>${v.docente ? 'Respondió' : 'Respondiste'}</small><p>${!hay ? 'Nada' : suya.some((x) => x?.trim()) ? formal(q, enPalabras(q, suya)) : 'Con una foto'}</p></div>${v.respuestas && q.type !== 'Respuesta libre' && est !== 'bien' ? `<div class="ok"><small>Respuesta correcta</small><p>${formal(q, ok)}</p></div>` : ''}${v.docente && q.type === 'Respuesta libre' && q.answer ? `<div class="ok"><small>Debe tener</small><p>${rico(q.answer)}</p></div>` : ''}</div>`;
+  return `<li class="rs ${est}" data-q="${esc(q.id)}" tabindex="-1"><header><i>${ico(icono)}</i><div><b>Pregunta ${k + 1}</b><span class="rs-e">${t}</span></div><span class="rs-p"><b>${p.bien === null ? '—' : pts(p.puntos)}</b> de ${pts(p.de)} pts</span></header>
     <p class="rs-t">${rico(q.type === 'Completar' ? texto(q) : enunciado(q, it.semilla))}</p>${figura(q)}${cuerpo}
     ${fotos.length ? `<div class="rx-fotos">${fotos.map((f) => `<a data-foto-ver><img data-foto="${f.id}" alt="Foto del procedimiento"></a>`).join('')}</div>` : ''}
-    ${m?.t ? `<p class="rs-nota"><b>${v.docente ? 'Tu comentario' : 'Tu docente'}:</b> ${esc(m.t)}</p>` : ''}${v.respuestas && q.explicacion ? `<p class="rs-exp"><b>Por qué:</b> ${rico(q.explicacion)}</p>` : ''}
+    ${m?.t ? `<div class="rs-nota">${ico('chat')}<div><b>${v.docente ? 'Tu comentario' : 'Tu docente te dice'}</b><p>${esc(m.t)}</p></div></div>` : ''}${v.respuestas && q.explicacion ? `<div class="rs-exp">${ico('idea')}<div><b>Por qué</b><p>${rico(q.explicacion)}</p></div></div>` : ''}
     ${v.docente ? `<div class="rs-poner"><span>${p.auto ? 'Cambiar puntaje' : 'Puntaje que pusiste'}</span>${[0, 0.5, 1].map((x) => `<button type="button" data-poner="${x}" aria-pressed="${m?.p === x}">${pts(x * p.de)}</button>`).join('')}${m ? `<button type="button" data-poner="">Quitar</button>` : ''}</div>` : ''}</li>`;
+}
+const RESUMEN: [Estado, string, string][] = [['bien', 'correcta', 'correctas'], ['medio', 'en parte', 'en parte'], ['mal', 'incorrecta', 'incorrectas'], ['vacia', 'sin responder', 'sin responder'], ['espera', 'por calificar', 'por calificar'], ['anulada', 'anulada', 'anuladas']];
+/** Cuántas hay de cada resultado. */
+export function conteo(r: Corregido, it: Intento): string {
+  const es = r.partes.map((p) => estadoDe(p, it));
+  return `<ul class="al-cuenta">${RESUMEN.map(([e, uno, varias]) => { const n = es.filter((x) => x === e).length; return n ? `<li class="${e}">${ico(ESTADO[e][1])}<b>${n}</b><span>${n === 1 ? uno : varias}</span></li>` : ''; }).join('')}</ul>`;
 }
 /** Nota y revisión completa de un intento. */
 export function revision(a: Activity, qs: BankQuestion[], it: Intento, v: Ver): string {
-  const r = calificar(a, qs, it), mezcla = configDe(a).mezclaOpciones, fallas = r.partes.filter((p) => p.bien !== null && p.bien < 1).length, bien = r.partes.filter((p) => p.bien === 1).length;
-  return `<section class="rs-caja">${v.errores ? `<div class="rs-cab"><p><b>${bien}</b> ${bien === 1 ? 'correcta' : 'correctas'}${fallas ? ` · <b>${fallas}</b> para repasar` : ''}${r.pendientes ? ` · <b>${r.pendientes}</b> por calificar` : ''}</p>${fallas && bien ? `<label class="check"><input type="checkbox" data-solo-fallas>Solo lo que ${v.docente ? 'falló' : 'fallé'}</label>` : ''}</div>
-    <ol class="rs-lista">${r.partes.map((p, k) => una(p, k, it, v, mezcla)).join('')}</ol>` : ''}</section>`;
+  const r = calificar(a, qs, it), mezcla = configDe(a).mezclaOpciones, es = r.partes.map((p) => estadoDe(p, it)), fallas = es.filter((e) => ['medio', 'mal', 'vacia'].includes(e)).length;
+  if (!v.errores) return '';
+  return `<section class="rs-caja"><div class="rs-cab"><h2>${v.docente ? 'Sus respuestas' : 'Revisa tus respuestas'}</h2>${fallas && fallas < es.length ? `<label class="rs-solo"><input type="checkbox" role="switch" data-solo-fallas>Solo lo que ${v.docente ? 'falló' : 'fallé'} <b>${fallas}</b></label>` : ''}
+      <nav class="rs-mapa" aria-label="Ir a una pregunta">${es.map((e, k) => `<button type="button" class="${e}" data-rs-ir="${esc(r.partes[k].q.id)}" aria-label="Pregunta ${k + 1}: ${ESTADO[e][0].toLowerCase()}" title="${ESTADO[e][0]}">${k + 1}</button>`).join('')}</nav></div>
+    <ol class="rs-lista">${r.partes.map((p, k) => una(p, k, it, v, mezcla)).join('')}</ol></section>`;
 }
-export const notaGrande = (n: number, extra = '') => `<div class="st-grade ${nivel(n).cls}"><b>${n}</b><span>de 20${extra}</span></div>`;
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rs-ir]'), li = b?.closest('.rs-caja')?.querySelector<HTMLElement>(`.rs[data-q="${CSS.escape(b.dataset.rsIr!)}"]`);
+  if (!b || !li) return;
+  // Si está escondida por el filtro, se quita el filtro
+  const solo = b.closest('.rs-caja')!.querySelector<HTMLInputElement>('[data-solo-fallas]');
+  if (solo?.checked && !li.offsetParent) solo.click();
+  li.focus({ preventScroll: true }); li.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
+
+// ---------- Tarjeta de arriba: la nota o en qué estado está ----------
+export type Tono = 'lima' | 'oro' | 'verde' | 'cielo' | 'naranja' | 'rojo' | 'gris';
+export const tonoNota = (n: number): Tono => (n >= 18 ? 'lima' : n >= 14 ? 'verde' : n >= 11 ? 'oro' : 'rojo');
+export const redondo = (i: string) => `<div class="st-icon">${ico(i)}</div>`;
+/** La nota dentro de un anillo que se llena según cuánto sacó de 20. */
+export const notaGrande = (n: number) => `<div class="st-grade al-aro" style="--n:${Math.max(0, Math.min(1, n / 20))}"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle cx="60" cy="60" r="52" pathLength="100"/></svg><p><b>${n}</b><span>de 20</span></p></div>`;
+export const animo = (n: number) => (n >= 18 ? '¡Excelente!' : n >= 14 ? '¡Buen trabajo!' : n >= 11 ? 'Vas bien, falta un poco' : 'Toca repasar');
+export const tarjeta = (icono: string, h2: string, p: string, resto = '', tono: Tono = 'gris', sobre = '') => `<section class="card st-result al g-${tono}">${icono}<div class="st-grade-info">${sobre ? `<span class="al-sobre">${sobre}</span>` : ''}<h2>${h2}</h2>${p ? `<p>${p}</p>` : ''}</div>${resto}</section>`;

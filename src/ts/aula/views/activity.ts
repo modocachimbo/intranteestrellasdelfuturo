@@ -74,6 +74,9 @@ function description(a: Activity): string {
     ${a.restriction ? `<p class="restrict-box">${ico('lock', 'ico-sm')}<span><b>Restricción de acceso:</b> ${esc(a.restriction)}</span></p>` : ''}</section>`;
 }
 
+/** Para el estudiante: una nota corta, que no compita con lo que tiene que hacer. */
+const indicaciones = (a: Activity) => (!ES_PROFESOR || a.restriction || (a.type === 'assign' && adjuntosDe(a)) ? description(a) : a.description ? `<div class="al-ind">${ico('page')}<div><b>Indicaciones</b><p>${conEcuaciones(a.description, esc)}</p></div></div>` : '');
+
 function pager(c: ActivityCtx): string {
   const b = (x: ActivityCtx['prev'], dir: 'prev' | 'next') => x
     ? `<a class="week-nav-btn ${dir}" href="#a-${x.a.id}">${dir === 'prev' ? ico('arrow', 'ico-sm', 'transform:rotate(180deg)') : ''}<span><small>${dir === 'prev' ? 'Actividad anterior' : 'Actividad siguiente'} · ${weekLabel(x.week)}</small>${esc(x.a.name)}</span>${dir === 'next' ? ico('arrow', 'ico-sm') : ''}</a>`
@@ -312,7 +315,7 @@ function resourceView(c: ActivityCtx): string {
 // ---------- Entrada ----------
 export function activityView(c: ActivityCtx): string {
   const t = TYPES[c.a.type];
-  const body = c.est ? `${hero(c, '')}${description(c.a)}${c.est}${tieneJuego(c.a) ? '<div class="co-jugar" id="jugar" hidden></div>' : ''}`
+  const body = c.est ? `${hero(c, '')}${indicaciones(c.a)}${c.est}${tieneJuego(c.a) ? '<div class="co-jugar" id="jugar" hidden></div>' : ''}`
     : c.a.type === 'assign' ? assignView(c)
     : c.a.type === 'quiz' || c.a.type === 'h5p' ? quizView(c)
     : c.a.type === 'forum' ? forumView(c)

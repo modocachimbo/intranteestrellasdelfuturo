@@ -8,7 +8,8 @@ import { fechaHora, relativo } from './calendar';
 import { entregaDe } from './entregas';
 import { tarjetaExamen } from './examen/alumno';
 import { finDe } from './examen/intentos';
-import { nivel, type Review } from './reviews';
+import { animo, notaGrande, redondo, tarjeta, tonoNota } from './examen/resultado';
+import type { Review } from './reviews';
 import { esc } from './render';
 import { corto, color } from './vista-profesor';
 import { tieneJuego } from './views/contenido';
@@ -40,34 +41,31 @@ export const cabeceraEstudiante = (c: Course, yo?: Yo): string => `${yo ? '' : `
   <header class="pa-cab g-${color}"><div class="pa-fila">${yo ? `<a class="pa-volver" href="estudiante.html" aria-label="Volver a mi inicio" title="Volver a mi inicio">${ico('arrow')}</a>` : ''}<span class="pa-sec" aria-hidden="true">${esc(corto(c))}</span>
       <div class="pa-tit"><h1>${esc(c.name)} ${esc(c.grade)} ${esc(c.section)}</h1><p>${esc(c.campus)} · ${esc(c.teacher)}</p></div></div></header>`;
 
-const tarjeta = (icono: string, h2: string, p: string, resto = '', cls = 'pending') => `<section class="card st-result ${cls}">${icono}<div class="st-grade-info"><h2>${h2}</h2><p>${p}</p>${resto}</div></section>`;
-const redondo = (i: string) => `<div class="st-icon">${ico(i)}</div>`;
-
 /** Lo que se hace en una tarea, un examen o una actividad interactiva, según la fecha y lo que ya hizo. */
 export function entrega(a: Activity, now: Date, yo?: Yo, m?: MiEstado): string {
   if (a.type === 'quiz') return tarjetaExamen(a, now, yo, m?.sub);
   const cierra = (a.due ?? a.close)!, abre = a.open ?? cierra, juego = tieneJuego(a), cerrada = now > cierra;
   const plazo = `${cerrada ? 'Cerró' : a.type === 'assign' ? 'Vence' : 'Cierra'} ${relativo(cierra, now)}`, fecha = fechaHora(cierra);
-  if (now < abre) return tarjeta(redondo('clock'), 'Aún no abre', `Abre: ${fechaHora(abre)}`);
+  if (now < abre) return tarjeta(redondo('clock'), 'Aún no abre', `Abre: <b>${fechaHora(abre)}</b>`, '', 'cielo');
   const n = m && a.juego !== 'tarjetas' ? miNota(m) : undefined, mio = yo && entregaDe(a.id, yo.s.id), hecho = !!m && entrego(m.sub);
-  const nota = n === undefined ? '' : `<div class="st-grade ${nivel(n).cls}"><b>${n}</b><span>de 20</span></div>`;
+  const nota = n === undefined ? '' : notaGrande(n), tono = n === undefined ? undefined : tonoNota(n), sobre = n === undefined ? '' : 'Tu nota';
   if (a.type !== 'assign') {
-    const boton = (t: string, practica: boolean) => (juego && !yo?.mira ? `<button class="btn btn-primary" type="button" data-jugar${practica ? '="practica"' : ''}>${t}</button>` : '');
+    const boton = (t: string, practica: boolean) => (juego && !yo?.mira ? `<div class="al-pie corto"><button class="btn btn-primary al-ir" type="button" data-jugar${practica ? '="practica"' : ''}>${t}${ico('arrow', 'ico-sm')}</button></div>` : '');
     const datos = 'Puedes repetirla: vale tu mejor nota.';
-    if (cerrada) return tarjeta(nota || redondo('clock'), n !== undefined ? 'Tu nota' : yo && !hecho ? 'No lo hiciste a tiempo' : 'Plazo cerrado', `Cerró: ${fecha} ${juego ? 'Puedes practicar: ya no cambia la nota.' : ''}`, boton('Practicar', true));
-    if (hecho) return tarjeta(nota || redondo('checkc'), n !== undefined ? 'Tu nota' : 'Listo', `${plazo}. ${a.juego === 'tarjetas' ? 'Repasa las veces que quieras.' : 'Vale tu mejor nota.'}`, boton('Intentar otra vez', false));
-    return tarjeta(redondo('timer'), plazo, `${fecha} ${a.juego === 'tarjetas' ? 'Es para repasar, no lleva nota.' : datos}`, boton('Comenzar', false));
+    if (cerrada) return tarjeta(nota || redondo('clock'), n !== undefined ? animo(n) : yo && !hecho ? 'No lo hiciste a tiempo' : 'Plazo cerrado', `Cerró: ${fecha} ${juego ? 'Puedes practicar: ya no cambia la nota.' : ''}`, boton('Practicar', true), tono ?? (yo && !hecho ? 'rojo' : 'gris'), sobre);
+    if (hecho) return tarjeta(nota || redondo('checkc'), n !== undefined ? animo(n) : 'Listo', `${plazo}. ${a.juego === 'tarjetas' ? 'Repasa las veces que quieras.' : 'Vale tu mejor nota.'}`, boton('Intentar otra vez', false), tono ?? 'verde', sobre);
+    return tarjeta(redondo('timer'), plazo, `${fecha} ${a.juego === 'tarjetas' ? 'Es para repasar, no lleva nota.' : datos}`, boton('Comenzar', false), 'lima');
   }
   // Tarea
   const devuelta = m?.rv?.state === 'returned', mira = !!yo?.mira;
   const suyo = mio && (mio.adjuntos?.length || mio.texto) ? `<div class="co-adj co-mio">${mio.texto ? `<p class="desc">${esc(mio.texto)}</p>` : ''}${(mio.adjuntos ?? []).length ? `<ul class="file-list co-arch">${mio.adjuntos!.map((x) => `<li><span class="ic con-fm">${iconoArchivo(x)}</span><span class="grow">${esc(x.name)}<small>${peso(x.size)}</small></span></li>`).join('')}</ul>` : ''}</div>` : '';
   const ver = yo && (n !== undefined || devuelta) ? `<a class="btn btn-ghost" href="#e-${a.id}-${yo.i}">${ico('eye', 'ico-sm')}Ver comentarios y correcciones</a>` : '';
-  if (n !== undefined) return tarjeta(nota, 'Tu nota', esc(m!.rv?.feedback || m!.sub.feedback || 'Tu docente ya la revisó.'), `${suyo}${ver}`, '');
+  if (n !== undefined) return tarjeta(nota, animo(n), esc(m!.rv?.feedback || m!.sub.feedback || 'Tu docente ya la revisó.'), `${suyo}${ver ? `<div class="al-pie corto">${ver}</div>` : ''}`, tono, sobre);
   const form = mira ? '' : `<form class="card card-pad ent" id="entrega-form"><h2 class="sec-t">${ico('upload', 'ico-sm')}${hecho || devuelta ? 'Cambiar mi entrega' : 'Tu trabajo'}</h2>
     <ul class="pp-arch" id="ent-lista"></ul><label class="pp-subir">${ico('upload')}<span><b>Elegir archivos o tomar foto</b><small>PDF, fotos o Word</small></span><input type="file" id="ent-archivos" multiple></label>
     <label class="fld">Escribe algo a tu docente<textarea id="ent-texto" rows="2" placeholder="Opcional">${esc(devuelta ? '' : mio?.texto ?? '')}</textarea></label><p class="pa-error" id="ent-error" role="alert" hidden></p>
     <button class="btn btn-primary" type="submit">${ico('checkc', 'ico-sm')}${hecho || devuelta ? 'Volver a entregar' : 'Entregar'}</button></form>`;
-  if (devuelta) return tarjeta(redondo('undo'), 'Corrige y vuelve a entregar', esc(m!.rv!.feedback || 'Tu docente te pide cambios.'), ver, 'returned') + form;
-  if (hecho) return tarjeta(redondo('checkc'), `Entregado${m!.sub.status === 'late' ? ' tarde' : ''}`, `${esc(m!.sub.when ?? '')} Tu docente lo está revisando.`, suyo) + (cerrada || !mio ? '' : form);
-  return tarjeta(redondo('clock'), plazo, `${fecha}${cerrada ? ' Todavía puedes entregar, pero saldrá como tarde.' : ''}`) + form;
+  if (devuelta) return tarjeta(redondo('undo'), 'Corrige y vuelve a entregar', esc(m!.rv!.feedback || 'Tu docente te pide cambios.'), ver ? `<div class="al-pie corto">${ver}</div>` : '', 'naranja') + form;
+  if (hecho) return tarjeta(redondo('checkc'), `Entregado${m!.sub.status === 'late' ? ' tarde' : ''}`, `${esc(m!.sub.when ?? '')} Tu docente lo está revisando.`, suyo, 'verde') + (cerrada || !mio ? '' : form);
+  return tarjeta(redondo('clock'), plazo, `${fecha}${cerrada ? ' Todavía puedes entregar, pero saldrá como tarde.' : ''}`, '', cerrada ? 'rojo' : 'lima') + form;
 }
